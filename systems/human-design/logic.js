@@ -5,7 +5,15 @@ export function calculateHD(birthDate, birthTime, city, timezone) {
     try {
         // Handle timezone as numeric offset (if sent by UI)
         const tz = typeof timezone === 'number' ? timezone : 0;
-        const hd = calculateHumanDesign(birthDate, birthTime, tz);
+        // natalengine expects a decimal hour, not an "HH:MM" string
+        let decimalHour = 12;
+        if (typeof birthTime === 'number') {
+            decimalHour = birthTime;
+        } else if (typeof birthTime === 'string' && birthTime.includes(':')) {
+            const [hour, minute] = birthTime.split(':').map(Number);
+            decimalHour = hour + (minute || 0) / 60;
+        }
+        const hd = calculateHumanDesign(birthDate, decimalHour, tz);
         const enhanced = computeVariables({ fullData: hd });
 
         return {

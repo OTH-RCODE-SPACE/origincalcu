@@ -6,13 +6,52 @@ import { calculateAstrology } from '../systems/astrology/logic.js';
 import { calculateIChing } from '../systems/iching/logic.js';
 import { getBirthdayLanguage } from '../systems/birthday-language/logic.js';
 import { getSabbat, calculateLunarPhase, getAnimisticTotem } from '../systems/natural-rhythm/logic.js';
-import { synthesize, generateOdyssey, LoreCodex, synthesizeShort } from './interpret.js';
+import { synthesize, generateOdyssey, LoreCodex, synthesizeShort, NAWAL_LORE, NUMBER_LORE, HD_STORIES, getAstrologyInsight } from './interpret.js';
+import fs from 'fs';
+import path from 'path';
 
-// Stub for missing heptabase-api.js
+// Heptabase API is not connected yet — persist cards locally so nothing is lost.
+// Cards land in books/cards/ at the repo root, next to the Books of Origin.
+const CARDS_DIR = path.join(import.meta.dir, '..', '..', 'books', 'cards');
 const saveToHeptabase = async (name, narrative) => {
-    console.log(`[STUB] Saving to Heptabase: ${name}`);
-    return { ok: true, cardId: 'stub-id' };
+    const slug = String(name || 'unnamed').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const stamp = new Date().toISOString().slice(0, 10);
+    const filePath = path.join(CARDS_DIR, `${slug}-${stamp}.md`);
+    fs.mkdirSync(CARDS_DIR, { recursive: true });
+    fs.writeFileSync(filePath, narrative);
+    console.log(`[LOCAL] Heptabase not connected — saved ORIGIN Card to ${filePath}`);
+    return { ok: true, cardId: filePath };
 };
+
+// Serve static files from the ui/ directory
+const UI_DIR = path.join(import.meta.dir, '..', 'ui');
+const ASSETS_DIR = path.join(import.meta.dir, 'assets');
+
+const STATIC_TYPES = {
+    '.html': 'text/html',
+    '.js': 'application/javascript',
+    '.css': 'text/css',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml',
+    '.ico': 'image/x-icon',
+};
+
+function serveStatic(urlPath) {
+    const filePath = urlPath === '/' || urlPath === '' 
+        ? path.join(UI_DIR, 'index.html')
+        : urlPath.startsWith('/assets/')
+            ? path.join(ASSETS_DIR, urlPath.replace('/assets/', ''))
+            : path.join(UI_DIR, urlPath);
+    
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+        const ext = path.extname(filePath);
+        const type = STATIC_TYPES[ext] || 'application/octet-stream';
+        return new Response(fs.readFileSync(filePath), { 
+            headers: { 'Content-Type': type } 
+        });
+    }
+    return null;
+}
 
 console.log('🌌 ORIGIN Codex Server starting on port 8766...');
 
@@ -112,6 +151,99 @@ serve({
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
         }
+
+        if (req.method === 'GET' && url.pathname === '/api/status') {
+            try {
+                const systems = fs.readdirSync(path.join(import.meta.dir, '..', 'systems'));
+                return new Response(JSON.stringify({
+                    ok: true,
+                    status: 'online',
+                    version: '1.0.0',
+                    systems: systems.filter(s => !s.startsWith('.')),
+                    loreEntries: {
+                        nawals: Object.keys(NAWAL_LORE).length,
+                        numbers: Object.keys(NUMBER_LORE).length,
+                        hdTypes: Object.keys(HD_STORIES.type).length,
+                        hdAuthorities: Object.keys(HD_STORIES.authority).length,
+                        hdProfiles: Object.keys(HD_STORIES.profile).length,
+                    },
+                    apiEndpoints: ['/api/calculate', '/api/dashboard', '/api/lore', '/api/origin-card', '/api/today', '/api/status', '/api/profiles']
+                }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/profiles') {
+            try {
+                const profilesPath = path.join(UI_DIR, 'profiles.json');
+                if (fs.existsSync(profilesPath)) {
+                    const data = JSON.parse(fs.readFileSync(profilesPath, 'utf-8'));
+                    return new Response(JSON.stringify({ ok: true, profiles: data }), { 
+                        headers: { 'Content-Type': 'application/json' } 
+                    });
+                }
+                return new Response(JSON.stringify({ ok: true, profiles: [] }), { 
+                    headers: { 'Content-Type': 'application/json' } 
+                });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/dashboard') {
+            try {
+                const now = new Date();
+                const dateStr = now.toISOString().split('T')[0];
+                const timeStr = now.toTimeString().slice(0, 5);
+                
+                const hd = calculateHD(dateStr, timeStr, 'Universal', 0);
+                const mayan = calculateMayan(dateStr, timeStr, 'Universal', 0);
+                const cross = getCross(mayan);
+                const currentTzolkin = getCurrentTzolkinDate();
+                
+                // Calculate current trecena
+                const trecenaStart = Math.floor((currentTzolkin.kin - 1) / 13) * 13 + 1;
+                const trecenaNawalIndex = (trecenaStart - 1) % 20;
+                const dayInTrecena = ((currentTzolkin.kin - 1) % 13) + 1;
+                const NAWAL_LIST = ["Imox","Iq'","Aq'ab'al","K'at","Kan","Kame","Kej","Q'anil","Toj","Tz'i'","B'atz'","E","Aj","Ix","Tz'ikin","Ajmaq","No'j","Tijax","Kawoq","Ajpu"];
+                
+                const systems = fs.readdirSync(path.join(import.meta.dir, '..', 'systems'));
+                
+                return new Response(JSON.stringify({
+                    ok: true,
+                    today: {
+                        date: dateStr,
+                        mayan,
+                        cross,
+                        hd: { type: hd.type, strategy: hd.strategy, authority: hd.authority }
+                    },
+                    trecena: {
+                        startKin: trecenaStart,
+                        nawal: NAWAL_LIST[trecenaNawalIndex],
+                        day: dayInTrecena,
+                        totalDays: 13,
+                        nawalMeaning: NAWAL_LORE[NAWAL_LIST[trecenaNawalIndex]]?.meaning || ''
+                    },
+                    system: {
+                        systems: systems.filter(s => !s.startsWith('.')),
+                        loreCounts: {
+                            nawals: Object.keys(NAWAL_LORE).length,
+                            numbers: Object.keys(NUMBER_LORE).length,
+                            hdTypes: Object.keys(HD_STORIES.type).length,
+                            authorities: Object.keys(HD_STORIES.authority).length,
+                            profiles: Object.keys(HD_STORIES.profile).length,
+                        }
+                    }
+                }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        // Static file serving
+        const staticResponse = serveStatic(url.pathname);
+        if (staticResponse) return staticResponse;
 
         return new Response('Not Found', { status: 404 });
     }

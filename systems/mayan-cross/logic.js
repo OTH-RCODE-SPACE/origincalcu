@@ -1,11 +1,21 @@
 /**
  * Mayan Cross logic for the ORIGIN Codex
- * Expanded to include Tzolkin tracking and Nawal-Symmetry
+ * Continuous Cholq'ij day count anchored to the GMT correlation
+ * (JDN 584283 = 4 Ajpu, Long Count 0.0.0.0.0), so natal and current
+ * kins live on the same 260-day wheel and can be compared directly.
  */
 
 const NAWAL_LIST = [
     "Imox", "Iq'", "Aq'ab'al", "K'at", "Kan", "Kame", "Kej", "Q'anil", "Toj", "Tz'i'", "B'atz'", "E", "Aj", "Ix", "Tz'ikin", "Ajmaq", "No'j", "Tijax", "Kawoq", "Ajpu"
 ];
+
+const NAWAL_EN = {
+    "Imox": "Crocodile", "Iq'": "Wind", "Aq'ab'al": "Dawn", "K'at": "Net",
+    "Kan": "Snake", "Kame": "Death", "Kej": "Deer", "Q'anil": "Rabbit",
+    "Toj": "Offering", "Tz'i'": "Dog", "B'atz'": "Monkey", "E": "Road",
+    "Aj": "Cane", "Ix": "Jaguar", "Tz'ikin": "Bird", "Ajmaq": "Vulture",
+    "No'j": "Earthquake", "Tijax": "Knife", "Kawoq": "Storm", "Ajpu": "Sun"
+};
 
 const NAWAL_ELEMENTS = {
     "Imox": "Water", "Iq'": "Air", "Aq'ab'al": "Earth", "K'at": "Air", "Kan": "Fire",
@@ -14,28 +24,53 @@ const NAWAL_ELEMENTS = {
     "Ajmaq": "Water", "No'j": "Earth", "Tijax": "Fire", "Kawoq": "Fire", "Ajpu": "Fire"
 };
 
+const CORRELATION_JDN = 584283;
+
+function julianDayNumber(year, month, day) {
+    const a = Math.floor((14 - month) / 12);
+    const y = year + 4800 - a;
+    const m = month + 12 * a - 3;
+    return day + Math.floor((153 * m + 2) / 5) + 365 * y
+        + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+}
+
+export function kinToTzolkin(kin) {
+    const k0 = ((kin - 1) % 260 + 260) % 260;
+    const tone = (k0 % 13) + 1;
+    const nawal = NAWAL_LIST[k0 % 20];
+    return { kin: k0 + 1, tone, number: tone, nawal, english: NAWAL_EN[nawal], element: NAWAL_ELEMENTS[nawal] };
+}
+
+// kin 160 = 4 Ajpu at the correlation epoch; kin 1 = 1 Imox
+export function tzolkinFromDate(dateStr) {
+    const [y, mo, d] = String(dateStr).split('-').map(Number);
+    const days = julianDayNumber(y, mo, d) - CORRELATION_JDN;
+    return kinToTzolkin(days + 160);
+}
+
+// Cross arms follow the K'iche' counting used by the CLI and logic.py:
+// 9th sign back/forward inclusive (±8) for conception/destiny,
+// 7th sign back/forward inclusive (±6) for challenge/gift.
+const CROSS_OFFSETS = {
+    north: { offset: -8, role: "Conception" },
+    south: { offset: +8, role: "Destiny" },
+    west: { offset: -6, role: "Challenge" },
+    east: { offset: +6, role: "Gift" },
+};
+
+function buildCross(kin) {
+    const cross = { center: { ...kinToTzolkin(kin), role: "Core Energy" } };
+    for (const [dir, { offset, role }] of Object.entries(CROSS_OFFSETS)) {
+        cross[dir] = { ...kinToTzolkin(kin + offset), role };
+    }
+    return cross;
+}
+
 export function calculateMayan(birthDate, birthTime, city, timezone) {
-    const tz = typeof timezone === 'number' ? timezone : 0;
-    // ... logic ...
-    // In a full version, this would use a precise astronomical epoch
-    const d = new Date(date);
-    const dayOfYear = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / (1000 * 60 * 60 * 24));
-    const kinNumber = (dayOfYear + 1) % 260 || 260;
-    const nawalIndex = (kinNumber - 1) % 20;
-    
+    const day = tzolkinFromDate(birthDate);
     return {
-        kin: kinNumber,
-        nawal: NAWAL_LIST[nawalIndex],
-        cross: {
-            center: {
-                nawal: NAWAL_LIST[nawalIndex],
-                english: "The Spirit of " + NAWAL_LIST[nawalIndex]
-            },
-            north: "Conception",
-            south: "Destiny",
-            east: "Gift",
-            west: "Challenge"
-        }
+        ...day,
+        cross: buildCross(day.kin)
     };
 }
 
@@ -44,16 +79,9 @@ export function getCross(mayan) {
 }
 
 export function getCurrentTzolkinDate() {
-    // Epoch: Aug 13, 2023 was Kin 1 (simplified)
-    const epoch = new Date('2023-08-13');
     const now = new Date();
-    const diff = Math.floor((now - epoch) / (1000 * 60 * 60 * 24));
-    const kin = (diff % 260) + 1;
-    const nawalIndex = (kin - 1) % 20;
-    return {
-        kin: kin,
-        nawal: NAWAL_LIST[nawalIndex]
-    };
+    const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return tzolkinFromDate(dateStr);
 }
 
 export function calculateDailyResonance(birthKin, currentKin) {
