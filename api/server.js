@@ -89,6 +89,7 @@ serve({
                     bdayLang,
                     naturalRhythm,
                     cross,
+                    location: astro.location || null,
                     synthesis: synthesisText,
                     bodygraphSvg
                 }), { headers: { 'Content-Type': 'application/json' } });

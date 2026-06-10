@@ -1,19 +1,13 @@
 import { calculateHumanDesign } from 'natalengine';
+import { birthMoment } from '../../core/ephemeris.js';
 import { computeVariables, CIRCUIT_LABELS, COGNITION_LABELS, DETERMINATION_LABELS, VAR_DIRECTIONS } from './enhance.js';
 
 export function calculateHD(birthDate, birthTime, city, timezone) {
     try {
-        // Handle timezone as numeric offset (if sent by UI)
-        const tz = typeof timezone === 'number' ? timezone : 0;
-        // natalengine expects a decimal hour, not an "HH:MM" string
-        let decimalHour = 12;
-        if (typeof birthTime === 'number') {
-            decimalHour = birthTime;
-        } else if (typeof birthTime === 'string' && birthTime.includes(':')) {
-            const [hour, minute] = birthTime.split(':').map(Number);
-            decimalHour = hour + (minute || 0) / 60;
-        }
-        const hd = calculateHumanDesign(birthDate, decimalHour, tz);
+        // Resolve place/time through the ephemeris core so the design date
+        // (88 degrees of solar arc before birth) uses the true UTC offset.
+        const moment = birthMoment(birthDate, birthTime, city, timezone);
+        const hd = calculateHumanDesign(birthDate, moment.decimalHour, moment.offsetHours);
         const enhanced = computeVariables({ fullData: hd });
 
         return {
