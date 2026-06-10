@@ -7,6 +7,7 @@ import { calculateIChing } from '../systems/iching/logic.js';
 import { getBirthdayLanguage } from '../systems/birthday-language/logic.js';
 import { getSabbat, calculateLunarPhase, getAnimisticTotem } from '../systems/natural-rhythm/logic.js';
 import { synthesize, generateOdyssey, LoreCodex, synthesizeShort, NAWAL_LORE, NUMBER_LORE, HD_STORIES, getAstrologyInsight } from './interpret.js';
+import { cosmicCoordinate } from '../core/coordinate.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -99,6 +100,17 @@ serve({
             }
         }
 
+        if (req.method === 'POST' && url.pathname === '/api/coordinate') {
+            try {
+                const { date, time, city, timezone } = await req.json();
+                const coordinate = cosmicCoordinate(date, time, city, timezone);
+                return new Response(JSON.stringify({ ok: true, coordinate }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                console.error('Coordinate error:', error);
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
         if (req.method === 'GET' && url.pathname === '/api/lore') {
             return new Response(JSON.stringify({ ok: true, lore: LoreCodex }), { headers: { 'Content-Type': 'application/json' } });
         }
@@ -168,7 +180,7 @@ serve({
                         hdAuthorities: Object.keys(HD_STORIES.authority).length,
                         hdProfiles: Object.keys(HD_STORIES.profile).length,
                     },
-                    apiEndpoints: ['/api/calculate', '/api/dashboard', '/api/lore', '/api/origin-card', '/api/today', '/api/status', '/api/profiles']
+                    apiEndpoints: ['/api/calculate', '/api/coordinate', '/api/dashboard', '/api/lore', '/api/origin-card', '/api/today', '/api/status', '/api/profiles']
                 }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });

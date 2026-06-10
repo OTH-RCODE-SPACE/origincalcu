@@ -14,6 +14,8 @@ export function calculateHD(birthDate, birthTime, city, timezone) {
             type: hd.type.name,
             strategy: hd.type.strategy,
             authority: hd.authority.name,
+            // The personality Sun gate — the birth hexagram / primary Gene Key
+            primaryKey: hd.gates?.personality?.sun?.gate || null,
             profile: hd.profile,
             definition: hd.definition,
             incarnationCross: hd.incarnationCross || null,
