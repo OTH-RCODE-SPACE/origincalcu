@@ -287,5 +287,5 @@ const LoreCodex = {
 export {
     NAWAL_LORE, NUMBER_LORE, ELEMENT_POEM, NAWAL_DIRECTION,
     CROSS_POSITION, POSITION_POEM, CENTER_POEM, HD_STORIES,
-    THEMES, LoreCodex, synthesizeShort, synthesize, generateOdyssey
+    THEMES, LoreCodex, synthesizeShort, synthesize, generateOdyssey, getAstrologyInsight
 };
