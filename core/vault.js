@@ -10,6 +10,11 @@ import path from 'path';
 
 export const VAULT_DIR = path.join(import.meta.dir, '..', '..', 'ORIGIN-LORE');
 
+// Where generated notes (people, weavings) are written. Honors
+// ORIGIN_LORE_DIR at call time so tests can redirect to a temp vault
+// without disturbing where the engine reads lore from.
+export const writeRoot = () => process.env.ORIGIN_LORE_DIR || VAULT_DIR;
+
 /** Minimal flat-frontmatter parser (key: value lines between --- fences). */
 export function parseFrontmatter(text) {
     const m = String(text).match(/^---\n([\s\S]*?)\n---/);

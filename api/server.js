@@ -11,6 +11,7 @@ import { cosmicCoordinate } from '../core/coordinate.js';
 import { coordinateNow, transits } from '../core/compare.js';
 import { readingFromCoordinate, readingFromPair } from '../core/reading.js';
 import { weaveBookOfOrigin } from '../core/weave.js';
+import { weaveProfile, reweaveAllBonds } from '../core/profile.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -189,6 +190,18 @@ serve({
             }
         }
 
+        if (req.method === 'POST' && url.pathname === '/api/profile') {
+            try {
+                const body = await req.json();
+                const { profile, book } = weaveProfile(body);
+                const bondsUpdated = reweaveAllBonds();
+                return new Response(JSON.stringify({ ok: true, profile, book, bondsUpdated }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                console.error('Profile error:', error);
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
         if (req.method === 'POST' && url.pathname === '/api/reading') {
             try {
                 const { date, time, city, timezone } = await req.json();
@@ -215,7 +228,7 @@ serve({
                         hdAuthorities: Object.keys(HD_STORIES.authority).length,
                         hdProfiles: Object.keys(HD_STORIES.profile).length,
                     },
-                    apiEndpoints: ['/api/calculate', '/api/coordinate', '/api/reading', '/api/transit', '/api/synastry', '/api/dashboard', '/api/lore', '/api/origin-card', '/api/today', '/api/status', '/api/profiles']
+                    apiEndpoints: ['/api/calculate', '/api/coordinate', '/api/reading', '/api/profile', '/api/transit', '/api/synastry', '/api/dashboard', '/api/lore', '/api/origin-card', '/api/today', '/api/status', '/api/profiles']
                 }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });

@@ -246,6 +246,7 @@ engine reads, prose is yours to deepen, wikilinks are the weave.
 - [[Fire|The elements]] — \`elements/\`
 - \`human-design/\` — types, authorities, profiles, centers, channels
 - \`medicine-wheel/\`, \`kabbalah/\`, \`numerology/\`
+- \`people/\` — ORIGIN PROFILES: the person hubs, with bonds
 - \`weavings/\` — generated Books of Origin, Void Bonds, day readings
 
 ## Dataview seeds

@@ -6,7 +6,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { VAULT_DIR } from './vault.js';
+import { writeRoot } from './vault.js';
 
 const sanitize = (s) => String(s).replace(/[\\/:*?"<>|]/g, '');
 const slug = (s) => String(s || 'unnamed').trim();
@@ -67,9 +67,9 @@ export function weaveBookOfOrigin({ name, narrative, coordinate, reading, dir })
 
     const note = `${frontmatter}\n# Book of Origin — ${slug(name)}\n\n${narrative}\n\n## Threads\n\n${threads(coordinate, reading)}\n`;
 
-    const outDir = dir || path.join(VAULT_DIR, 'weavings', 'books');
+    const outDir = dir || path.join(writeRoot(), 'weavings', 'books');
     fs.mkdirSync(outDir, { recursive: true });
-    const file = path.join(outDir, `${sanitize(slug(name))}.md`);
+    const file = path.join(outDir, `${sanitize(slug(name))} — Book of Origin.md`);
     fs.writeFileSync(file, note);
     return file;
 }
