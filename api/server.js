@@ -10,19 +10,15 @@ import { renderShort, renderOdyssey, LoreCodex, NAWAL_LORE, NUMBER_LORE, HD_STOR
 import { cosmicCoordinate } from '../core/coordinate.js';
 import { coordinateNow, transits } from '../core/compare.js';
 import { readingFromCoordinate, readingFromPair } from '../core/reading.js';
+import { weaveBookOfOrigin } from '../core/weave.js';
 import fs from 'fs';
 import path from 'path';
 
-// Heptabase API is not connected yet — persist cards locally so nothing is lost.
-// Cards land in books/cards/ at the repo root, next to the Books of Origin.
-const CARDS_DIR = path.join(import.meta.dir, '..', '..', 'books', 'cards');
-const saveToHeptabase = async (name, narrative) => {
-    const slug = String(name || 'unnamed').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const stamp = new Date().toISOString().slice(0, 10);
-    const filePath = path.join(CARDS_DIR, `${slug}-${stamp}.md`);
-    fs.mkdirSync(CARDS_DIR, { recursive: true });
-    fs.writeFileSync(filePath, narrative);
-    console.log(`[LOCAL] Heptabase not connected — saved ORIGIN Card to ${filePath}`);
+// Books of Origin are woven into the ORIGIN-LORE vault, where their
+// wikilinks tie each person into the lore graph.
+const saveWeaving = async (name, narrative, coordinate, reading) => {
+    const filePath = weaveBookOfOrigin({ name, narrative, coordinate, reading });
+    console.log(`[VAULT] Book of Origin woven into ${filePath}`);
     return { ok: true, cardId: filePath };
 };
 
@@ -144,7 +140,7 @@ serve({
                 const reading = readingFromCoordinate(coordinate);
                 const narrative = renderOdyssey(coordinate, reading, { bdayLang, naturalRhythm, dailyResonance });
 
-                const result = await saveToHeptabase(name, narrative);
+                const result = await saveWeaving(name, narrative, coordinate, reading);
                 return new Response(JSON.stringify({ ok: result.ok, cardId: result.cardId, error: result.error }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Card error:', error);

@@ -1,0 +1,63 @@
+/**
+ * ORIGIN-LORE vault bridge — the read-back half of the weave.
+ * The Obsidian vault is the authorable source of lore: at startup the
+ * engine loads frontmatter overrides from spine notes, so editing
+ * "12 Standstill.md" changes what the next Book of Origin says.
+ */
+
+import fs from 'fs';
+import path from 'path';
+
+export const VAULT_DIR = path.join(import.meta.dir, '..', '..', 'ORIGIN-LORE');
+
+/** Minimal flat-frontmatter parser (key: value lines between --- fences). */
+export function parseFrontmatter(text) {
+    const m = String(text).match(/^---\n([\s\S]*?)\n---/);
+    if (!m) return {};
+    const out = {};
+    let listKey = null;
+    for (const line of m[1].split('\n')) {
+        const item = line.match(/^\s+-\s+(.*)$/);
+        if (item && listKey) {
+            out[listKey].push(item[1].trim());
+            continue;
+        }
+        const kv = line.match(/^([\w-]+):\s*(.*)$/);
+        if (!kv) continue;
+        const [, key, value] = kv;
+        if (value === '') {
+            out[key] = [];
+            listKey = key;
+        } else {
+            out[key] = value.trim();
+            listKey = null;
+        }
+    }
+    return out;
+}
+
+/**
+ * Spine overrides from the vault: { number -> { gateName, theme, hexagram,
+ * shadow, gift, siddhi, rudd: {...} } }. Missing vault = empty map; the
+ * engine falls back to its built-in lore.
+ */
+export function loadSpineOverrides(dir = path.join(VAULT_DIR, 'spine')) {
+    const overrides = {};
+    if (!fs.existsSync(dir)) return overrides;
+    for (const file of fs.readdirSync(dir)) {
+        if (!file.endsWith('.md')) continue;
+        const f = parseFrontmatter(fs.readFileSync(path.join(dir, file), 'utf-8'));
+        const n = Number(f.number);
+        if (!Number.isInteger(n) || n < 1 || n > 64) continue;
+        overrides[n] = {
+            gateName: f['gate-name'],
+            theme: f.theme,
+            hexagram: f.hexagram,
+            shadow: f.shadow,
+            gift: f.gift,
+            siddhi: f.siddhi,
+            rudd: { shadow: f['rudd-shadow'], gift: f['rudd-gift'], siddhi: f['rudd-siddhi'] },
+        };
+    }
+    return overrides;
+}

@@ -8,6 +8,11 @@
 import { GATES } from 'natalengine/humandesign';
 import { ICHING_LORE } from '../api/iching-lore.js';
 import { GENE_KEY_LORE } from '../api/gene-key-lore.js';
+import { loadSpineOverrides } from './vault.js';
+
+// The ORIGIN-LORE vault is the authorable voice: frontmatter edits to
+// spine notes override the built-in lore at load time.
+const VAULT_VOICES = loadSpineOverrides();
 
 // Wheel constants mirrored from natalengine's humandesign.js (not exported
 // there). Gate 25 starts at 358°15' tropical longitude; each gate spans
@@ -49,11 +54,18 @@ export function spineEntry(number) {
     const gate = GATES[n] || {};
     const hex = ICHING_LORE[String(n)] || {};
     const gk = GENE_KEY_LORE[n] || {};
+    const v = VAULT_VOICES[n] || {};
     return {
         number: n,
-        gate: { name: gate.name, center: gate.center, theme: gate.theme },
-        hexagram: { name: hex.name, shadow: hex.shadow, gift: hex.gift, meaning: hex.meaning },
-        geneKey: { shadow: gk.shadow, gift: gk.gift, siddhi: gk.siddhi, meaning: gk.meaning },
+        gate: { name: v.gateName || gate.name, center: gate.center, theme: v.theme || gate.theme },
+        hexagram: { name: v.hexagram || hex.name, shadow: hex.shadow, gift: hex.gift, meaning: hex.meaning },
+        geneKey: {
+            shadow: v.shadow || gk.shadow,
+            gift: v.gift || gk.gift,
+            siddhi: v.siddhi || gk.siddhi,
+            meaning: gk.meaning,
+        },
+        voices: v.rudd?.gift ? { rudd: v.rudd } : undefined,
     };
 }
 
@@ -77,3 +89,6 @@ export function spineFromLongitude(longitude) {
 export const SPINE = Object.fromEntries(
     Array.from({ length: 64 }, (_, i) => [i + 1, spineEntry(i + 1)])
 );
+
+/** Wheel constants, exposed for lore tooling (vault generation, charts). */
+export const WHEEL = { GATE_WHEEL_OFFSET, GATE_SPAN, LINE_SPAN, GATE_ORDER };
