@@ -13,21 +13,26 @@ afterAll(() => {
     fs.rmSync(tmpVault, { recursive: true, force: true });
 });
 
-const { hasMinerU, convertedMarkdownFor, convertedDir, convertFile } = await import('../core/lore-engine/convert.js');
+const { hasMinerU, hasPyMuPDF, converterName, convertedMarkdownFor, convertedDir, convertFile } = await import('../core/lore-engine/convert.js');
 const { ingest, booksDir } = await import('../core/lore-engine/corpus.js');
 
-describe('MinerU detection', () => {
-    test('hasMinerU returns a boolean without throwing', () => {
+describe('Converter tiers', () => {
+    test('detection returns booleans and a coherent tier name', () => {
         expect(typeof hasMinerU()).toBe('boolean');
+        expect(typeof hasPyMuPDF()).toBe('boolean');
+        const tier = converterName();
+        if (hasMinerU()) expect(tier).toBe('mineru');
+        else if (hasPyMuPDF()) expect(tier).toBe('pymupdf4llm');
+        else expect(tier).toBeNull();
     });
 
-    test('non-document formats are skipped (no MinerU needed)', () => {
+    test('non-document formats are skipped (no converter needed)', () => {
         const r = convertFile('/tmp/notes.txt');
         expect(r.status).toBe('skipped');
     });
 
-    test('PDF with no MinerU and no cache reports unavailable, not a crash', () => {
-        if (hasMinerU()) return; // environment-dependent; only assert the fallback path
+    test('PDF with no converter and no cache reports unavailable, not a crash', () => {
+        if (converterName()) return; // environment-dependent; only assert the fallback path
         const r = convertFile(path.join(booksDir(), 'ghost.pdf'));
         expect(r.status).toBe('unavailable');
     });
@@ -47,9 +52,10 @@ describe('Converted Markdown is preferred over native extraction', () => {
         const chunks = ingest();
         const fromBook = chunks.filter(c => c.source === 'Sacred Text');
         expect(fromBook.length).toBeGreaterThan(0);
-        // Provenance records that MinerU's markdown was the source, and the
-        // clean paragraph breaks produced real ¶ locators.
-        expect(fromBook.every(c => c.via === 'mineru')).toBe(true);
+        // Provenance records that converted Markdown was the source (no
+        // manifest entry for a hand-placed file -> generic 'converted'),
+        // and the clean paragraph breaks produced real ¶ locators.
+        expect(fromBook.every(c => c.via === 'converted')).toBe(true);
         expect(fromBook[0].text).toContain('jaguar');
         expect(fromBook.some(c => /^¶\d+/.test(c.locator))).toBe(true);
     });
@@ -62,4 +68,33 @@ describe('Converted Markdown is preferred over native extraction', () => {
         expect(fromTxt.length).toBeGreaterThan(0);
         expect(fromTxt.every(c => c.via === 'native')).toBe(true);
     });
+});
+
+describe('PyMuPDF tier end to end', () => {
+    test('a real PDF converts to Markdown and ingests with pymupdf4llm provenance', () => {
+        if (hasMinerU() || !hasPyMuPDF()) return; // exercise exactly the tier-2 path
+        const { spawnSync } = require('child_process');
+        const pyBin = process.env.ORIGIN_PDF_PYTHON
+            || path.join(import.meta.dir, '..', '.venv-lore', 'bin', 'python');
+        const pdf = path.join(booksDir(), 'Tiny Codex.pdf');
+        const make = spawnSync(pyBin, ['-c', `
+import pymupdf
+doc = pymupdf.open()
+page = doc.new_page()
+page.insert_text((72, 100), "The serpent of the dawn sheds its skin in the east.")
+page.insert_text((72, 130), "The road unfolds beneath the traveler's feet.")
+doc.save(${JSON.stringify(pdf)})
+`]);
+        expect(make.status).toBe(0);
+
+        const r = convertFile(pdf);
+        expect(r.status).toBe('converted');
+        expect(r.converter).toBe('pymupdf4llm');
+        expect(fs.readFileSync(r.md, 'utf-8')).toContain('serpent');
+
+        const chunks = ingest();
+        const fromPdf = chunks.filter(c => c.source === 'Tiny Codex');
+        expect(fromPdf.length).toBeGreaterThan(0);
+        expect(fromPdf.every(c => c.via === 'pymupdf4llm')).toBe(true);
+    }, 60000);
 });

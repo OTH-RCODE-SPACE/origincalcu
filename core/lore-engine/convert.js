@@ -1,17 +1,20 @@
 /**
- * Lore Engine — document conversion via MinerU (optional).
+ * Lore Engine — document conversion (tiered, all optional).
  *
- * MinerU (https://github.com/opendatalab/MinerU) turns PDFs, EPUBs, and
- * scanned documents into clean Markdown with real layout, reading order,
- * tables, and OCR — far better corpus material than pdftotext's flattened
- * output. It is an optional accelerator: when the `mineru` CLI is present,
- * source documents are converted to Markdown and cached in
- * _sources/converted/; when it is absent, ingestion falls back to the
- * built-in extractors. Converted Markdown is what the corpus prefers,
- * because its paragraph breaks map cleanly to the ¶ citation locators.
+ * Tier 1 — MinerU (https://github.com/opendatalab/MinerU): PDFs, EPUBs and
+ *   scanned documents to clean Markdown with real layout, reading order,
+ *   tables, and OCR. Heavy (~5 GB Python/ML stack); auto-detected when the
+ *   `mineru` CLI is on PATH. Install: uv pip install -U "mineru[all]"
+ *   (Python 3.10–3.12 venv).
+ * Tier 2 — PyMuPDF4LLM: lightweight (~170 MB venv at .venv-lore) Markdown
+ *   conversion for PDF/EPUB with reading order preserved. Much better than
+ *   pdftotext, much smaller than MinerU.
+ * Tier 3 — none available: ingestion falls back to the built-in extractors.
  *
- * Install (in a Python 3.10–3.12 venv):  uv pip install -U "mineru[all]"
- * Run by hand:                            mineru -p <input> -o <output>
+ * Converted Markdown caches to _sources/converted/<book>.md and a manifest
+ * records which converter produced it, so chunk provenance stays honest.
+ * The corpus prefers converted Markdown because its paragraph breaks map
+ * cleanly to the ¶ citation locators.
  */
 
 import fs from 'fs';
@@ -20,12 +23,40 @@ import { spawnSync } from 'child_process';
 import { booksDir, sourcesDir } from './corpus.js';
 
 export const convertedDir = () => path.join(sourcesDir(), 'converted');
+const manifestFile = () => path.join(convertedDir(), 'manifest.json');
 
 // Formats MinerU handles better than our native extractors.
 const MINERU_FORMATS = new Set(['.pdf', '.epub', '.doc', '.docx', '.ppt', '.pptx', '.png', '.jpg', '.jpeg']);
+// PyMuPDF can open these document types.
+const PYMUPDF_FORMATS = new Set(['.pdf', '.epub']);
 
 const hasBin = (bin) => spawnSync('which', [bin]).status === 0;
 export const hasMinerU = () => hasBin('mineru');
+
+// The lightweight converter venv (scripts/pdf2md.py runs inside it).
+const PY_BIN = process.env.ORIGIN_PDF_PYTHON
+    || path.join(import.meta.dir, '..', '..', '.venv-lore', 'bin', 'python');
+const PDF2MD = path.join(import.meta.dir, '..', '..', 'scripts', 'pdf2md.py');
+export const hasPyMuPDF = () => fs.existsSync(PY_BIN);
+
+/** Which converter tier is active: 'mineru' | 'pymupdf4llm' | null. */
+export const converterName = () => (hasMinerU() ? 'mineru' : hasPyMuPDF() ? 'pymupdf4llm' : null);
+
+function loadManifest() {
+    try { return JSON.parse(fs.readFileSync(manifestFile(), 'utf-8')); } catch { return {}; }
+}
+
+function recordManifest(file, converter) {
+    fs.mkdirSync(convertedDir(), { recursive: true });
+    const m = loadManifest();
+    m[path.basename(file, path.extname(file))] = converter;
+    fs.writeFileSync(manifestFile(), JSON.stringify(m, null, 1));
+}
+
+/** Which converter produced a book's cached Markdown ('converted' if unknown). */
+export function converterFor(file) {
+    return loadManifest()[path.basename(file, path.extname(file))] || 'converted';
+}
 
 const base = (file) => path.basename(file, path.extname(file));
 
@@ -50,40 +81,59 @@ function findMarkdown(dir) {
     return found.sort((a, b) => fs.statSync(b).size - fs.statSync(a).size)[0] || null;
 }
 
-/**
- * Convert one source document to Markdown with MinerU, caching the result.
- * Returns { status, md }. status: converted | cached | skipped | unavailable | failed.
- */
-export function convertFile(file, { force = false, backend = 'pipeline' } = {}) {
-    const ext = path.extname(file).toLowerCase();
-    if (!MINERU_FORMATS.has(ext)) return { status: 'skipped', md: null };
-
-    const cached = convertedMarkdownFor(file);
-    if (cached && !force) return { status: 'cached', md: cached };
-    if (!hasMinerU()) return { status: 'unavailable', md: null };
-
-    fs.mkdirSync(convertedDir(), { recursive: true });
+function convertWithMinerU(file, dest, backend) {
     const outDir = path.join(convertedDir(), `_work_${base(file)}`);
     fs.rmSync(outDir, { recursive: true, force: true });
-
     const run = spawnSync('mineru', ['-p', file, '-o', outDir, '-b', backend], {
         stdio: 'inherit',
         timeout: 1000 * 60 * 20,
     });
-    if (run.status !== 0) {
-        fs.rmSync(outDir, { recursive: true, force: true });
-        return { status: 'failed', md: null };
+    const produced = run.status === 0 ? findMarkdown(outDir) : null;
+    if (produced) fs.copyFileSync(produced, dest);
+    fs.rmSync(outDir, { recursive: true, force: true });
+    return Boolean(produced);
+}
+
+function convertWithPyMuPDF(file, dest) {
+    const run = spawnSync(PY_BIN, [PDF2MD, file, dest], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        timeout: 1000 * 60 * 10,
+    });
+    return run.status === 0 && fs.existsSync(dest) && fs.statSync(dest).size > 0;
+}
+
+/**
+ * Convert one source document to Markdown with the best available tier.
+ * Returns { status, md, converter }.
+ * status: converted | cached | skipped | unavailable | failed.
+ */
+export function convertFile(file, { force = false, backend = 'pipeline' } = {}) {
+    const ext = path.extname(file).toLowerCase();
+    if (!MINERU_FORMATS.has(ext)) return { status: 'skipped', md: null, converter: null };
+
+    const cached = convertedMarkdownFor(file);
+    if (cached && !force) return { status: 'cached', md: cached, converter: converterFor(file) };
+
+    fs.mkdirSync(convertedDir(), { recursive: true });
+    const dest = path.join(convertedDir(), `${base(file)}.md`);
+
+    if (hasMinerU()) {
+        if (convertWithMinerU(file, dest, backend)) {
+            recordManifest(file, 'mineru');
+            return { status: 'converted', md: dest, converter: 'mineru' };
+        }
+        return { status: 'failed', md: null, converter: 'mineru' };
     }
 
-    const produced = findMarkdown(outDir);
-    if (!produced) {
-        fs.rmSync(outDir, { recursive: true, force: true });
-        return { status: 'failed', md: null };
+    if (hasPyMuPDF() && PYMUPDF_FORMATS.has(ext)) {
+        if (convertWithPyMuPDF(file, dest)) {
+            recordManifest(file, 'pymupdf4llm');
+            return { status: 'converted', md: dest, converter: 'pymupdf4llm' };
+        }
+        return { status: 'failed', md: null, converter: 'pymupdf4llm' };
     }
-    const dest = path.join(convertedDir(), `${base(file)}.md`);
-    fs.copyFileSync(produced, dest);
-    fs.rmSync(outDir, { recursive: true, force: true });
-    return { status: 'converted', md: dest };
+
+    return { status: 'unavailable', md: null, converter: null };
 }
 
 /** Convert every eligible book. Returns a per-file report. */

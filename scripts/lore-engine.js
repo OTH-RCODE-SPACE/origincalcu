@@ -14,7 +14,7 @@
 import fs from 'fs';
 import { harvestAll } from '../core/lore-engine/harvesters.js';
 import { ingest, loadCorpus, booksDir, webDir } from '../core/lore-engine/corpus.js';
-import { convertBooks, hasMinerU } from '../core/lore-engine/convert.js';
+import { convertBooks, converterName } from '../core/lore-engine/convert.js';
 import { enrichAll, enrichSpine, enrichNawals, enrichZodiac } from '../core/lore-engine/enrich.js';
 
 const args = process.argv.slice(2);
@@ -63,11 +63,13 @@ async function main() {
     ensureBooksDir();
 
     if (cmd === 'convert' || cmd === 'run') {
-        if (!hasMinerU()) {
-            console.log('🔍 MinerU not found — PDFs/EPUBs will use the built-in extractors.');
-            console.log('   For clean Markdown conversion: uv pip install -U "mineru[all]"  (Python 3.10–3.12 venv)');
+        const tier = converterName();
+        if (!tier) {
+            console.log('🔍 No converter found — PDFs/EPUBs will use the built-in extractors.');
+            console.log('   Best:  uv pip install -U "mineru[all]"  (Python 3.10–3.12 venv, ~5 GB)');
+            console.log('   Light: uv venv --python 3.12 .venv-lore && uv pip install --python .venv-lore/bin/python pymupdf4llm');
         } else {
-            console.log('📄 Converting documents with MinerU…');
+            console.log(`📄 Converting documents (tier: ${tier})…`);
             const report = convertBooks({ force });
             if (!report.length) console.log('  (no PDF/EPUB books to convert)');
             for (const [f, status] of report) console.log(`  ${status === 'converted' ? '✓' : status === 'cached' ? '·' : '⚠'} ${f} — ${status}`);
@@ -105,11 +107,12 @@ async function main() {
         const sources = [...new Set(corpus.map(c => c.source))];
         const webCount = fs.existsSync(webDir()) ? fs.readdirSync(webDir()).filter(f => f.endsWith('.json')).length : 0;
         const books = fs.existsSync(booksDir()) ? fs.readdirSync(booksDir()).filter(f => !f.startsWith('.') && f !== 'README.md') : [];
-        const viaMineru = corpus.filter(c => c.via === 'mineru').length;
-        console.log(`MinerU             : ${hasMinerU() ? 'available' : 'not installed (built-in extractors in use)'}`);
+        const viaConverted = corpus.filter(c => c.via && c.via !== 'native').length;
+        const tier = converterName();
+        console.log(`converter          : ${tier || 'none (built-in extractors in use)'}${tier === 'pymupdf4llm' ? ' — MinerU upgrades this automatically when installed' : ''}`);
         console.log(`web sources cached : ${webCount}`);
         console.log(`books provided     : ${books.length}${books.length ? ' — ' + books.join(', ') : ''}`);
-        console.log(`corpus             : ${corpus.length} chunks from ${sources.length} sources (${viaMineru} chunks via MinerU)`);
+        console.log(`corpus             : ${corpus.length} chunks from ${sources.length} sources (${viaConverted} chunks via converted Markdown)`);
         if (!books.length) console.log(`\nProvide books in: ${booksDir()}`);
     }
 }

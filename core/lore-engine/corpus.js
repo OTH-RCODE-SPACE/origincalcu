@@ -14,7 +14,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { writeRoot } from '../vault.js';
-import { convertedMarkdownFor } from './convert.js';
+import { convertedMarkdownFor, converterFor } from './convert.js';
 
 export const sourcesDir = () => path.join(writeRoot(), '_sources');
 export const booksDir = () => path.join(sourcesDir(), 'books');
@@ -78,9 +78,9 @@ export function ingest() {
         for (const f of fs.readdirSync(booksDir())) {
             if (f.startsWith('.') || f === 'README.md') continue;
             const bookPath = path.join(booksDir(), f);
-            // Prefer MinerU's clean Markdown when conversion has produced it.
+            // Prefer converted Markdown when a converter has produced it.
             const converted = convertedMarkdownFor(bookPath);
-            const via = converted ? 'mineru' : 'native';
+            const via = converted ? converterFor(bookPath) : 'native';
             const text = converted ? fs.readFileSync(converted, 'utf-8') : extractBook(bookPath);
             if (!text) continue;
             const title = path.basename(f, path.extname(f));
