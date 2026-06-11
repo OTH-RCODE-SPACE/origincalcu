@@ -13,6 +13,8 @@ import { writeRoot } from '../vault.js';
 import { SPINE } from '../spine.js';
 import { kinToTzolkin } from '../../systems/mayan-cross/logic.js';
 import { ZODIAC_SIGNS } from 'natalengine/astrology';
+import { CENTERS, CHANNELS } from 'natalengine/humandesign';
+import { HD_STORIES } from '../../api/interpret.js';
 import { loadCorpus } from './corpus.js';
 import { buildIndex, search } from './search.js';
 import { hexagramSections } from './harvesters.js';
@@ -41,9 +43,21 @@ const quote = (text, max = 900) => {
     return t.split('\n').map(l => `> ${l}`).join('\n');
 };
 
+// Table-of-contents and index pages score high on BM25 (dense with terms
+// and page numbers) but are useless as prose. Skip chunks that read like
+// them: many bare page numbers, dot leaders, or a high digit ratio.
+function looksLikeIndex(text) {
+    const bareNumbers = (text.match(/\b\d{1,4}\b/g) || []).length;
+    const dotLeaders = /\.{3,}/.test(text) || /\s\.\s\.\s\./.test(text);
+    const digitRatio = (text.replace(/[^0-9]/g, '').length) / Math.max(text.length, 1);
+    return bareNumbers >= 8 || dotLeaders || digitRatio > 0.04;
+}
+
 function corpusSection(index, query, k = 3) {
     if (!index.N) return null;
-    const hits = search(index, query, k);
+    const hits = search(index, query, k * 4)
+        .filter(({ chunk }) => !looksLikeIndex(chunk.text))
+        .slice(0, k);
     if (!hits.length) return null;
     return hits.map(({ chunk }) => `${quote(chunk.text)}\n>\n> ${cite(chunk)}`).join('\n\n');
 }
@@ -122,10 +136,44 @@ export function enrichZodiac({ force = false } = {}) {
     return report;
 }
 
+const centerNote = (key) => {
+    const name = (CENTERS[key]?.name || String(key)).replace(/\//g, '-');
+    return name.endsWith('Center') ? name : `${name} Center`;
+};
+
+export function enrichHumanDesign({ force = false } = {}) {
+    const corpus = loadCorpus();
+    const index = buildIndex(corpus);
+    const report = { written: 0, exists: 0, empty: 0 };
+    const tally = (r) => report[r === 'written' ? 'written' : r === 'exists' ? 'exists' : 'empty']++;
+
+    for (const name of Object.keys(HD_STORIES.type)) {
+        const q = `${name} aura type strategy signature not-self human design Ra Uru Hu`;
+        tally(writeCommentary({ about: name, room: 'human-design', sections: [{ heading: 'From the corpus', body: corpusSection(index, q) }], force }));
+    }
+    for (const name of Object.keys(HD_STORIES.authority)) {
+        const q = `${name} inner authority human design decision making ${name.replace(' Authority', '')}`;
+        tally(writeCommentary({ about: name, room: 'human-design', sections: [{ heading: 'From the corpus', body: corpusSection(index, q) }], force }));
+    }
+    for (const key of Object.keys(CENTERS)) {
+        const c = CENTERS[key];
+        const about = centerNote(key);
+        const q = `${c.name} center human design defined undefined ${c.theme} ${c.biological}`;
+        tally(writeCommentary({ about, room: 'human-design', sections: [{ heading: 'From the corpus', body: corpusSection(index, q) }], force }));
+    }
+    for (const ch of CHANNELS) {
+        const about = `Channel ${ch.gates.join('-')} ${sanitize(ch.name)}`;
+        const q = `channel ${ch.gates.join(' ')} ${ch.name} ${ch.theme} human design circuit gates`;
+        tally(writeCommentary({ about, room: 'human-design', sections: [{ heading: 'From the corpus', body: corpusSection(index, q) }], force }));
+    }
+    return report;
+}
+
 export function enrichAll(opts) {
     return {
         spine: enrichSpine(opts),
         nawals: enrichNawals(opts),
         zodiac: enrichZodiac(opts),
+        humanDesign: enrichHumanDesign(opts),
     };
 }
