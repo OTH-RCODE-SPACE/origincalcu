@@ -6,12 +6,6 @@ import { NUMEROLOGY_LORE } from './numerology-lore.js';
 import { KABBALAH_LORE } from './kabbalah-lore.js';
 import { MAYAN_AXIS_LORE } from './mayan-axis-lore.js';
 
-
-
-
-
-
-
 const NAWAL_LORE = {
     "Imox": { medicine: "Intuition", shadow: "Confusion", gift: "Vision", meaning: "Crocodile — the deep waters of the unconscious. Dreams, intuition, chaos before creation." },
     "Iq'": { medicine: "Breath", shadow: "Anxiety", gift: "Inspiration", meaning: "Wind — spirit, breath, the wind that carries prayers. Communication is charged today." },
@@ -134,27 +128,30 @@ const THEMES = {
 };
 
 const HYBRID_ARCHETYPES = {
-    "Solar Phoenix": { 
-        condition: (astro, mayan) => astro?.sun?.element === 'Fire' && mayan?.cross?.center?.nawal === 'Tz\'ikin',
+    "Solar Phoenix": {
+        condition: (sunSign, sunElement, nawal) => sunElement === 'Fire' && nawal === "Tz'ikin",
         description: "The Solar Phoenix—a rare alignment of fire and flight, designed for rapid spiritual ascent and the courage to burn away the old world to birth the new."
     },
-    "Deep Anchor": { 
-        condition: (astro, mayan) => astro?.sun?.element === 'Earth' && mayan?.cross?.center?.nawal === 'Imox',
+    "Deep Anchor": {
+        condition: (sunSign, sunElement, nawal) => sunElement === 'Earth' && nawal === 'Imox',
         description: "The Deep Anchor—a fusion of terrestrial stability and primordial intuition, designed to manifest the unseen whispers of the void into enduring physical form."
     },
-    "Ethereal Bridge": { 
-        condition: (astro, mayan) => astro?.sun?.element === 'Air' && (mayan?.cross?.center?.nawal === 'Tz\'ikin' || astro?.sun?.sign === 'Gemini'),
+    "Ethereal Bridge": {
+        condition: (sunSign, sunElement, nawal) => sunElement === 'Air' && (nawal === "Tz'ikin" || sunSign === 'Gemini'),
         description: "The Ethereal Bridge—a frequency of high-altitude communication, designed to translate the complex geometry of the stars into a language the human heart can understand."
     },
-    "Lunar Mirror": { 
-        condition: (astro, mayan) => astro?.sun?.element === 'Water' && (mayan?.cross?.center?.nawal === 'Imox' || astro?.sun?.sign === 'Cancer'),
+    "Lunar Mirror": {
+        condition: (sunSign, sunElement, nawal) => sunElement === 'Water' && (nawal === 'Imox' || sunSign === 'Cancer'),
         description: "The Lunar Mirror—a resonance of deep emotional reflection, designed to act as a psychic mirror for the collective, healing others by reflecting their own divine nature back to them."
     },
 };
 
-function detectHybridArchetype(astro, mayan) {
+function detectHybridArchetype(coord) {
+    const sunSign = coord.bodies?.sun?.sign;
+    const sunElement = ZODIAC_LORE[sunSign]?.element;
+    const nawal = coord.tzolkin?.nawal;
     for (const [name, data] of Object.entries(HYBRID_ARCHETYPES)) {
-        if (data.condition(astro, mayan)) return { name, description: data.description };
+        if (data.condition(sunSign, sunElement, nawal)) return { name, description: data.description };
     }
     return null;
 }
@@ -180,100 +177,123 @@ function calculateLifePath(birthday) {
     return sum.toString();
 }
 
-function getThematicBridge(hd, mayan, astro) {
-    const type = hd.type;
-    const nawal = mayan.cross.center.nawal;
-
-    const themes = [];
-
-    if ((type === 'Projector' || type === 'Reflector') && (nawal === 'Ix' || nawal === 'Men')) {
-        themes.push(THEMES.vision);
-    }
-    if ((type === 'Manifestor' || type === 'Manifesting Generator') && (nawal === 'Kawoq' || nawal === 'Kaban')) {
-        themes.push(THEMES.power);
-    }
-    if (nawal === 'Kan' && (type === 'Manifesting Generator' || type === 'Manifestor')) {
-        themes.push(THEMES.transformation);
-    }
-    if (type === 'Reflector' && (nawal === 'Eb' || nawal === 'Akbal')) {
-        themes.push(THEMES.stillness);
-    }
-
-    if (themes.length > 0) {
-        return `This creates ${themes[0]},`;
-    }
-    return `This aligns your structural design with your cosmic timing,`;
-}
-
-function getAstrologyInsight(astro) {
-    if (!astro) return "";
-    const sun = astro.sun?.sign || "Unknown";
-    const moon = astro.moon?.sign || "Unknown";
-    const asc = astro.ascendant?.sign || "Unknown";
+function getAstrologyInsight(coord) {
+    const sun = coord.bodies?.sun?.sign || "Unknown";
+    const moon = coord.bodies?.moon?.sign || "Unknown";
+    const asc = coord.bodies?.ascendant?.sign || "Unknown";
     const sunLore = ZODIAC_LORE[sun];
 
-    if (!sunLore) return `Your cosmic psyche is anchored in ${sun}, moving with the tide of a ${moon} moon and presenting to the world as ${asc}.`;
+    if (!sunLore) return `Your cosmic psyche is anchored in ${sun}, moving with the tide of a ${moon} moon and presenting to the world as ${asc} rising.`;
 
-    return `Your cosmic psyche is anchored in ${sun} (${sunLore.essence}), moving with the tide of a ${moon} moon and presenting to the world as ${asc}. This alignment brings the energy of ${sunLore.trait}, grounded in ${sunLore.element} ${sunLore.modality} energy.`;
+    return `Your cosmic psyche is anchored in ${sun} (${sunLore.essence}), moving with the tide of a ${moon} moon and presenting to the world as ${asc} rising. This alignment brings the energy of ${sunLore.trait}, grounded in ${sunLore.element} ${sunLore.modality} energy.`;
 }
 
-function synthesizeShort(hd, mayan, astro, iching, bdayLang) {
-    const { type, strategy, authority } = hd;
-    const center = mayan.cross.center;
-    const centerLore = NAWAL_LORE[center.nawal];
-    const ichingLore = ICHING_LORE[iching?.hexagram];
+// ─── Renderers ───────────────────────────────────────────────────────────────
+// Every interpretive sentence below traces to a finding in the reading or a
+// direct field of the coordinate. Nothing asserts harmony it didn't compute.
 
-    const bridge = getThematicBridge(hd, mayan, astro);
-
-    const archetype = type === 'Projector' ? 'guiding others with clarity' : type === 'Manifesting Generator' ? 'manifesting with speed' : type === 'Generator' ? 'building with endurance' : type === 'Manifestor' ? 'initiating change' : 'witnessing the world';
-
-    return `${bridge} meaning you are not just a ${type} or a ${center.english}, but a synthesis of both. Your path is ${archetype}, and is fully activated when you trust your ${authority} and follow your strategy of ${strategy}. You are the living bridge between ${centerLore?.medicine || 'the flow'}, the archetypal energy of ${astro?.sun?.sign || 'the stars'}, the dynamic flux of ${ichingLore?.name || 'the void'} (${ichingLore?.gift || 'the unknown'}), the whisper of ${bdayLang?.essence || 'the dates'}, and the genetic potential of your design.`;
+function sentenceForResonance(f) {
+    if (!f) return '';
+    return ` Where your systems agree without conspiring: ${f.claims.join(' and ')} arrive at ${f.value} from entirely separate counts — trust this; it is reinforced from ${f.claims.length} independent directions.`;
 }
 
-function synthesize(hd, mayan, astro, cross) {
-    const short = synthesizeShort(hd, mayan, astro);
-    const astroInsight = getAstrologyInsight(astro);
-    return `${short}\n\n${astroInsight}`;
+function sentenceForDissonance(f) {
+    if (!f) return '';
+    if (f.claimsByPole) {
+        const [p1, p2] = f.poles;
+        return ` And where you are stretched: ${f.claimsByPole[p1].join(', ')} (${String(p1).toLowerCase()}) pulling against ${f.claimsByPole[p2].join(', ')} (${String(p2).toLowerCase()}). ${f.medicine}`;
+    }
+    return ` And where you are stretched: ${f.claims.join(' against ')}. ${f.medicine}`;
 }
 
-function generateOdyssey(hd, mayan, astro, iching, bdayLang, naturalRhythm, cross) {
-    const { type, authority, profile } = hd;
-    const center = mayan.cross.center;
-    const centerLore = NAWAL_LORE[center.nawal];
-    const astroInsight = getAstrologyInsight(astro);
-    const sunLore = ZODIAC_LORE[astro?.sun?.sign];
-    const ichingLore = ICHING_LORE[iching?.hexagram];
-    const geneKeyLore = GENE_KEY_LORE[iching?.hexagram];
-    const kabRes = getKabbalahResonance(iching?.hexagram);
+function sentenceForIdentity(f) {
+    if (!f) return '';
+    return `Your Sun holds one coordinate that speaks three tongues: ${f.hats[0]}; in the I Ching, ${f.hats[1]}; in the Gene Keys, the arc ${f.hats[2].split('— ')[1]}. One fact, three depths — read them as layers, not coincidence.`;
+}
 
-    // PROLOGUE
-    const lifePath = calculateLifePath(bdayLang?.date || "");
+function sentenceForPolyphony(f) {
+    if (!f) return '';
+    const pairs = f.divergent.map(k => `the ${k} is called "${f.voices.codex[k]}" in this codex and "${f.voices.engine[k]}" in the engine's tradition`);
+    return ` The traditions do not even agree on the words for Gene Key ${f.archetype}: ${pairs.join('; ')}. Hold all of them — the disagreement is part of the teaching.`;
+}
+
+/** The short synthesis shown in the calculator. */
+function renderShort(coord, reading) {
+    const { type, strategy, authority } = coord.humanDesign;
+    const t = coord.tzolkin;
+    const nawalLore = NAWAL_LORE[t.nawal];
+    const hybrid = detectHybridArchetype(coord);
+
+    const lines = [];
+    lines.push(`You are a ${type} — ${HD_STORIES.type[type] || 'a unique design'} Your compass is your ${authority}: ${HD_STORIES.authority[authority] || ''} Your strategy is to ${String(strategy || '').toLowerCase()}.`);
+    lines.push(sentenceForIdentity(reading.top.identity));
+    lines.push(`In the Cholq'ij you are ${t.tone} ${t.nawal} — ${nawalLore?.meaning || ''} ${NUMBER_LORE[t.tone]?.meaning || ''}`);
+    if (hybrid) lines.push(`You carry the signature of ${hybrid.name}: ${hybrid.description}`);
+    lines.push(sentenceForResonance(reading.top.resonance).trim());
+    lines.push(sentenceForDissonance(reading.top.dissonance).trim());
+    return lines.filter(Boolean).join('\n\n');
+}
+
+/** The full Book of Origin narrative. */
+function renderOdyssey(coord, reading, extras = {}) {
+    const { bdayLang, naturalRhythm, dailyResonance } = extras;
+    const { type, authority, profile } = coord.humanDesign;
+    const t = coord.tzolkin;
+    const cross = t.cross;
+    const sunSign = coord.bodies?.sun?.sign;
+    const sunLore = ZODIAC_LORE[sunSign];
+    const sunSpine = coord.bodies?.sun?.spine;
+    const gateNum = sunSpine?.gate;
+    const ichingLore = gateNum ? ICHING_LORE[String(gateNum)] : null;
+    const geneKey = sunSpine?.geneKey;
+    const kabRes = getKabbalahResonance(gateNum);
+    const hybrid = detectHybridArchetype(coord);
+    const profileKey = profile?.numbers;
+    const astroInsight = getAstrologyInsight(coord);
+
+    // PROLOGUE — the North arm: conception
+    const lifePath = calculateLifePath(coord.moment?.date || '');
     const rootLore = NUMEROLOGY_LORE.roots[lifePath];
-    const toneLore = NUMEROLOGY_LORE.tones[mayan?.cross?.center?.tone || "Unknown"];
+    const toneLore = NUMEROLOGY_LORE.tones?.[String(t.tone)];
+    const north = cross.north;
     const numText = rootLore ? ` Your soul vibrates at the frequency of ${lifePath}, the root of ${rootLore.trait}, which teaches you ${rootLore.meaning}` : '';
-    const toneText = toneLore ? ` This is further tuned by the ${toneLore.essence} tone, providing the ${toneLore.gift} necessary for your evolution.` : '';
-    const hybrid = detectHybridArchetype(astro, mayan);
+    const toneText = toneLore ? ` This is further tuned by galactic tone ${t.tone} (${toneLore.essence}), providing the ${toneLore.gift} necessary for your evolution.` : ` Your galactic tone is ${t.tone}: ${NUMBER_LORE[t.tone]?.meaning || ''}`;
     const hybridText = hybrid ? ` You carry the signature of ${hybrid.name}, ${hybrid.description}` : '';
-    const prologue = `## 🌌 PROLOGUE: The North (Conception)\n\nThere was a time, before the clocks began their tedious ticking, when the universe decided to write a poem. Your arrival was not an accident, but a coordinate—a specific frequency woven into the Cosmic Void.${hybridText}${numText}${toneText} Born under ${bdayLang?.description || 'a unique celestial alignment'}, you entered the world as a seed of potential, aligned with the North's energy of conception. Under the white light of the North, you are guided by the ${MEDICINE_WHEEL_LORE.North.animal}, bringing the gift of ${MEDICINE_WHEEL_LORE.North.gift} to your beginning.`;
+    const bdayText = bdayLang?.description ? ` ${bdayLang.description.trim().replace(/\.?$/, '.')}` : '';
+    const prologue = `## 🌌 PROLOGUE: The North (Conception)\n\nThere was a time, before the clocks began their tedious ticking, when the universe decided to write a poem. Your arrival was not an accident, but a coordinate—a specific frequency woven into the Cosmic Void. The North arm of your cross is ${north.tone} ${north.nawal} (${north.english}): ${NAWAL_LORE[north.nawal]?.meaning || ''} This is the pattern that wove you into being.${hybridText}${numText}${toneText}${bdayText} Under the white light of the North, you are guided by the ${MEDICINE_WHEEL_LORE.North.animal}, bringing the gift of ${MEDICINE_WHEEL_LORE.North.gift} to your beginning.`;
 
-    // ACT I
-    const actI = `\n\n## 🎭 ACT I: The West (The Challenge)\n\nAs you move West, you encounter the friction of the Cosmic Void. You entered the world as a ${type}, a structural blueprint designed for ${HD_STORIES.type[type]}. With your ${authority} and a ${profile} profile, your "hardware" is tuned for a specific kind of interaction with reality. Yet, this machine is draped in the archetypal mask of ${astroInsight}. ${sunLore ? `The solar pressure of your ${astro.sun?.sign} sun confronts you with the shadow of ${sunLore.shadow}, forcing you to reconcile this tension to unlock the gift of ${sunLore.gift}. ${sunLore.meaning} This journey is mirrored by the medicine of the West, where the ${MEDICINE_WHEEL_LORE.West.animal} teaches you the art of ${MEDICINE_WHEEL_LORE.West.gift}.` : 'Your struggle is the forge in which your true identity is tempered.'}`;
+    // ACT I — the West arm: challenge, and the computed dissonance
+    const west = cross.west;
+    const dissonanceText = sentenceForDissonance(reading.top.dissonance);
+    const actI = `\n\n## 🎭 ACT I: The West (The Challenge)\n\nAs you move West, you encounter the friction that shapes you. The West arm of your cross is ${west.tone} ${west.nawal} (${west.english}): ${NAWAL_LORE[west.nawal]?.meaning || ''} You entered the world as a ${type}. ${HD_STORIES.type[type] || ''} With your ${authority} and a ${profileKey} profile (${HD_STORIES.profile[profileKey] || profile?.name || ''}), your "hardware" is tuned for a specific kind of interaction with reality. Yet this machine is draped in an archetypal mask: ${astroInsight}${dissonanceText}${sunLore ? ` The solar pressure of your ${sunSign} sun confronts you with the shadow of ${sunLore.shadow}, forcing you to reconcile this tension to unlock the gift of ${sunLore.gift}.` : ''} This journey is mirrored by the medicine of the West, where the ${MEDICINE_WHEEL_LORE.West.animal} teaches you the art of ${MEDICINE_WHEEL_LORE.West.gift}.`;
 
-    // ACT II
-    const actII = `\n\n## 🌀 ACT II: The East (The Gift)\n\nTurning East, you encounter the same frequency of your spirit companion, the ${center.english} (${center.nawal}). Your arrival coincided with ${naturalRhythm?.sabbat?.name || 'the turning of the wheel'}, during a ${naturalRhythm?.lunarPhase || 'mysterious moon phase'}, mirroring the energy of ${naturalRhythm?.totem || 'the nameless spirit'}. This is where you claim your gift—the ability to align your structural design with the rhythmic pulse of the galaxy. Here in the East, you are aligned with the ${MEDICINE_WHEEL_LORE.East.color} light of the ${MEDICINE_WHEEL_LORE.East.animal}, activating your gift of ${MEDICINE_WHEEL_LORE.East.gift}.`;
+    // ACT II — the East arm: gift, and the computed resonance
+    const east = cross.east;
+    const resonanceText = sentenceForResonance(reading.top.resonance);
+    const actII = `\n\n## 🌀 ACT II: The East (The Gift)\n\nTurning East, you meet your ally. The East arm of your cross is ${east.tone} ${east.nawal} (${east.english}): ${NAWAL_LORE[east.nawal]?.meaning || ''} Your spirit companion at the center is ${t.tone} ${t.nawal}, the ${t.english}.${resonanceText} Your arrival coincided with ${naturalRhythm?.sabbat?.name || 'the turning of the wheel'}, during a ${naturalRhythm?.lunarPhase || 'mysterious moon phase'}, mirroring the energy of ${naturalRhythm?.totem || 'the nameless spirit'}. Here in the East, you are aligned with the ${MEDICINE_WHEEL_LORE.East.color} light of the ${MEDICINE_WHEEL_LORE.East.animal}, activating your gift of ${MEDICINE_WHEEL_LORE.East.gift}.`;
 
-    // ACT III
-    const actIII = `\n\n## ☯️ ACT III: The South (The Destiny)\n\nFinally, you move South, toward the harvest of your life's work. Now we enter the Cosmic Void. Your current state is ${iching?.hexagram || 'the void'}, ${iching?.meaning || 'a state of transition'}. ${geneKeyLore ? `This journey leads you toward the Siddhi of ${geneKeyLore.siddhi}, the highest frequency of your being. Through the alchemy of ${geneKeyLore.gift}, you are learning to transmute the shadow of ${geneKeyLore.shadow} into a state of divine realization: ${geneKeyLore.meaning}.` : 'This is the same Cosmic Void that pushes you toward your highest potential.'} ${kabRes ? ` At this peak, your resonance aligns with ${kabRes.name} (${kabRes.attribute}), moving you from the shadow of ${kabRes.shadow} toward the gift of ${kabRes.gift}. ${kabRes.meaning}` : ''} You are not just living a life; you are conducting an alchemical experiment in consciousness. Under the red sun of the South, the ${MEDICINE_WHEEL_LORE.South.animal} fuels your journey with ${MEDICINE_WHEEL_LORE.South.gift}, turning your passion into a sacred fire.`;
+    // ACT III — the South arm: destiny, the spine identity, and the polyphony
+    const south = cross.south;
+    const identityText = sentenceForIdentity(reading.top.identity);
+    const polyphonyText = sentenceForPolyphony(reading.top.polyphony);
+    const actIII = `\n\n## ☯️ ACT III: The South (The Destiny)\n\nFinally, you move South, toward the harvest of your life's work. The South arm of your cross is ${south.tone} ${south.nawal} (${south.english}): ${NAWAL_LORE[south.nawal]?.meaning || ''} ${identityText}${geneKey ? ` This journey leads you toward the Siddhi of ${geneKey.siddhi}, the highest frequency of your being. Through the alchemy of ${geneKey.gift}, you are learning to transmute the shadow of ${geneKey.shadow}: ${geneKey.meaning || ''}` : ''}${polyphonyText}${kabRes ? ` At this peak, your resonance aligns with ${kabRes.name} (${kabRes.attribute}), moving you from the shadow of ${kabRes.shadow} toward the gift of ${kabRes.gift}.` : ''} Under the red sun of the South, the ${MEDICINE_WHEEL_LORE.South.animal} fuels your journey with ${MEDICINE_WHEEL_LORE.South.gift}, turning your passion into a sacred fire.`;
 
-    // EPILOGUE
-    const epilogue = `\n\n## 📖 EPILOGUE: The Return\n\n${getThematicBridge(hd, mayan, astro)} meaning you are a synthesis of the heights and the depths. You are the Alchemical Bridge, translating the whispers of the void into a language the heart can understand. Walk your path with the curiosity of a student and the confidence of a master. The Cosmic Void is your home.`;
-
-    const flux = ichingLore ? `\n\n## 🌀 THE CURRENT FLUX: The I Ching\n\nYour present vibration is aligned with Hexagram ${iching?.hexagram} — ${ichingLore.name}. ${ichingLore.meaning} In this moment, you are moving from the shadow of ${ichingLore.shadow} toward the gift of ${ichingLore.gift}.` : '';
-
+    // THE VERTICAL ALIGNMENT
     const sky = MAYAN_AXIS_LORE["Heart of the Sky"];
     const earth = MAYAN_AXIS_LORE["Heart of the Earth"];
     const humanity = MAYAN_AXIS_LORE["Heart of Humanity"];
     const verticalAlignment = `\n\n## 🏔️ THE VERTICAL ALIGNMENT: The 7 Directions\n\nBeyond the horizontal journey, you are anchored by the vertical axis of the void. Above you is the ${sky.direction}, the ${sky.energy}, which calls you toward ${sky.gift}. Below you is the ${earth.direction}, the ${earth.energy}, grounding you in ${earth.gift}. At the center stands the ${humanity.direction}, the Heart of Humanity, where you are called to move beyond ${humanity.shadow} to embody ${humanity.gift}. This is the still point where you are neither above nor below, but simply Present.`;
+
+    // THE CURRENT FLUX — birth hexagram + today's resonance if provided
+    const fluxParts = [];
+    if (ichingLore) fluxParts.push(`Your birth vibration is Hexagram ${gateNum} — ${ichingLore.name}. ${ichingLore.meaning} You are moving from the shadow of ${ichingLore.shadow} toward the gift of ${ichingLore.gift}.`);
+    if (dailyResonance) fluxParts.push(`Against today's count, your kin stands in ${dailyResonance.quality}: ${dailyResonance.effect}`);
+    const flux = fluxParts.length ? `\n\n## 🌀 THE CURRENT FLUX\n\n${fluxParts.join(' ')}` : '';
+
+    // EPILOGUE — an honest accounting of what the detectors found
+    const nRes = reading.findings.filter(f => f.kind === 'resonance').length;
+    const nDis = reading.findings.filter(f => f.kind === 'dissonance').length;
+    const epilogue = `\n\n## 📖 EPILOGUE: The Return\n\nThe codex held your coordinate up to five lights and counted honestly: ${nRes === 0 ? 'no forced agreements' : `${nRes} place${nRes === 1 ? '' : 's'} where independent traditions agree`}, and ${nDis === 0 ? 'no unspoken wars' : `${nDis} living tension${nDis === 1 ? '' : 's'} to hold rather than resolve`}. You are not asked to be consistent; you are asked to be whole. Walk your path with the curiosity of a student and the confidence of a master. The Cosmic Void is your home.`;
 
     return `${prologue}${actI}${actII}${actIII}${verticalAlignment}${flux}${epilogue}`;
 }
@@ -287,5 +307,5 @@ const LoreCodex = {
 export {
     NAWAL_LORE, NUMBER_LORE, ELEMENT_POEM, NAWAL_DIRECTION,
     CROSS_POSITION, POSITION_POEM, CENTER_POEM, HD_STORIES,
-    THEMES, LoreCodex, synthesizeShort, synthesize, generateOdyssey, getAstrologyInsight
+    THEMES, LoreCodex, renderShort, renderOdyssey, getAstrologyInsight
 };

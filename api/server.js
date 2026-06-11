@@ -6,9 +6,10 @@ import { calculateAstrology } from '../systems/astrology/logic.js';
 import { calculateIChing } from '../systems/iching/logic.js';
 import { getBirthdayLanguage } from '../systems/birthday-language/logic.js';
 import { getSabbat, calculateLunarPhase, getAnimisticTotem } from '../systems/natural-rhythm/logic.js';
-import { synthesize, generateOdyssey, LoreCodex, synthesizeShort, NAWAL_LORE, NUMBER_LORE, HD_STORIES, getAstrologyInsight } from './interpret.js';
+import { renderShort, renderOdyssey, LoreCodex, NAWAL_LORE, NUMBER_LORE, HD_STORIES } from './interpret.js';
 import { cosmicCoordinate } from '../core/coordinate.js';
-import { coordinateNow, transits, synastry } from '../core/compare.js';
+import { coordinateNow, transits } from '../core/compare.js';
+import { readingFromCoordinate, readingFromPair } from '../core/reading.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -78,8 +79,10 @@ serve({
                 const naturalRhythm = { sabbat, lunarPhase, totem };
                 const cross = getCross(mayan);
 
-                // Use the enhanced short synthesis for the quick calculator
-                const synthesisText = synthesizeShort(hd, mayan, astro, iching, bdayLang);
+                // Synthesis is rendered from detected findings, not concatenation
+                const coordinate = cosmicCoordinate(date, time, city, timezone);
+                const reading = readingFromCoordinate(coordinate);
+                const synthesisText = renderShort(coordinate, reading);
                 const bodygraphSvg = generateBodygraph(hd);
 
                 return new Response(JSON.stringify({
@@ -93,6 +96,7 @@ serve({
                     cross,
                     location: astro.location || null,
                     synthesis: synthesisText,
+                    findings: reading.findings,
                     bodygraphSvg
                 }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
@@ -136,7 +140,9 @@ serve({
                 const currentTzolkin = getCurrentTzolkinDate();
                 const dailyResonance = calculateDailyResonance(mayan.kin, currentTzolkin.kin);
 
-                const narrative = generateOdyssey(hd, mayan, astro, iching, bdayLang, naturalRhythm, cross, dailyResonance);
+                const coordinate = cosmicCoordinate(date, time, city, timezone);
+                const reading = readingFromCoordinate(coordinate);
+                const narrative = renderOdyssey(coordinate, reading, { bdayLang, naturalRhythm, dailyResonance });
 
                 const result = await saveToHeptabase(name, narrative);
                 return new Response(JSON.stringify({ ok: result.ok, cardId: result.cardId, error: result.error }), { headers: { 'Content-Type': 'application/json' } });
@@ -179,9 +185,21 @@ serve({
                 const { a, b } = await req.json();
                 const ca = cosmicCoordinate(a.date, a.time, a.city, a.timezone);
                 const cb = cosmicCoordinate(b.date, b.time, b.city, b.timezone);
-                return new Response(JSON.stringify({ ok: true, synastry: synastry(ca, cb) }), { headers: { 'Content-Type': 'application/json' } });
+                const pair = readingFromPair(ca, cb);
+                return new Response(JSON.stringify({ ok: true, synastry: pair.synastry, findings: pair.findings, top: pair.top }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Synastry error:', error);
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'POST' && url.pathname === '/api/reading') {
+            try {
+                const { date, time, city, timezone } = await req.json();
+                const coordinate = cosmicCoordinate(date, time, city, timezone);
+                return new Response(JSON.stringify({ ok: true, reading: readingFromCoordinate(coordinate) }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                console.error('Reading error:', error);
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
         }
@@ -201,7 +219,7 @@ serve({
                         hdAuthorities: Object.keys(HD_STORIES.authority).length,
                         hdProfiles: Object.keys(HD_STORIES.profile).length,
                     },
-                    apiEndpoints: ['/api/calculate', '/api/coordinate', '/api/transit', '/api/synastry', '/api/dashboard', '/api/lore', '/api/origin-card', '/api/today', '/api/status', '/api/profiles']
+                    apiEndpoints: ['/api/calculate', '/api/coordinate', '/api/reading', '/api/transit', '/api/synastry', '/api/dashboard', '/api/lore', '/api/origin-card', '/api/today', '/api/status', '/api/profiles']
                 }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
