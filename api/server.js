@@ -8,6 +8,7 @@ import { getBirthdayLanguage } from '../systems/birthday-language/logic.js';
 import { getSabbat, calculateLunarPhase, getAnimisticTotem } from '../systems/natural-rhythm/logic.js';
 import { synthesize, generateOdyssey, LoreCodex, synthesizeShort, NAWAL_LORE, NUMBER_LORE, HD_STORIES, getAstrologyInsight } from './interpret.js';
 import { cosmicCoordinate } from '../core/coordinate.js';
+import { coordinateNow, transits, synastry } from '../core/compare.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -147,20 +148,40 @@ serve({
 
         if (req.method === 'GET' && url.pathname === '/api/today') {
             try {
-                const now = new Date();
-                const dateStr = now.toISOString().split('T')[0];
-                const timeStr = now.toTimeString().slice(0, 5);
-
-                const hd = calculateHD(dateStr, timeStr, 'Universal', 0);
-                const mayan = calculateMayan(dateStr, timeStr, 'Universal', 0);
-
+                const c = coordinateNow();
                 return new Response(JSON.stringify({
                     ok: true,
-                    hd,
-                    mayan,
-                    cross: getCross(mayan)
+                    hd: c.humanDesign,
+                    mayan: c.tzolkin,
+                    cross: c.tzolkin.cross
                 }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'POST' && url.pathname === '/api/transit') {
+            try {
+                const { natal, moment } = await req.json();
+                const natalCoord = cosmicCoordinate(natal.date, natal.time, natal.city, natal.timezone);
+                const momentCoord = moment
+                    ? cosmicCoordinate(moment.date, moment.time, moment.city, moment.timezone)
+                    : coordinateNow();
+                return new Response(JSON.stringify({ ok: true, transit: transits(natalCoord, momentCoord) }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                console.error('Transit error:', error);
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'POST' && url.pathname === '/api/synastry') {
+            try {
+                const { a, b } = await req.json();
+                const ca = cosmicCoordinate(a.date, a.time, a.city, a.timezone);
+                const cb = cosmicCoordinate(b.date, b.time, b.city, b.timezone);
+                return new Response(JSON.stringify({ ok: true, synastry: synastry(ca, cb) }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                console.error('Synastry error:', error);
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
         }
@@ -180,7 +201,7 @@ serve({
                         hdAuthorities: Object.keys(HD_STORIES.authority).length,
                         hdProfiles: Object.keys(HD_STORIES.profile).length,
                     },
-                    apiEndpoints: ['/api/calculate', '/api/coordinate', '/api/dashboard', '/api/lore', '/api/origin-card', '/api/today', '/api/status', '/api/profiles']
+                    apiEndpoints: ['/api/calculate', '/api/coordinate', '/api/transit', '/api/synastry', '/api/dashboard', '/api/lore', '/api/origin-card', '/api/today', '/api/status', '/api/profiles']
                 }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
@@ -206,19 +227,16 @@ serve({
 
         if (req.method === 'GET' && url.pathname === '/api/dashboard') {
             try {
-                const now = new Date();
-                const dateStr = now.toISOString().split('T')[0];
-                const timeStr = now.toTimeString().slice(0, 5);
-                
-                const hd = calculateHD(dateStr, timeStr, 'Universal', 0);
-                const mayan = calculateMayan(dateStr, timeStr, 'Universal', 0);
-                const cross = getCross(mayan);
-                const currentTzolkin = getCurrentTzolkinDate();
-                
+                const c = coordinateNow();
+                const dateStr = c.moment.date;
+                const mayan = c.tzolkin;
+                const cross = c.tzolkin.cross;
+                const hd = c.humanDesign;
+
                 // Calculate current trecena
-                const trecenaStart = Math.floor((currentTzolkin.kin - 1) / 13) * 13 + 1;
+                const trecenaStart = Math.floor((mayan.kin - 1) / 13) * 13 + 1;
                 const trecenaNawalIndex = (trecenaStart - 1) % 20;
-                const dayInTrecena = ((currentTzolkin.kin - 1) % 13) + 1;
+                const dayInTrecena = ((mayan.kin - 1) % 13) + 1;
                 const NAWAL_LIST = ["Imox","Iq'","Aq'ab'al","K'at","Kan","Kame","Kej","Q'anil","Toj","Tz'i'","B'atz'","E","Aj","Ix","Tz'ikin","Ajmaq","No'j","Tijax","Kawoq","Ajpu"];
                 
                 const systems = fs.readdirSync(path.join(import.meta.dir, '..', 'systems'));

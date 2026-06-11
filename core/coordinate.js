@@ -31,6 +31,15 @@ export function cosmicCoordinate(dateStr, time, city, timezone) {
     const geneKeys = hd.fullData ? calculateGeneKeys(hd.fullData) : null;
     const tzolkin = calculateMayan(dateStr, time, city, timezone);
 
+    const keyLines = (side) => Object.fromEntries(
+        Object.entries(hd.fullData?.gates?.[side] || {}).map(([body, g]) => [body, `${g.gate}.${g.line}`])
+    );
+    const allGates = [...new Set(
+        ['personality', 'design'].flatMap(side =>
+            Object.values(hd.fullData?.gates?.[side] || {}).map(g => g.gate)
+        )
+    )].sort((a, b) => a - b);
+
     return {
         schema: 'cosmic-coordinate/1',
         moment,
@@ -42,6 +51,12 @@ export function cosmicCoordinate(dateStr, time, city, timezone) {
             profile: hd.profile,
             definition: hd.definition,
             incarnationCross: hd.incarnationCross,
+            gates: {
+                personality: keyLines('personality'),
+                design: keyLines('design'),
+                all: allGates,
+            },
+            channels: (hd.fullData?.channels || []).map(c => ({ gates: c.gates, name: c.name, theme: c.theme })),
         },
         geneKeys,
         tzolkin,
