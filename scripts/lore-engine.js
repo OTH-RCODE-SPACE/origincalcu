@@ -2,17 +2,19 @@
  * Lore Engine CLI
  *
  *   bun scripts/lore-engine.js harvest          # gather web sources -> _sources/web/
+ *   bun scripts/lore-engine.js convert          # PDFs/EPUBs -> clean Markdown via MinerU
  *   bun scripts/lore-engine.js ingest           # books + web -> corpus
  *   bun scripts/lore-engine.js enrich [room]    # weave commentary notes (spine|nawals|zodiac|all)
- *   bun scripts/lore-engine.js run              # harvest + ingest + enrich all
+ *   bun scripts/lore-engine.js run              # convert + harvest + ingest + enrich all
  *   bun scripts/lore-engine.js status           # what the engine knows
  *
- * Flags: --force (re-fetch / overwrite commentary)
+ * Flags: --force (re-fetch / re-convert / overwrite commentary)
  */
 
 import fs from 'fs';
 import { harvestAll } from '../core/lore-engine/harvesters.js';
 import { ingest, loadCorpus, booksDir, webDir } from '../core/lore-engine/corpus.js';
+import { convertBooks, hasMinerU } from '../core/lore-engine/convert.js';
 import { enrichAll, enrichSpine, enrichNawals, enrichZodiac } from '../core/lore-engine/enrich.js';
 
 const args = process.argv.slice(2);
@@ -22,17 +24,31 @@ const room = args.filter(a => !a.startsWith('--'))[1] || 'all';
 
 const BOOKS_README = `# Books for the lore engine
 
-Drop your source books here — .txt, .md, .epub work natively;
-.pdf needs \`brew install poppler\` (pdftotext).
+Drop your source books here. These files are gitignored and never
+leave this machine. The lore engine chunks them into the corpus with
+provenance, so commentary notes can quote them with citations
+(title + paragraph locator).
 
-These files are gitignored and never leave this machine. The lore
-engine chunks them into the corpus with provenance, so commentary
-notes can quote them with citations (title + paragraph locator).
+## Formats
+
+- .md / .txt    — ingested directly (cleanest; best paragraph locators)
+- .epub         — text extracted natively
+- .pdf          — best results via MinerU (below); else \`brew install poppler\`
+
+## MinerU (recommended for PDFs and EPUBs)
+
+MinerU (https://github.com/opendatalab/MinerU) converts PDFs and EPUBs
+into clean, structured Markdown — real reading order, tables, and OCR.
+When installed, the engine auto-detects it and converts before ingest.
+
+    uv pip install -U "mineru[all]"     # in a Python 3.10–3.12 venv
+    bun scripts/lore-engine.js convert  # books -> _sources/converted/*.md
 
 Good candidates: the Gene Keys book, Human Design source texts,
 I Ching translations, Mayan calendar books (e.g. Kenneth Johnson),
 astrology references. Then run:
 
+    bun scripts/lore-engine.js convert   # if PDFs/EPUBs and MinerU installed
     bun scripts/lore-engine.js ingest
     bun scripts/lore-engine.js enrich --force
 `;
@@ -45,6 +61,18 @@ function ensureBooksDir() {
 
 async function main() {
     ensureBooksDir();
+
+    if (cmd === 'convert' || cmd === 'run') {
+        if (!hasMinerU()) {
+            console.log('🔍 MinerU not found — PDFs/EPUBs will use the built-in extractors.');
+            console.log('   For clean Markdown conversion: uv pip install -U "mineru[all]"  (Python 3.10–3.12 venv)');
+        } else {
+            console.log('📄 Converting documents with MinerU…');
+            const report = convertBooks({ force });
+            if (!report.length) console.log('  (no PDF/EPUB books to convert)');
+            for (const [f, status] of report) console.log(`  ${status === 'converted' ? '✓' : status === 'cached' ? '·' : '⚠'} ${f} — ${status}`);
+        }
+    }
 
     if (cmd === 'harvest' || cmd === 'run') {
         console.log('🌐 Harvesting web sources…');
@@ -77,9 +105,11 @@ async function main() {
         const sources = [...new Set(corpus.map(c => c.source))];
         const webCount = fs.existsSync(webDir()) ? fs.readdirSync(webDir()).filter(f => f.endsWith('.json')).length : 0;
         const books = fs.existsSync(booksDir()) ? fs.readdirSync(booksDir()).filter(f => !f.startsWith('.') && f !== 'README.md') : [];
+        const viaMineru = corpus.filter(c => c.via === 'mineru').length;
+        console.log(`MinerU             : ${hasMinerU() ? 'available' : 'not installed (built-in extractors in use)'}`);
         console.log(`web sources cached : ${webCount}`);
         console.log(`books provided     : ${books.length}${books.length ? ' — ' + books.join(', ') : ''}`);
-        console.log(`corpus             : ${corpus.length} chunks from ${sources.length} sources`);
+        console.log(`corpus             : ${corpus.length} chunks from ${sources.length} sources (${viaMineru} chunks via MinerU)`);
         if (!books.length) console.log(`\nProvide books in: ${booksDir()}`);
     }
 }
