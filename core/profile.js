@@ -183,6 +183,38 @@ ${bondsSection(name, coord)}
     return { profile: profilePath, book: bookPath };
 }
 
+/** Every ORIGIN PROFILE in the vault, with parsed bonds — for the UI. */
+export function listPeople() {
+    if (!fs.existsSync(peopleDir())) return [];
+    const out = [];
+    for (const file of fs.readdirSync(peopleDir())) {
+        if (!file.endsWith('.md')) continue;
+        const text = fs.readFileSync(path.join(peopleDir(), file), 'utf-8');
+        const f = parseFrontmatter(text);
+        if (f.type !== 'person') continue;
+        const bonds = [...text.matchAll(/^- \[\[([^\]]+)\]\] — (.+)$/gm)]
+            .map(m => ({ with: m[1], summary: m[2] }));
+        out.push({
+            name: f.person,
+            title: f.title || null,
+            date: f.date,
+            time: f.time,
+            birthplace: f.birthplace,
+            anchored: f['coordinates-anchored-to'] || null,
+            kin: Number(f.kin),
+            tone: Number(f.tone),
+            nawal: f.nawal,
+            hdType: f['hd-type'],
+            authority: f.authority,
+            sunGate: Number(f['sun-gate']),
+            resonances: Number(f.resonances),
+            dissonances: Number(f.dissonances),
+            bonds,
+        });
+    }
+    return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /**
  * Rebuild the Bonds section of every existing profile — call after adding
  * someone so the relational map stays symmetric.

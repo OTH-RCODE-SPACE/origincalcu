@@ -39,6 +39,12 @@
                 <button onclick="switchView('calculator')" id="nav-calculator" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
                     <span>🔮</span> ORIGIN Calculator
                 </button>
+                <button onclick="switchView('synastry')" id="nav-synastry" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span>⛓️</span> Void Bond
+                </button>
+                <button onclick="switchView('people')" id="nav-people" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span>🫂</span> People
+                </button>
                 <button onclick="switchView('lore')" id="nav-lore" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
                     <span>📜</span> Lore Codex
                 </button>
@@ -211,6 +217,45 @@
                     <div class="text-gray-600 py-8">Loading profiles...</div>
                 </div>
             </div>
+
+            <!-- ═══ VOID BOND (SYNASTRY) ═══ -->
+            <div id="view-synastry" class="hidden space-y-8 fade-in">
+                <h2 class="text-3xl font-bold text-white">⛓️ Void Bond</h2>
+                <p class="text-gray-500">Hold two coordinates against each other — channel mechanics, shared gates, kin resonance.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="glow-card space-y-4">
+                        <h3 class="text-lg font-semibold text-purple-300">Person A</h3>
+                        <input type="text" id="synAName" placeholder="Name (optional)" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none">
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="date" id="synADate" class="p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                            <input type="time" id="synATime" class="p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                        </div>
+                        <input type="text" id="synACity" placeholder="City of birth" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                    </div>
+                    <div class="glow-card space-y-4">
+                        <h3 class="text-lg font-semibold text-orange-300">Person B</h3>
+                        <input type="text" id="synBName" placeholder="Name (optional)" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-orange-500 outline-none">
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="date" id="synBDate" class="p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                            <input type="time" id="synBTime" class="p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                        </div>
+                        <input type="text" id="synBCity" placeholder="City of birth" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                    </div>
+                </div>
+                <button id="synBtn" onclick="runSynastry()" class="w-full py-4 bg-gradient-to-r from-purple-600 to-orange-600 text-white rounded-2xl font-bold text-lg transition-all transform hover:scale-[1.01] active:scale-[0.99] shadow-xl">
+                    Weave the Bond
+                </button>
+                <div id="synResults" class="hidden space-y-6 fade-in"></div>
+            </div>
+
+            <!-- ═══ PEOPLE (RELATIONAL MAP) ═══ -->
+            <div id="view-people" class="hidden space-y-8 fade-in">
+                <h2 class="text-3xl font-bold text-white">🫂 People</h2>
+                <p class="text-gray-500">ORIGIN PROFILES woven in the vault, and the bonds between them.</p>
+                <div id="peopleContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="text-gray-600 py-8">Loading people...</div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -218,7 +263,7 @@
 // ══════════════════════════════════════════════════
 // NAVIGATION
 // ══════════════════════════════════════════════════
-const views = ['dashboard', 'calculator', 'lore', 'profiles'];
+const views = ['dashboard', 'calculator', 'synastry', 'people', 'lore', 'profiles'];
 
 function switchView(view) {
     views.forEach(v => {
@@ -231,6 +276,7 @@ function switchView(view) {
     });
     if (view === 'dashboard') loadDashboard();
     if (view === 'profiles') loadProfiles();
+    if (view === 'people') loadPeople();
     if (view === 'dashboard' || view === 'calculator') populateTimezoneDropdown();
 }
 
@@ -430,14 +476,17 @@ async function calculateOrigin() {
     btn.innerText = 'Consulting the Codex...';
 
     try {
-        const response = await fetch('/api/calculate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ date, time, city, timezone: parseInt(timezone) })
-        });
-        const data = await response.json();
+        const payload = JSON.stringify({ date, time, city, timezone: parseFloat(timezone) });
+        const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload };
+        const [calcRes, coordRes] = await Promise.all([
+            fetch('/api/calculate', opts),
+            fetch('/api/coordinate', opts),
+        ]);
+        const data = await calcRes.json();
+        const coord = await coordRes.json();
         if (!data.ok) throw new Error(data.error);
-        displayBlueprint(data);
+        displayBlueprint(data, coord.ok ? coord.coordinate : null);
+        loadTransits({ date, time, city, timezone: parseFloat(timezone) });
     } catch (error) {
         console.error(error);
         alert('Error consulting codex: ' + error.message);
@@ -447,13 +496,120 @@ async function calculateOrigin() {
     }
 }
 
-function displayBlueprint(data) {
+// ── The Weave: findings from the reading engine ──
+const FINDING_STYLES = {
+    identity:   { border: 'border-indigo-500/40', label: 'text-indigo-300', icon: '🧬', title: 'One coordinate, three tongues' },
+    resonance:  { border: 'border-emerald-500/40', label: 'text-emerald-300', icon: '🔔', title: 'Resonance — independent agreement' },
+    dissonance: { border: 'border-amber-500/40', label: 'text-amber-300', icon: '⚡', title: 'Dissonance — a tension to hold' },
+    polyphony:  { border: 'border-pink-500/40', label: 'text-pink-300', icon: '🗣️', title: 'Polyphony — the traditions disagree' },
+};
+
+function renderFindings(findings) {
+    if (!findings || !findings.length) return '';
+    const cards = findings.map(f => {
+        const s = FINDING_STYLES[f.kind] || FINDING_STYLES.identity;
+        let body = '';
+        if (f.kind === 'identity') {
+            body = `<div class="text-white font-semibold mb-1">${f.body === 'ascendant' ? 'Rising' : f.body[0].toUpperCase() + f.body.slice(1)}</div>
+                    <ul class="text-sm text-gray-300 space-y-1">${f.hats.map(h => `<li>· ${h}</li>`).join('')}</ul>`;
+        } else if (f.kind === 'resonance') {
+            const claims = (f.claims || []).join(' · ');
+            body = `<div class="text-white font-semibold mb-1">${f.value}${f.axis ? ` <span class="text-xs text-gray-500">(${f.axis})</span>` : ''}</div>
+                    <p class="text-sm text-gray-300">${claims}</p>
+                    <p class="text-xs text-gray-500 mt-1">${(f.claims || []).length} independent directions — reinforced, trust it.</p>`;
+        } else if (f.kind === 'dissonance') {
+            const poles = f.claimsByPole
+                ? f.poles.map(p => `<span class="text-white">${p}</span>: <span class="text-gray-300">${f.claimsByPole[p].join(', ')}</span>`).join(' <span class="text-amber-400 font-bold">⇄</span> ')
+                : (f.claims || []).join(' against ');
+            body = `<p class="text-sm">${poles}</p>
+                    ${f.medicine ? `<p class="text-xs text-amber-200/80 italic mt-2">${f.medicine}</p>` : ''}`;
+        } else if (f.kind === 'polyphony') {
+            const rows = ['shadow', 'gift', 'siddhi'].map(k =>
+                `<tr><td class="pr-3 text-gray-500">${k}</td><td class="pr-3 text-white">${f.voices.codex[k] || '—'}</td><td class="text-pink-200">${f.voices.engine[k] || '—'}</td></tr>`).join('');
+            body = `<div class="text-white font-semibold mb-2">Gene Key ${f.archetype}</div>
+                    <table class="text-xs"><tr class="text-gray-500"><td></td><td class="pr-3">codex voice</td><td>engine voice</td></tr>${rows}</table>
+                    <p class="text-xs text-gray-500 mt-2 italic">Hold all of them — the disagreement is part of the teaching.</p>`;
+        }
+        return `<div class="p-5 bg-gray-900 rounded-2xl border ${s.border}">
+            <div class="text-xs uppercase tracking-widest ${s.label} mb-2">${s.icon} ${s.title}</div>
+            ${body}
+        </div>`;
+    }).join('');
+    return `<div>
+        <h3 class="text-2xl font-bold text-white mb-4">🕸️ The Weave</h3>
+        <p class="text-gray-500 text-sm mb-4">Every card below was detected, not asserted — resonance and dissonance only count when independent systems arrive there separately.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${cards}</div>
+    </div>`;
+}
+
+// ── Spine threads: each luminary read through the 64-codon spine ──
+function renderSpine(coordinate) {
+    if (!coordinate) return '';
+    const rows = ['sun', 'moon', 'ascendant', 'midheaven']
+        .filter(b => coordinate.bodies?.[b]?.spine)
+        .map(b => {
+            const body = coordinate.bodies[b];
+            const s = body.spine;
+            const label = b === 'ascendant' ? 'Rising' : b === 'midheaven' ? 'Midheaven' : b[0].toUpperCase() + b.slice(1);
+            return `<div class="p-4 bg-gray-800 rounded-2xl border border-gray-700">
+                <div class="flex justify-between items-baseline mb-1">
+                    <span class="text-white font-semibold">${label}</span>
+                    <span class="text-xs text-gray-500">${body.sign} ${body.degree || ''}</span>
+                </div>
+                <div class="text-sm text-violet-300">Gate ${s.keyLine} — ${s.name} <span class="text-gray-500">· ${s.center}</span></div>
+                <div class="text-sm text-gray-400">☯ ${s.hexagram.name}</div>
+                <div class="text-xs text-gray-500 mt-1">${s.geneKey.shadow} → <span class="text-emerald-400">${s.geneKey.gift}</span> → ${s.geneKey.siddhi}</div>
+            </div>`;
+        }).join('');
+    if (!rows) return '';
+    return `<div class="bg-gray-900 p-8 rounded-3xl border border-violet-500/30 shadow-xl">
+        <h3 class="text-2xl font-bold text-violet-400 flex items-center gap-2 mb-4"><span>🧵</span> The Spine</h3>
+        <p class="text-gray-500 text-xs mb-4">One degree, three tongues: gate = hexagram = Gene Key.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${rows}</div>
+    </div>`;
+}
+
+// ── Transits: where today's sky touches this design ──
+async function loadTransits(natal) {
+    const el = document.getElementById('transitPanel');
+    if (!el) return;
+    try {
+        const res = await fetch('/api/transit', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ natal })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        const t = data.transit;
+        const acts = (t.activations || []).map(a =>
+            `<div class="p-3 bg-gray-800 rounded-xl border border-gray-700 text-sm">
+                <span class="text-cyan-300 font-semibold">${a.body}</span> sits on your Gate ${a.keyLine} — ${a.name}
+                <span class="text-xs text-gray-500 block">${a.geneKey?.shadow || ''} → ${a.geneKey?.gift || ''} → ${a.geneKey?.siddhi || ''}</span>
+            </div>`).join('');
+        const bridges = (t.bridges || []).map(b =>
+            `<div class="p-3 bg-gray-800 rounded-xl border border-gray-700 text-sm">
+                <span class="text-cyan-300 font-semibold">${b.body}</span> at Gate ${b.transitGate} completes your Gate ${b.natalGate} → <span class="text-white">Channel of ${b.channel}</span>
+                <span class="text-xs text-gray-500 block">${b.theme}</span>
+            </div>`).join('');
+        el.innerHTML = `
+            <h3 class="text-2xl font-bold text-cyan-400 flex items-center gap-2 mb-2"><span>🌠</span> Today's Sky on This Design</h3>
+            <p class="text-xs text-gray-500 mb-4">${t.date} · kin ${t.tzolkin.currentKin} ${t.tzolkin.current.tone} ${t.tzolkin.current.nawal} vs natal kin ${t.tzolkin.natalKin} — <span class="text-cyan-300">${t.tzolkin.resonance.quality}</span>: ${t.tzolkin.resonance.effect}</p>
+            ${acts ? `<div class="mb-3"><div class="text-xs uppercase tracking-widest text-gray-500 mb-2">Activations</div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${acts}</div></div>` : ''}
+            ${bridges ? `<div><div class="text-xs uppercase tracking-widest text-gray-500 mb-2">Bridged channels</div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${bridges}</div></div>` : ''}
+            ${!acts && !bridges ? '<p class="text-gray-600 text-sm">No direct activations today — a quiet sky.</p>' : ''}`;
+    } catch (e) {
+        el.innerHTML = `<p class="text-gray-600 text-sm">Transits unavailable: ${e.message}</p>`;
+    }
+}
+
+function displayBlueprint(data, coordinate) {
     document.getElementById('calcEmpty').classList.add('hidden');
     const resultsDiv = document.getElementById('results');
     resultsDiv.classList.remove('hidden');
 
-    const { hd, mayan, astro, synthesis, bodygraphSvg, iching } = data;
+    const { hd, mayan, astro, synthesis, bodygraphSvg, iching, findings, location } = data;
     const cross = mayan.cross;
+    const signOf = (b) => b?.sign?.name || (typeof b?.sign === 'string' ? b.sign : '—');
 
     let varsHtml = '';
     if (hd.variables) {
@@ -481,11 +637,22 @@ function displayBlueprint(data) {
         circuitsHtml = hd.circuitries.map(c => `<span class="px-3 py-1 rounded-full bg-purple-900/40 text-purple-300 text-xs border border-purple-500/30">${labels[c] || c}</span>`).join(' ');
     }
 
+    const synthesisParas = String(synthesis || '').split('\n\n')
+        .map(p => `<p class="text-lg md:text-xl font-medium text-white leading-relaxed">${p}</p>`).join('');
+    const locationLine = location && location.resolved
+        ? `<p class="text-xs text-indigo-200/70 mt-4">📍 ${location.city}, ${location.country} · UTC${location.offsetHours >= 0 ? '+' : ''}${location.offsetHours} · ${location.source}</p>`
+        : (location ? `<p class="text-xs text-amber-300/80 mt-4">📍 City not resolved — using manual offset; rising sign is approximate.</p>` : '');
+
     resultsDiv.innerHTML = `
-        <div class="bg-gradient-to-br from-indigo-900 via-purple-900 to-orange-900 p-8 rounded-3xl border border-white/20 shadow-2xl text-center">
-            <h3 class="text-sm uppercase tracking-[0.3em] text-indigo-300 mb-4">The Cosmic Synthesis</h3>
-            <p class="text-2xl md:text-3xl font-medium text-white leading-relaxed italic">"${synthesis}"</p>
+        <div class="bg-gradient-to-br from-indigo-900 via-purple-900 to-orange-900 p-8 rounded-3xl border border-white/20 shadow-2xl text-center space-y-4">
+            <h3 class="text-sm uppercase tracking-[0.3em] text-indigo-300 mb-2">The Cosmic Synthesis</h3>
+            ${synthesisParas}
+            ${locationLine}
         </div>
+
+        ${renderFindings(findings)}
+
+        ${renderSpine(coordinate)}
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div class="bg-gray-900 p-8 rounded-3xl border border-purple-500/30 shadow-xl space-y-6">
@@ -561,13 +728,18 @@ function displayBlueprint(data) {
                 <div class="bg-gray-900 p-8 rounded-3xl border border-blue-500/30 shadow-xl">
                     <h3 class="text-2xl font-bold text-blue-400 flex items-center gap-2 mb-4"><span>🌟</span> Astrology</h3>
                     <div class="space-y-3">
-                        <div class="flex justify-between"><span class="text-gray-400">☀️ Sun</span><span class="text-white font-medium">${astro.sun?.sign || '—'} in ${astro.sun?.house || '—'}</span></div>
-                        <div class="flex justify-between"><span class="text-gray-400">🌙 Moon</span><span class="text-white font-medium">${astro.moon?.sign || '—'} in ${astro.moon?.house || '—'}</span></div>
-                        <div class="flex justify-between"><span class="text-gray-400">🌅 Rising</span><span class="text-white font-medium">${astro.ascendant?.sign || '—'}</span></div>
-                        <div class="flex justify-between"><span class="text-gray-400">Dominant Element</span><span class="text-white font-medium">${astro.dominantElement || '—'}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">☀️ Sun</span><span class="text-white font-medium">${signOf(astro.sun)} ${astro.sun?.degree || ''}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">🌙 Moon</span><span class="text-white font-medium">${signOf(astro.moon)}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">🌅 Rising</span><span class="text-white font-medium">${signOf(astro.rising)}${astro.rising?.accurate === false ? ' <span class="text-xs text-amber-400">(approx.)</span>' : ''}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">Balance</span><span class="text-white font-medium">${astro.balance?.dominantElement?.name || '—'} · ${astro.balance?.dominantModality?.name || '—'}</span></div>
                     </div>
+                    ${astro.bigThree ? `<p class="text-xs text-gray-500 mt-4">${astro.bigThree}</p>` : ''}
                 </div>` : ''}
             </div>
+        </div>
+
+        <div id="transitPanel" class="bg-gray-900 p-8 rounded-3xl border border-cyan-500/30 shadow-xl">
+            <div class="text-gray-600 text-sm">Reading today's sky against this design…</div>
         </div>
 
         ${bodygraphSvg ? `
@@ -578,29 +750,121 @@ function displayBlueprint(data) {
 
         <div class="text-center">
             <button id="saveBtn" class="py-4 px-10 bg-gradient-to-r from-purple-600 via-orange-600 to-indigo-600 text-white rounded-2xl font-bold text-xl transition-all transform hover:scale-105 shadow-2xl">
-                Save ORIGIN Card to Heptabase 🌌
+                Weave into ORIGIN-LORE 🕸️
             </button>
+            <p class="text-xs text-gray-600 mt-2">Creates an ORIGIN PROFILE + Book of Origin in the vault, and bonds them to everyone already woven.</p>
         </div>
     `;
 
     document.getElementById('saveBtn').onclick = async () => {
-        const name = prompt("Enter the name for this ORIGIN Card:", "");
+        const name = document.getElementById('calcName').value.trim() || prompt('Name for this ORIGIN PROFILE:', '');
         if (!name) return;
         const saveBtn = document.getElementById('saveBtn');
         saveBtn.disabled = true;
-        saveBtn.innerText = 'Weaving the Card...';
+        saveBtn.innerText = 'Weaving…';
         try {
-            const response = await fetch('/api/origin-card', {
+            const response = await fetch('/api/profile', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, date: document.getElementById('birthDate').value, time: document.getElementById('birthTime').value, city: document.getElementById('city').value, timezone: parseInt(document.getElementById('timezone').value) || 0 })
+                body: JSON.stringify({ name, date: document.getElementById('birthDate').value, time: document.getElementById('birthTime').value, city: document.getElementById('city').value, timezone: parseFloat(document.getElementById('timezone').value) || 0 })
             });
             const result = await response.json();
-            if (result.ok) alert(`✨ ${name}'s ORIGIN Card has been woven and etched into Heptabase! 🌌`);
-            else alert('Failed to save: ' + (result.error || 'unknown error'));
+            if (result.ok) alert(`🕸️ ${name} is woven into ORIGIN-LORE — profile + Book of Origin created, ${result.bondsUpdated} bond${result.bondsUpdated === 1 ? '' : 's'} rewoven.`);
+            else alert('Failed to weave: ' + (result.error || 'unknown error'));
         } catch (e) { alert('Error: ' + e.message); }
-        finally { saveBtn.disabled = false; saveBtn.innerText = 'Save ORIGIN Card to Heptabase 🌌'; }
+        finally { saveBtn.disabled = false; saveBtn.innerText = 'Weave into ORIGIN-LORE 🕸️'; }
     };
+}
+
+// ══════════════════════════════════════════════════
+// VOID BOND (SYNASTRY)
+// ══════════════════════════════════════════════════
+const BOND_STYLES = {
+    electromagnetic: { cls: 'border-emerald-500/40 text-emerald-300', label: 'Electromagnetic — attraction', desc: 'each supplies one half' },
+    companionship:   { cls: 'border-indigo-500/40 text-indigo-300', label: 'Companionship — ease', desc: 'both carry the same definition' },
+    compromise:      { cls: 'border-amber-500/40 text-amber-300', label: 'Compromise', desc: 'one whole, one half' },
+    dominance:       { cls: 'border-rose-500/40 text-rose-300', label: 'Dominance', desc: 'one transmits, the other receives' },
+};
+
+async function runSynastry() {
+    const a = { date: document.getElementById('synADate').value, time: document.getElementById('synATime').value, city: document.getElementById('synACity').value, timezone: 0 };
+    const b = { date: document.getElementById('synBDate').value, time: document.getElementById('synBTime').value, city: document.getElementById('synBCity').value, timezone: 0 };
+    if (!a.date || !b.date) { alert('Both birth dates are required.'); return; }
+    const nameA = document.getElementById('synAName').value.trim() || 'A';
+    const nameB = document.getElementById('synBName').value.trim() || 'B';
+    const btn = document.getElementById('synBtn');
+    btn.disabled = true; btn.innerText = 'Weaving the bond…';
+    try {
+        const res = await fetch('/api/synastry', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ a, b })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        const s = data.synastry;
+        const channels = (s.channels || []).map(c => {
+            const st = BOND_STYLES[c.kind] || BOND_STYLES.companionship;
+            return `<div class="p-4 bg-gray-900 rounded-2xl border ${st.cls.split(' ')[0]}">
+                <div class="text-xs uppercase tracking-widest ${st.cls.split(' ')[1]} mb-1">${st.label}</div>
+                <div class="text-white font-semibold">Channel of ${c.channel} <span class="text-gray-500 text-sm">(${c.gates.join('–')})</span></div>
+                <div class="text-xs text-gray-500">${c.theme} · ${st.desc}</div>
+            </div>`;
+        }).join('');
+        const shared = (s.sharedGates || []).map(g =>
+            `<span class="px-3 py-1 rounded-full bg-purple-900/40 text-purple-300 text-xs border border-purple-500/30">Gate ${g.gate} ${g.name} · ${g.gift}</span>`).join(' ');
+        document.getElementById('synResults').classList.remove('hidden');
+        document.getElementById('synResults').innerHTML = `
+            <div class="bg-gradient-to-br from-purple-900 via-gray-900 to-orange-900 p-8 rounded-3xl border border-white/20 text-center">
+                <h3 class="text-sm uppercase tracking-[0.3em] text-purple-300 mb-3">The Void Bond — ${nameA} ⛓️ ${nameB}</h3>
+                <div class="text-3xl font-bold text-white mb-1">${s.tzolkin.resonance.quality}</div>
+                <p class="text-gray-300 text-sm">${s.tzolkin.resonance.effect}</p>
+                <p class="text-xs text-gray-500 mt-3">Kins ${s.tzolkin.kins.join(' · ')} — ${s.tzolkin.nawals.join(' · ')}${s.tzolkin.sameNawal ? ' · same nawal' : ''}${s.tzolkin.sameTone ? ' · same tone' : ''}</p>
+                <p class="text-xs text-gray-500 mt-1">${s.humanDesign.types.join(' ⛓️ ')}</p>
+            </div>
+            ${channels ? `<div><h4 class="text-lg font-bold text-white mb-3">Channel mechanics</h4><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${channels}</div></div>` : '<p class="text-gray-600">No composite channels — the bond lives elsewhere.</p>'}
+            ${shared ? `<div><h4 class="text-lg font-bold text-white mb-3">Shared gates</h4><div class="flex flex-wrap gap-2">${shared}</div></div>` : ''}`;
+    } catch (e) { alert('Bond failed: ' + e.message); }
+    finally { btn.disabled = false; btn.innerText = 'Weave the Bond'; }
+}
+
+// ══════════════════════════════════════════════════
+// PEOPLE (THE RELATIONAL MAP)
+// ══════════════════════════════════════════════════
+async function loadPeople() {
+    const container = document.getElementById('peopleContainer');
+    try {
+        const res = await fetch('/api/people');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        if (!data.people.length) {
+            container.innerHTML = '<div class="col-span-2 text-center py-16"><div class="text-6xl mb-4">🫂</div><p class="text-gray-400">No ORIGIN PROFILES woven yet — use the calculator and "Weave into ORIGIN-LORE".</p></div>';
+            return;
+        }
+        container.innerHTML = data.people.map(p => `
+            <div class="glow-card">
+                <div class="flex items-start justify-between mb-3">
+                    <div>
+                        <h3 class="text-xl font-bold text-white">${p.name}</h3>
+                        ${p.title ? `<p class="text-sm text-gray-400 italic">${p.title}</p>` : ''}
+                    </div>
+                    <span class="text-xs px-2.5 py-1 rounded-full bg-orange-900/40 text-orange-300 border border-orange-500/30 whitespace-nowrap">${p.tone} ${p.nawal} · kin ${p.kin}</span>
+                </div>
+                <div class="space-y-1.5 text-sm mb-4">
+                    <div class="flex justify-between"><span class="text-gray-500">Born</span><span class="text-gray-300">${p.date}${p.time ? ' at ' + p.time : ''}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Place</span><span class="text-gray-300">${p.birthplace}${p.anchored ? ' <span class="text-amber-400 text-xs">(anchored)</span>' : ''}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Design</span><span class="text-gray-300">${p.hdType} · ${p.authority}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Sun gate</span><span class="text-gray-300">Gate ${p.sunGate}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Weave</span><span class="text-gray-300">${p.resonances} resonance${p.resonances === 1 ? '' : 's'} · ${p.dissonances} tension${p.dissonances === 1 ? '' : 's'}</span></div>
+                </div>
+                ${p.bonds.length ? `<div class="pt-3 border-t border-gray-800">
+                    <div class="text-xs uppercase tracking-widest text-gray-500 mb-2">Bonds</div>
+                    ${p.bonds.map(b => `<div class="text-sm text-gray-300 mb-1">⛓️ <span class="text-purple-300 font-medium">${b.with}</span> — ${b.summary}</div>`).join('')}
+                </div>` : ''}
+            </div>
+        `).join('');
+    } catch (e) {
+        container.innerHTML = `<div class="col-span-2 text-center py-12 text-red-400">Error loading people: ${e.message}</div>`;
+    }
 }
 
 // ══════════════════════════════════════════════════
