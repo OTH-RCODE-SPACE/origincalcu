@@ -13,6 +13,18 @@
         .stat-value { font-size: 2.5rem; font-weight: 800; line-height: 1; }
         .fade-in { animation: fadeIn 0.6s ease-out forwards; opacity: 0; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .stagger > * { opacity: 0; animation: fadeIn 0.55s ease-out forwards; }
+        .stagger > *:nth-child(1) { animation-delay: .05s } .stagger > *:nth-child(2) { animation-delay: .15s }
+        .stagger > *:nth-child(3) { animation-delay: .25s } .stagger > *:nth-child(4) { animation-delay: .35s }
+        .stagger > *:nth-child(5) { animation-delay: .45s } .stagger > *:nth-child(6) { animation-delay: .55s }
+        .stagger > *:nth-child(7) { animation-delay: .65s } .stagger > *:nth-child(8) { animation-delay: .75s }
+        .rail-dot { width: 34px; height: 34px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 14px; border: 2px solid #374151; color: #6b7280; transition: all .4s; }
+        .rail-dot.active { border-color: #a78bfa; color: #fff; background: #7c3aed; box-shadow: 0 0 18px rgba(124,58,237,.5); transform: scale(1.1); }
+        .rail-dot.done { border-color: #34d399; color: #34d399; }
+        .rail-line { flex: 1; height: 2px; background: #374151; transition: background .4s; }
+        .rail-line.done { background: #34d399; }
+        .journey-step { display: none; }
+        .journey-step.active { display: block; animation: fadeIn .5s ease-out forwards; }
         .nav-active { @apply bg-purple-600 text-white shadow-lg shadow-purple-500/20; }
         .nav-inactive { @apply bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700; }
         .sidebar { transition: all 0.3s ease; }
@@ -31,6 +43,10 @@
                 <h1 class="text-xl font-bold gradient-text">ORIGIN Codex</h1>
                 <p class="text-gray-600 text-xs mt-1">v1.0.0</p>
             </div>
+
+            <button onclick="startJourney()" class="w-full mb-6 py-3 px-4 bg-gradient-to-r from-purple-600 via-orange-600 to-indigo-600 text-white rounded-2xl text-sm font-bold transition-all transform hover:scale-[1.03] active:scale-[0.97] shadow-lg shadow-purple-500/30">
+                ⊕ Begin a Journey
+            </button>
 
             <nav class="space-y-2 flex-1">
                 <button onclick="switchView('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-active transition-all">
@@ -232,6 +248,106 @@
                 </div>
             </div>
 
+            <!-- ═══ THE JOURNEY (guided new entry) ═══ -->
+            <div id="view-journey" class="hidden space-y-8 fade-in">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-3xl font-bold text-white">✦ The Journey</h2>
+                        <p class="text-gray-500 mt-1">Four directions: arrive in the East, choose in the South, read in the West, return in the North.</p>
+                    </div>
+                </div>
+
+                <!-- Progress rail -->
+                <div class="flex items-center gap-3 max-w-2xl">
+                    <div class="flex flex-col items-center gap-1"><div id="rail-1" class="rail-dot active">🌅</div><span class="text-xs text-gray-500">East</span></div>
+                    <div id="railline-1" class="rail-line"></div>
+                    <div class="flex flex-col items-center gap-1"><div id="rail-2" class="rail-dot">🔥</div><span class="text-xs text-gray-500">South</span></div>
+                    <div id="railline-2" class="rail-line"></div>
+                    <div class="flex flex-col items-center gap-1"><div id="rail-3" class="rail-dot">📖</div><span class="text-xs text-gray-500">West</span></div>
+                    <div id="railline-3" class="rail-line"></div>
+                    <div class="flex flex-col items-center gap-1"><div id="rail-4" class="rail-dot">🕸️</div><span class="text-xs text-gray-500">North</span></div>
+                </div>
+
+                <!-- Step 1 · EAST — The Seeker -->
+                <div id="journey-1" class="journey-step active">
+                    <div class="glow-card max-w-2xl space-y-5">
+                        <h3 class="text-xl font-semibold text-white">🌅 East — The Seeker arrives</h3>
+                        <p class="text-gray-500 text-sm">Every codex begins with a coordinate: who, when, where.</p>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="col-span-2">
+                                <label class="block text-sm text-gray-400 mb-2">Name</label>
+                                <input type="text" id="jName" placeholder="The seeker's name" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-400 mb-2">Relation to you</label>
+                                <select id="jRelation" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                                    <option value="">—</option>
+                                    <option>Self</option><option>Father</option><option>Mother</option><option>Sister</option><option>Brother</option><option>Lover</option><option>Friend</option><option>Colleague</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm text-gray-400 mb-2">Birth date</label>
+                                <input type="date" id="jDate" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-400 mb-2">Birth time</label>
+                                <input type="time" id="jTime" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-2">City of birth</label>
+                            <input type="text" id="jCity" placeholder="e.g. Lagos" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-2">Timezone</label>
+                            <select id="jTimezone" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none"></select>
+                        </div>
+                        <button onclick="journeyNext(2)" class="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-bold transition-all transform hover:scale-[1.02]">Walk South →</button>
+                    </div>
+                </div>
+
+                <!-- Step 2 · SOUTH — The Systems -->
+                <div id="journey-2" class="journey-step">
+                    <div class="glow-card max-w-2xl space-y-5">
+                        <h3 class="text-xl font-semibold text-white">🔥 South — Choose the lights</h3>
+                        <p class="text-gray-500 text-sm">Which traditions will write this book? The spine — gate = hexagram = Gene Key — is always woven.</p>
+                        <div id="jSystems" class="space-y-2 stagger"></div>
+                        <div class="flex gap-3">
+                            <button onclick="journeyBack(1)" class="flex-1 py-3 bg-gray-800 border border-gray-700 text-gray-300 rounded-2xl font-medium hover:bg-gray-700 transition-all">← East</button>
+                            <button onclick="journeyReading()" class="flex-[2] py-3 bg-gradient-to-r from-orange-600 to-purple-600 text-white rounded-2xl font-bold transition-all transform hover:scale-[1.02]">Read the Codex →</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3 · WEST — The Codex -->
+                <div id="journey-3" class="journey-step">
+                    <div class="space-y-6">
+                        <div id="jResults" class="space-y-8"></div>
+                        <div id="jTransitPanel" class="bg-gray-900 p-8 rounded-3xl border border-cyan-500/30 shadow-xl hidden"></div>
+                        <div class="flex gap-3 max-w-2xl">
+                            <button onclick="journeyBack(2)" class="flex-1 py-3 bg-gray-800 border border-gray-700 text-gray-300 rounded-2xl font-medium hover:bg-gray-700 transition-all">← South</button>
+                            <button id="jWeaveBtn" onclick="journeyWeave()" class="flex-[2] py-3 bg-gradient-to-r from-purple-600 via-orange-600 to-indigo-600 text-white rounded-2xl font-bold transition-all transform hover:scale-[1.02]">Weave into ORIGIN-LORE & walk North 🕸️</button>
+                            <button onclick="journeyNorth(false)" class="flex-1 py-3 bg-gray-800 border border-gray-700 text-gray-400 rounded-2xl text-sm hover:bg-gray-700 transition-all">North without weaving</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4 · NORTH — The Constellation -->
+                <div id="journey-4" class="journey-step">
+                    <div class="glow-card space-y-4">
+                        <h3 class="text-xl font-semibold text-white">🕸️ North — The return to all our relations</h3>
+                        <p id="jNorthNote" class="text-gray-500 text-sm"></p>
+                        <div id="jGraphHost" class="w-full" style="height:420px;"></div>
+                        <div class="flex gap-3">
+                            <button onclick="startJourney()" class="flex-1 py-3 bg-gray-800 border border-gray-700 text-gray-300 rounded-2xl font-medium hover:bg-gray-700 transition-all">⊕ Another journey</button>
+                            <button onclick="switchView('people')" class="flex-1 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-bold transition-all">Visit the People →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- ═══ VOID BOND (SYNASTRY) ═══ -->
             <div id="view-synastry" class="hidden space-y-8 fade-in">
                 <h2 class="text-3xl font-bold text-white">⛓️ Void Bond</h2>
@@ -289,7 +405,7 @@
 // ══════════════════════════════════════════════════
 // NAVIGATION
 // ══════════════════════════════════════════════════
-const views = ['dashboard', 'calculator', 'synastry', 'people', 'lore', 'profiles'];
+const views = ['dashboard', 'calculator', 'journey', 'synastry', 'people', 'lore', 'profiles'];
 
 function switchView(view) {
     views.forEach(v => {
@@ -340,13 +456,11 @@ function selectedSystems() {
 // ══════════════════════════════════════════════════
 // TIMEZONE DROPDOWN
 // ══════════════════════════════════════════════════
-let tzPopulated = false;
-function populateTimezoneDropdown() {
-    if (tzPopulated) return;
-    tzPopulated = true;
-    const tzSelect = document.getElementById('timezone');
-    const tzOffsetDisplay = document.getElementById('tzOffsetDisplay');
-    if (!tzSelect || tzSelect.options.length > 1) return;
+function populateTimezoneDropdown(selectId = 'timezone', displayId = 'tzOffsetDisplay') {
+    const tzSelect = document.getElementById(selectId);
+    const tzOffsetDisplay = document.getElementById(displayId);
+    if (!tzSelect || tzSelect.dataset.populated) return;
+    tzSelect.dataset.populated = '1';
     const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const commonZones = ["Pacific/Pago_Pago","Pacific/Midway","Pacific/Honolulu","America/Anchorage","America/Los_Angeles","America/Phoenix","America/Denver","America/Chicago","America/New_York","America/Halifax","America/St_Johns","America/Sao_Paulo","Atlantic/Azores","Europe/London","Europe/Berlin","Europe/Paris","Europe/Stockholm","Europe/Helsinki","Europe/Moscow","Asia/Dubai","Asia/Kolkata","Asia/Bangkok","Asia/Shanghai","Asia/Tokyo","Australia/Sydney","Pacific/Auckland"];
     const allZones = commonZones.includes(detected) ? commonZones : [detected, ...commonZones];
@@ -372,7 +486,7 @@ function populateTimezoneDropdown() {
     });
     tzSelect.addEventListener('change', function() {
         const val = this.value;
-        tzOffsetDisplay.textContent = `UTC offset: ${val >= 0 ? '+' : ''}${val}`;
+        if (tzOffsetDisplay) tzOffsetDisplay.textContent = `UTC offset: ${val >= 0 ? '+' : ''}${val}`;
     });
     tzSelect.dispatchEvent(new Event('change'));
 }
@@ -597,7 +711,7 @@ function renderFindings(findings) {
     return `<div>
         <h3 class="text-2xl font-bold text-white mb-4">🕸️ The Weave</h3>
         <p class="text-gray-500 text-sm mb-4">Every card below was detected, not asserted — resonance and dissonance only count when independent systems arrive there separately.</p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${cards}</div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 stagger">${cards}</div>
     </div>`;
 }
 
@@ -629,9 +743,10 @@ function renderSpine(coordinate) {
 }
 
 // ── Transits: where today's sky touches this design ──
-async function loadTransits(natal) {
-    const el = document.getElementById('transitPanel');
+async function loadTransits(natal, panelId = 'transitPanel') {
+    const el = document.getElementById(panelId);
     if (!el) return;
+    el.classList.remove('hidden');
     try {
         const res = await fetch('/api/transit', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -661,11 +776,7 @@ async function loadTransits(natal) {
     }
 }
 
-function displayBlueprint(data, coordinate) {
-    document.getElementById('calcEmpty').classList.add('hidden');
-    const resultsDiv = document.getElementById('results');
-    resultsDiv.classList.remove('hidden');
-
+function buildBlueprintHTML(data, coordinate, transitPanelId = 'transitPanel') {
     const { hd, mayan, astro, synthesis, bodygraphSvg, iching, findings, location } = data;
     const cross = mayan.cross;
     const signOf = (b) => b?.sign?.name || (typeof b?.sign === 'string' ? b.sign : '—');
@@ -702,7 +813,7 @@ function displayBlueprint(data, coordinate) {
         ? `<p class="text-xs text-indigo-200/70 mt-4">📍 ${location.city}, ${location.country} · UTC${location.offsetHours >= 0 ? '+' : ''}${location.offsetHours} · ${location.source}</p>`
         : (location ? `<p class="text-xs text-amber-300/80 mt-4">📍 City not resolved — using manual offset; rising sign is approximate.</p>` : '');
 
-    resultsDiv.innerHTML = `
+    return `
         <div class="bg-gradient-to-br from-indigo-900 via-purple-900 to-orange-900 p-8 rounded-3xl border border-white/20 shadow-2xl text-center space-y-4">
             <h3 class="text-sm uppercase tracking-[0.3em] text-indigo-300 mb-2">The Cosmic Synthesis</h3>
             ${synthesisParas}
@@ -797,7 +908,7 @@ function displayBlueprint(data, coordinate) {
             </div>
         </div>
 
-        <div id="transitPanel" class="bg-gray-900 p-8 rounded-3xl border border-cyan-500/30 shadow-xl">
+        <div id="${transitPanelId}" class="bg-gray-900 p-8 rounded-3xl border border-cyan-500/30 shadow-xl">
             <div class="text-gray-600 text-sm">Reading today's sky against this design…</div>
         </div>
 
@@ -806,7 +917,14 @@ function displayBlueprint(data, coordinate) {
             <h3 class="text-2xl font-bold text-purple-400 flex items-center gap-2 mb-6"><span>🔮</span> BodyGraph</h3>
             ${bodygraphSvg}
         </div>` : ''}
+    `;
+}
 
+function displayBlueprint(data, coordinate) {
+    document.getElementById('calcEmpty').classList.add('hidden');
+    const resultsDiv = document.getElementById('results');
+    resultsDiv.classList.remove('hidden');
+    resultsDiv.innerHTML = buildBlueprintHTML(data, coordinate, 'transitPanel') + `
         <div class="text-center">
             <button id="saveBtn" class="py-4 px-10 bg-gradient-to-r from-purple-600 via-orange-600 to-indigo-600 text-white rounded-2xl font-bold text-xl transition-all transform hover:scale-105 shadow-2xl">
                 Weave into ORIGIN-LORE 🕸️
@@ -1091,8 +1209,9 @@ async function assignRelation(name, relation) {
 // THE CONSTELLATION — force-directed relational graph
 // ══════════════════════════════════════════════════
 const SVGNS = 'http://www.w3.org/2000/svg';
-function renderConstellation(people) {
-    const host = document.getElementById('graphHost');
+function renderConstellation(people, hostId = 'graphHost', focusName = null) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
     host.innerHTML = '';
     const W = host.clientWidth || 760, H = 420;
 
@@ -1187,6 +1306,15 @@ function renderConstellation(people) {
         sub.setAttribute('x', n.x); sub.setAttribute('y', n.y + 26);
         sub.setAttribute('text-anchor','middle'); sub.setAttribute('fill','#9ca3af'); sub.setAttribute('font-size','10');
         sub.textContent = n.nawal;
+        const tip = document.createElementNS(SVGNS, 'title');
+        tip.textContent = `${n.id}${n.relation ? ` (${n.relation})` : ''} · ${n.nawal} · ${n.hd}`;
+        c.appendChild(tip);
+        if (n.isSelf) {
+            const pulse = document.createElementNS(SVGNS, 'animate');
+            pulse.setAttribute('attributeName', 'r'); pulse.setAttribute('values', '14;16;14');
+            pulse.setAttribute('dur', '3s'); pulse.setAttribute('repeatCount', 'indefinite');
+            c.appendChild(pulse);
+        }
         g.appendChild(c); g.appendChild(label); g.appendChild(sub);
         g.onclick = () => {
             const nbrs = adj[n.id] || new Set();
@@ -1200,8 +1328,120 @@ function renderConstellation(people) {
             });
         };
         svg.appendChild(g);
+        if (focusName && n.id === focusName) setTimeout(() => g.onclick(), 250);
     }
     host.appendChild(svg);
+}
+
+// ══════════════════════════════════════════════════
+// THE JOURNEY — guided four-direction flow
+// ══════════════════════════════════════════════════
+let jState = {};
+
+function startJourney() {
+    jState = {};
+    switchView('journey');
+    populateTimezoneDropdown('jTimezone', null);
+    loadJourneySystems();
+    showJourneyStep(1);
+}
+
+function showJourneyStep(n) {
+    for (let i = 1; i <= 4; i++) {
+        document.getElementById(`journey-${i}`).classList.toggle('active', i === n);
+        const dot = document.getElementById(`rail-${i}`);
+        dot.classList.toggle('active', i === n);
+        dot.classList.toggle('done', i < n);
+        if (i < 4) document.getElementById(`railline-${i}`).classList.toggle('done', i < n);
+    }
+}
+
+function journeyBack(n) { showJourneyStep(n); }
+
+function journeyNext(n) {
+    if (n === 2) {
+        const name = document.getElementById('jName').value.trim();
+        const date = document.getElementById('jDate').value;
+        if (!name || !date) { alert('The seeker needs at least a name and a birth date.'); return; }
+        jState.name = name;
+        jState.relation = document.getElementById('jRelation').value || undefined;
+        jState.date = date;
+        jState.time = document.getElementById('jTime').value || '12:00';
+        jState.city = document.getElementById('jCity').value.trim();
+        jState.timezone = parseFloat(document.getElementById('jTimezone').value) || 0;
+    }
+    showJourneyStep(n);
+}
+
+async function loadJourneySystems() {
+    const host = document.getElementById('jSystems');
+    if (host.dataset.loaded) return;
+    const res = await fetch('/api/systems');
+    const data = await res.json();
+    if (!data.ok) return;
+    host.innerHTML = data.systems.map(s => `
+        <label class="flex items-start gap-3 p-4 rounded-2xl bg-gray-800 border border-gray-700 hover:border-orange-500/40 cursor-pointer transition-all">
+            <input type="checkbox" class="j-system mt-1 accent-orange-500" value="${s.key}" checked>
+            <span class="flex-1">
+                <span class="text-white font-medium">${s.glyph} ${s.name}</span>
+                <span class="block text-xs text-gray-500 mt-0.5">${s.blurb}</span>
+            </span>
+        </label>`).join('');
+    host.dataset.loaded = '1';
+}
+
+async function journeyReading() {
+    const systems = [...document.querySelectorAll('.j-system:checked')].map(b => b.value);
+    jState.systems = systems.length ? systems : undefined;
+    showJourneyStep(3);
+    const results = document.getElementById('jResults');
+    results.innerHTML = '<div class="glow-card text-center py-12 text-gray-500">The codex is reading the sky…</div>';
+    try {
+        const payload = JSON.stringify({ date: jState.date, time: jState.time, city: jState.city, timezone: jState.timezone, systems: jState.systems });
+        const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload };
+        const [calcRes, coordRes] = await Promise.all([fetch('/api/calculate', opts), fetch('/api/coordinate', opts)]);
+        const data = await calcRes.json();
+        const coord = await coordRes.json();
+        if (!data.ok) throw new Error(data.error);
+        results.innerHTML = buildBlueprintHTML(data, coord.ok ? coord.coordinate : null, 'jTransitPanel');
+        loadTransits({ date: jState.date, time: jState.time, city: jState.city, timezone: jState.timezone }, 'jTransitPanel');
+    } catch (e) {
+        results.innerHTML = `<div class="glow-card text-center py-12 text-red-400">The reading failed: ${e.message}</div>`;
+    }
+}
+
+async function journeyWeave() {
+    const btn = document.getElementById('jWeaveBtn');
+    btn.disabled = true; btn.innerText = 'Weaving…';
+    try {
+        const res = await fetch('/api/profile', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: jState.name, relation: jState.relation, date: jState.date, time: jState.time, city: jState.city, timezone: jState.timezone, systems: jState.systems })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        journeyNorth(true, data.bondsUpdated);
+    } catch (e) { alert('Weaving failed: ' + e.message); }
+    finally { btn.disabled = false; btn.innerText = 'Weave into ORIGIN-LORE & walk North 🕸️'; }
+}
+
+async function journeyNorth(wove, bondsUpdated) {
+    showJourneyStep(4);
+    const note = document.getElementById('jNorthNote');
+    note.textContent = wove
+        ? `${jState.name} is woven into the vault — ${bondsUpdated} bond${bondsUpdated === 1 ? '' : 's'} rewoven. Their thread now glows in the constellation.`
+        : 'Walking North without weaving — the constellation shows the circle as it stands.';
+    try {
+        const res = await fetch('/api/people');
+        const data = await res.json();
+        if (data.ok && data.people.length) {
+            renderConstellation(data.people, 'jGraphHost', wove ? jState.name : null);
+        } else {
+            document.getElementById('jGraphHost').innerHTML = '<p class="text-gray-600 text-sm py-12 text-center">The constellation is empty — weave the first profile to begin it.</p>';
+        }
+    } catch (e) {
+        document.getElementById('jGraphHost').innerHTML = `<p class="text-red-400 text-sm py-12 text-center">${e.message}</p>`;
+    }
 }
 
 // ══════════════════════════════════════════════════
