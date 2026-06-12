@@ -217,17 +217,22 @@ function sentenceForPolyphony(f) {
     return ` The traditions do not even agree on the words for Gene Key ${f.archetype}: ${pairs.join('; ')}. Hold all of them — the disagreement is part of the teaching.`;
 }
 
+// Which systems shaped this reading. Spine is always present.
+const ALL_SYSTEMS = ['human-design', 'mayan', 'gene-keys', 'astrology', 'iching'];
+const selectedSystems = (reading) => new Set(reading?.systems?.length ? reading.systems : ALL_SYSTEMS);
+
 /** The short synthesis shown in the calculator. */
 function renderShort(coord, reading) {
+    const has = (s) => selectedSystems(reading).has(s);
     const { type, strategy, authority } = coord.humanDesign;
     const t = coord.tzolkin;
     const nawalLore = NAWAL_LORE[t.nawal];
     const hybrid = detectHybridArchetype(coord);
 
     const lines = [];
-    lines.push(`You are a ${type} — ${HD_STORIES.type[type] || 'a unique design'} Your compass is your ${authority}: ${HD_STORIES.authority[authority] || ''} Your strategy is to ${String(strategy || '').toLowerCase()}.`);
+    if (has('human-design')) lines.push(`You are a ${type} — ${HD_STORIES.type[type] || 'a unique design'} Your compass is your ${authority}: ${HD_STORIES.authority[authority] || ''} Your strategy is to ${String(strategy || '').toLowerCase()}.`);
     lines.push(sentenceForIdentity(reading.top.identity));
-    lines.push(`In the Cholq'ij you are ${t.tone} ${t.nawal} — ${nawalLore?.meaning || ''} ${NUMBER_LORE[t.tone]?.meaning || ''}`);
+    if (has('mayan')) lines.push(`In the Cholq'ij you are ${t.tone} ${t.nawal} — ${nawalLore?.meaning || ''} ${NUMBER_LORE[t.tone]?.meaning || ''}`);
     if (hybrid) lines.push(`You carry the signature of ${hybrid.name}: ${hybrid.description}`);
     lines.push(sentenceForResonance(reading.top.resonance).trim());
     lines.push(sentenceForDissonance(reading.top.dissonance).trim());
@@ -237,6 +242,7 @@ function renderShort(coord, reading) {
 /** The full Book of Origin narrative. */
 function renderOdyssey(coord, reading, extras = {}) {
     const { bdayLang, naturalRhythm, dailyResonance } = extras;
+    const has = (s) => selectedSystems(reading).has(s);
     const { type, authority, profile } = coord.humanDesign;
     const t = coord.tzolkin;
     const cross = t.cross;
@@ -251,49 +257,58 @@ function renderOdyssey(coord, reading, extras = {}) {
     const profileKey = profile?.numbers;
     const astroInsight = getAstrologyInsight(coord);
 
+    // A cross-arm clause is Mayan content; gated out, the journey keeps
+    // its directional frame and medicine-wheel guidance.
+    const arm = (p) => has('mayan') ? ` The ${p.role || ''} arm of your cross is ${p.tone} ${p.nawal} (${p.english}): ${NAWAL_LORE[p.nawal]?.meaning || ''}` : '';
+
     // PROLOGUE — the North arm: conception
     const lifePath = calculateLifePath(coord.moment?.date || '');
     const rootLore = NUMEROLOGY_LORE.roots[lifePath];
     const toneLore = NUMEROLOGY_LORE.tones?.[String(t.tone)];
     const north = cross.north;
     const numText = rootLore ? ` Your soul vibrates at the frequency of ${lifePath}, the root of ${rootLore.trait}, which teaches you ${rootLore.meaning}` : '';
-    const toneText = toneLore ? ` This is further tuned by galactic tone ${t.tone} (${toneLore.essence}), providing the ${toneLore.gift} necessary for your evolution.` : ` Your galactic tone is ${t.tone}: ${NUMBER_LORE[t.tone]?.meaning || ''}`;
+    const toneText = has('mayan') ? (toneLore ? ` This is further tuned by galactic tone ${t.tone} (${toneLore.essence}), providing the ${toneLore.gift} necessary for your evolution.` : ` Your galactic tone is ${t.tone}: ${NUMBER_LORE[t.tone]?.meaning || ''}`) : '';
     const hybridText = hybrid ? ` You carry the signature of ${hybrid.name}, ${hybrid.description}` : '';
     const bdayText = bdayLang?.description ? ` ${bdayLang.description.trim().replace(/\.?$/, '.')}` : '';
-    const prologue = `## 🌌 PROLOGUE: The North (Conception)\n\nThere was a time, before the clocks began their tedious ticking, when the universe decided to write a poem. Your arrival was not an accident, but a coordinate—a specific frequency woven into the Cosmic Void. The North arm of your cross is ${north.tone} ${north.nawal} (${north.english}): ${NAWAL_LORE[north.nawal]?.meaning || ''} This is the pattern that wove you into being.${hybridText}${numText}${toneText}${bdayText} Under the white light of the North, you are guided by the ${MEDICINE_WHEEL_LORE.North.animal}, bringing the gift of ${MEDICINE_WHEEL_LORE.North.gift} to your beginning.`;
+    const prologue = `## 🌌 PROLOGUE: The North (Conception)\n\nThere was a time, before the clocks began their tedious ticking, when the universe decided to write a poem. Your arrival was not an accident, but a coordinate—a specific frequency woven into the Cosmic Void.${arm({ ...north, role: 'North (Conception)' })} ${has('mayan') ? 'This is the pattern that wove you into being.' : ''}${hybridText}${numText}${toneText}${bdayText} Under the white light of the North, you are guided by the ${MEDICINE_WHEEL_LORE.North.animal}, bringing the gift of ${MEDICINE_WHEEL_LORE.North.gift} to your beginning.`;
 
-    // ACT I — the West arm: challenge, and the computed dissonance
+    // ACT I — the West arm: challenge, the design, and the computed dissonance
     const west = cross.west;
     const dissonanceText = sentenceForDissonance(reading.top.dissonance);
-    const actI = `\n\n## 🎭 ACT I: The West (The Challenge)\n\nAs you move West, you encounter the friction that shapes you. The West arm of your cross is ${west.tone} ${west.nawal} (${west.english}): ${NAWAL_LORE[west.nawal]?.meaning || ''} You entered the world as a ${type}. ${HD_STORIES.type[type] || ''} With your ${authority} and a ${profileKey} profile (${HD_STORIES.profile[profileKey] || profile?.name || ''}), your "hardware" is tuned for a specific kind of interaction with reality. Yet this machine is draped in an archetypal mask: ${astroInsight}${dissonanceText}${sunLore ? ` The solar pressure of your ${sunSign} sun confronts you with the shadow of ${sunLore.shadow}, forcing you to reconcile this tension to unlock the gift of ${sunLore.gift}.` : ''} This journey is mirrored by the medicine of the West, where the ${MEDICINE_WHEEL_LORE.West.animal} teaches you the art of ${MEDICINE_WHEEL_LORE.West.gift}.`;
+    const hdText = has('human-design') ? ` You entered the world as a ${type}. ${HD_STORIES.type[type] || ''} With your ${authority} and a ${profileKey} profile (${HD_STORIES.profile[profileKey] || profile?.name || ''}), your "hardware" is tuned for a specific kind of interaction with reality.` : '';
+    const maskText = has('astrology') ? ` Yet this machine is draped in an archetypal mask: ${astroInsight}${sunLore ? ` The solar pressure of your ${sunSign} sun confronts you with the shadow of ${sunLore.shadow}, forcing you to reconcile this tension to unlock the gift of ${sunLore.gift}.` : ''}` : '';
+    const actI = `\n\n## 🎭 ACT I: The West (The Challenge)\n\nAs you move West, you encounter the friction that shapes you.${arm({ ...west, role: 'West (Challenge)' })}${hdText}${maskText}${dissonanceText} This journey is mirrored by the medicine of the West, where the ${MEDICINE_WHEEL_LORE.West.animal} teaches you the art of ${MEDICINE_WHEEL_LORE.West.gift}.`;
 
     // ACT II — the East arm: gift, and the computed resonance
     const east = cross.east;
     const resonanceText = sentenceForResonance(reading.top.resonance);
-    const actII = `\n\n## 🌀 ACT II: The East (The Gift)\n\nTurning East, you meet your ally. The East arm of your cross is ${east.tone} ${east.nawal} (${east.english}): ${NAWAL_LORE[east.nawal]?.meaning || ''} Your spirit companion at the center is ${t.tone} ${t.nawal}, the ${t.english}.${resonanceText} Your arrival coincided with ${naturalRhythm?.sabbat?.name || 'the turning of the wheel'}, during a ${naturalRhythm?.lunarPhase || 'mysterious moon phase'}, mirroring the energy of ${naturalRhythm?.totem || 'the nameless spirit'}. Here in the East, you are aligned with the ${MEDICINE_WHEEL_LORE.East.color} light of the ${MEDICINE_WHEEL_LORE.East.animal}, activating your gift of ${MEDICINE_WHEEL_LORE.East.gift}.`;
+    const companion = has('mayan') ? ` Your spirit companion at the center is ${t.tone} ${t.nawal}, the ${t.english}.` : '';
+    const actII = `\n\n## 🌀 ACT II: The East (The Gift)\n\nTurning East, you meet your ally.${arm({ ...east, role: 'East (Gift)' })}${companion}${resonanceText} Your arrival coincided with ${naturalRhythm?.sabbat?.name || 'the turning of the wheel'}, during a ${naturalRhythm?.lunarPhase || 'mysterious moon phase'}, mirroring the energy of ${naturalRhythm?.totem || 'the nameless spirit'}. Here in the East, you are aligned with the ${MEDICINE_WHEEL_LORE.East.color} light of the ${MEDICINE_WHEEL_LORE.East.animal}, activating your gift of ${MEDICINE_WHEEL_LORE.East.gift}.`;
 
     // ACT III — the South arm: destiny, the spine identity, and the polyphony
     const south = cross.south;
     const identityText = sentenceForIdentity(reading.top.identity);
     const polyphonyText = sentenceForPolyphony(reading.top.polyphony);
-    const actIII = `\n\n## ☯️ ACT III: The South (The Destiny)\n\nFinally, you move South, toward the harvest of your life's work. The South arm of your cross is ${south.tone} ${south.nawal} (${south.english}): ${NAWAL_LORE[south.nawal]?.meaning || ''} ${identityText}${geneKey ? ` This journey leads you toward the Siddhi of ${geneKey.siddhi}, the highest frequency of your being. Through the alchemy of ${geneKey.gift}, you are learning to transmute the shadow of ${geneKey.shadow}: ${geneKey.meaning || ''}` : ''}${polyphonyText}${kabRes ? ` At this peak, your resonance aligns with ${kabRes.name} (${kabRes.attribute}), moving you from the shadow of ${kabRes.shadow} toward the gift of ${kabRes.gift}.` : ''} Under the red sun of the South, the ${MEDICINE_WHEEL_LORE.South.animal} fuels your journey with ${MEDICINE_WHEEL_LORE.South.gift}, turning your passion into a sacred fire.`;
+    const siddhiText = (has('gene-keys') && geneKey) ? ` This journey leads you toward the Siddhi of ${geneKey.siddhi}, the highest frequency of your being. Through the alchemy of ${geneKey.gift}, you are learning to transmute the shadow of ${geneKey.shadow}: ${geneKey.meaning || ''}` : '';
+    const actIII = `\n\n## ☯️ ACT III: The South (The Destiny)\n\nFinally, you move South, toward the harvest of your life's work.${arm({ ...south, role: 'South (Destiny)' })} ${identityText}${siddhiText}${polyphonyText}${kabRes ? ` At this peak, your resonance aligns with ${kabRes.name} (${kabRes.attribute}), moving you from the shadow of ${kabRes.shadow} toward the gift of ${kabRes.gift}.` : ''} Under the red sun of the South, the ${MEDICINE_WHEEL_LORE.South.animal} fuels your journey with ${MEDICINE_WHEEL_LORE.South.gift}, turning your passion into a sacred fire.`;
 
-    // THE VERTICAL ALIGNMENT
+    // THE VERTICAL ALIGNMENT — the Mayan 7-directions axis
     const sky = MAYAN_AXIS_LORE["Heart of the Sky"];
     const earth = MAYAN_AXIS_LORE["Heart of the Earth"];
     const humanity = MAYAN_AXIS_LORE["Heart of Humanity"];
-    const verticalAlignment = `\n\n## 🏔️ THE VERTICAL ALIGNMENT: The 7 Directions\n\nBeyond the horizontal journey, you are anchored by the vertical axis of the void. Above you is the ${sky.direction}, the ${sky.energy}, which calls you toward ${sky.gift}. Below you is the ${earth.direction}, the ${earth.energy}, grounding you in ${earth.gift}. At the center stands the ${humanity.direction}, the Heart of Humanity, where you are called to move beyond ${humanity.shadow} to embody ${humanity.gift}. This is the still point where you are neither above nor below, but simply Present.`;
+    const verticalAlignment = has('mayan') ? `\n\n## 🏔️ THE VERTICAL ALIGNMENT: The 7 Directions\n\nBeyond the horizontal journey, you are anchored by the vertical axis of the void. Above you is the ${sky.direction}, the ${sky.energy}, which calls you toward ${sky.gift}. Below you is the ${earth.direction}, the ${earth.energy}, grounding you in ${earth.gift}. At the center stands the ${humanity.direction}, the Heart of Humanity, where you are called to move beyond ${humanity.shadow} to embody ${humanity.gift}. This is the still point where you are neither above nor below, but simply Present.` : '';
 
-    // THE CURRENT FLUX — birth hexagram + today's resonance if provided
+    // THE CURRENT FLUX — birth hexagram (I Ching) + today's resonance if provided
     const fluxParts = [];
-    if (ichingLore) fluxParts.push(`Your birth vibration is Hexagram ${gateNum} — ${ichingLore.name}. ${ichingLore.meaning} You are moving from the shadow of ${ichingLore.shadow} toward the gift of ${ichingLore.gift}.`);
-    if (dailyResonance) fluxParts.push(`Against today's count, your kin stands in ${dailyResonance.quality}: ${dailyResonance.effect}`);
+    if (has('iching') && ichingLore) fluxParts.push(`Your birth vibration is Hexagram ${gateNum} — ${ichingLore.name}. ${ichingLore.meaning} You are moving from the shadow of ${ichingLore.shadow} toward the gift of ${ichingLore.gift}.`);
+    if (has('mayan') && dailyResonance) fluxParts.push(`Against today's count, your kin stands in ${dailyResonance.quality}: ${dailyResonance.effect}`);
     const flux = fluxParts.length ? `\n\n## 🌀 THE CURRENT FLUX\n\n${fluxParts.join(' ')}` : '';
 
     // EPILOGUE — an honest accounting of what the detectors found
+    const nSys = selectedSystems(reading).size;
     const nRes = reading.findings.filter(f => f.kind === 'resonance').length;
     const nDis = reading.findings.filter(f => f.kind === 'dissonance').length;
-    const epilogue = `\n\n## 📖 EPILOGUE: The Return\n\nThe codex held your coordinate up to five lights and counted honestly: ${nRes === 0 ? 'no forced agreements' : `${nRes} place${nRes === 1 ? '' : 's'} where independent traditions agree`}, and ${nDis === 0 ? 'no unspoken wars' : `${nDis} living tension${nDis === 1 ? '' : 's'} to hold rather than resolve`}. You are not asked to be consistent; you are asked to be whole. Walk your path with the curiosity of a student and the confidence of a master. The Cosmic Void is your home.`;
+    const epilogue = `\n\n## 📖 EPILOGUE: The Return\n\nThe codex held your coordinate up to ${nSys === 1 ? 'a single light' : `${nSys} lights`} and counted honestly: ${nRes === 0 ? 'no forced agreements' : `${nRes} place${nRes === 1 ? '' : 's'} where independent traditions agree`}, and ${nDis === 0 ? 'no unspoken wars' : `${nDis} living tension${nDis === 1 ? '' : 's'} to hold rather than resolve`}. You are not asked to be consistent; you are asked to be whole. Walk your path with the curiosity of a student and the confidence of a master. The Cosmic Void is your home.`;
 
     return `${prologue}${actI}${actII}${actIII}${verticalAlignment}${flux}${epilogue}`;
 }

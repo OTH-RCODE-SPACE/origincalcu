@@ -63,7 +63,7 @@ serve({
         if (req.method === 'POST' && url.pathname === '/api/calculate') {
             try {
                 const body = await req.json();
-                const { date, time, city, timezone } = body;
+                const { date, time, city, timezone, systems } = body;
 
                 const hd = calculateHD(date, time, city, timezone);
                 const mayan = calculateMayan(date, time, city, timezone);
@@ -78,7 +78,7 @@ serve({
 
                 // Synthesis is rendered from detected findings, not concatenation
                 const coordinate = cosmicCoordinate(date, time, city, timezone);
-                const reading = readingFromCoordinate(coordinate);
+                const reading = readingFromCoordinate(coordinate, { systems });
                 const synthesisText = renderShort(coordinate, reading);
                 const bodygraphSvg = generateBodygraph(hd);
 
@@ -120,7 +120,7 @@ serve({
         if (req.method === 'POST' && url.pathname === '/api/origin-card') {
             try {
                 const body = await req.json();
-                const { name, date, time, city, timezone } = body;
+                const { name, date, time, city, timezone, systems } = body;
 
                 const hd = calculateHD(date, time, city, timezone);
                 const mayan = calculateMayan(date, time, city, timezone);
@@ -132,13 +132,13 @@ serve({
                 const totem = getAnimisticTotem(astro.dominantElement || 'Earth', mayan.cross.center.nawal);
                 const naturalRhythm = { sabbat, lunarPhase, totem };
                 const cross = getCross(mayan);
-                
+
                 // Mayan Awakening: Current Tzolkin Resonance
                 const currentTzolkin = getCurrentTzolkinDate();
                 const dailyResonance = calculateDailyResonance(mayan.kin, currentTzolkin.kin);
 
                 const coordinate = cosmicCoordinate(date, time, city, timezone);
-                const reading = readingFromCoordinate(coordinate);
+                const reading = readingFromCoordinate(coordinate, { systems });
                 const narrative = renderOdyssey(coordinate, reading, { bdayLang, naturalRhythm, dailyResonance });
 
                 const result = await saveWeaving(name, narrative, coordinate, reading);
@@ -202,6 +202,19 @@ serve({
             }
         }
 
+        if (req.method === 'GET' && url.pathname === '/api/systems') {
+            return new Response(JSON.stringify({
+                ok: true,
+                systems: [
+                    { key: 'human-design', name: 'Human Design', glyph: '✨', blurb: 'Type, authority, profile — your energetic mechanics.' },
+                    { key: 'mayan', name: 'Mayan Cholq\'ij', glyph: '☀️', blurb: 'Nawal, galactic tone, and the 5-direction cross.' },
+                    { key: 'gene-keys', name: 'Gene Keys', glyph: '🧬', blurb: 'The Shadow → Gift → Siddhi transmutation arc.' },
+                    { key: 'astrology', name: 'Western Astrology', glyph: '🌟', blurb: 'Sun, Moon, Rising — the archetypal mask.' },
+                    { key: 'iching', name: 'I Ching', glyph: '☯️', blurb: 'The birth hexagram and its current flux.' },
+                ]
+            }), { headers: { 'Content-Type': 'application/json' } });
+        }
+
         if (req.method === 'GET' && url.pathname === '/api/people') {
             try {
                 return new Response(JSON.stringify({ ok: true, people: listPeople() }), { headers: { 'Content-Type': 'application/json' } });
@@ -212,9 +225,9 @@ serve({
 
         if (req.method === 'POST' && url.pathname === '/api/reading') {
             try {
-                const { date, time, city, timezone } = await req.json();
+                const { date, time, city, timezone, systems } = await req.json();
                 const coordinate = cosmicCoordinate(date, time, city, timezone);
-                return new Response(JSON.stringify({ ok: true, reading: readingFromCoordinate(coordinate) }), { headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, reading: readingFromCoordinate(coordinate, { systems }) }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Reading error:', error);
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });

@@ -113,11 +113,11 @@ function bondsSection(name, coord) {
  * Weave a person's ORIGIN PROFILE (and their Book of Origin) into the vault.
  * Returns { profile, book } file paths.
  */
-export function weaveProfile({ name, title, date, time, city, near, timezone, extras = {} }) {
+export function weaveProfile({ name, title, date, time, city, near, timezone, systems, extras = {} }) {
     const isoDate = normalizeDate(date) || date;
     const { anchor, anchored } = resolveAnchor(city, near);
     const coord = cosmicCoordinate(isoDate, time, anchor, timezone);
-    const reading = readingFromCoordinate(coord);
+    const reading = readingFromCoordinate(coord, { systems });
 
     // Weave the Book of Origin first so the profile can link to it.
     const narrative = renderOdyssey(coord, reading, extras);
@@ -145,6 +145,7 @@ export function weaveProfile({ name, title, date, time, city, near, timezone, ex
         `hd-type: ${coord.humanDesign.type}`,
         `authority: ${coord.humanDesign.authority}`,
         `sun-gate: ${coord.bodies?.sun?.spine?.gate}`,
+        `systems: ${(reading.systems || []).join(', ')}`,
         `resonances: ${nRes}`,
         `dissonances: ${nDis}`,
         `woven: ${new Date().toISOString().slice(0, 10)}`,
@@ -207,6 +208,7 @@ export function listPeople() {
             hdType: f['hd-type'],
             authority: f.authority,
             sunGate: Number(f['sun-gate']),
+            systems: f.systems ? f.systems.split(',').map(s => s.trim()).filter(Boolean) : [],
             resonances: Number(f.resonances),
             dissonances: Number(f.dissonances),
             bonds,

@@ -176,6 +176,11 @@
                                 <select id="timezone" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all"></select>
                                 <p class="text-xs text-gray-600 mt-1" id="tzOffsetDisplay"></p>
                             </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-400 mb-2">System of Systems</label>
+                                <p class="text-xs text-gray-600 mb-3">Choose which traditions write your book. The spine — gate = hexagram = Gene Key — is always woven.</p>
+                                <div id="systemSelector" class="space-y-2"></div>
+                            </div>
                             <button id="calcBtn" onclick="calculateOrigin()" class="w-full py-4 bg-gradient-to-r from-purple-600 via-orange-600 to-indigo-600 text-white rounded-2xl font-bold text-lg transition-all transform hover:scale-[1.02] active:scale-[0.98] shadow-xl">
                                 Consult the Origin Codex
                             </button>
@@ -277,7 +282,38 @@ function switchView(view) {
     if (view === 'dashboard') loadDashboard();
     if (view === 'profiles') loadProfiles();
     if (view === 'people') loadPeople();
+    if (view === 'calculator') loadSystemSelector();
     if (view === 'dashboard' || view === 'calculator') populateTimezoneDropdown();
+}
+
+// ══════════════════════════════════════════════════
+// SYSTEM SELECTOR
+// ══════════════════════════════════════════════════
+let systemsCatalog = null;
+async function loadSystemSelector() {
+    const host = document.getElementById('systemSelector');
+    if (!host || host.dataset.loaded) return;
+    try {
+        const res = await fetch('/api/systems');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        systemsCatalog = data.systems;
+        host.innerHTML = data.systems.map(s => `
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-gray-800 border border-gray-700 hover:border-purple-500/40 cursor-pointer transition-all">
+                <input type="checkbox" class="system-toggle mt-1 accent-purple-500" value="${s.key}" checked>
+                <span class="flex-1">
+                    <span class="text-white text-sm font-medium">${s.glyph} ${s.name}</span>
+                    <span class="block text-xs text-gray-500">${s.blurb}</span>
+                </span>
+            </label>`).join('');
+        host.dataset.loaded = '1';
+    } catch (e) {
+        host.innerHTML = `<p class="text-xs text-red-400">Could not load systems: ${e.message}</p>`;
+    }
+}
+function selectedSystems() {
+    const boxes = [...document.querySelectorAll('.system-toggle:checked')].map(b => b.value);
+    return boxes.length ? boxes : undefined; // undefined = all (engine default)
 }
 
 // ══════════════════════════════════════════════════
@@ -476,7 +512,8 @@ async function calculateOrigin() {
     btn.innerText = 'Consulting the Codex...';
 
     try {
-        const payload = JSON.stringify({ date, time, city, timezone: parseFloat(timezone) });
+        const systems = selectedSystems();
+        const payload = JSON.stringify({ date, time, city, timezone: parseFloat(timezone), systems });
         const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload };
         const [calcRes, coordRes] = await Promise.all([
             fetch('/api/calculate', opts),
@@ -485,6 +522,7 @@ async function calculateOrigin() {
         const data = await calcRes.json();
         const coord = await coordRes.json();
         if (!data.ok) throw new Error(data.error);
+        window._lastSystems = systems;
         displayBlueprint(data, coord.ok ? coord.coordinate : null);
         loadTransits({ date, time, city, timezone: parseFloat(timezone) });
     } catch (error) {
@@ -766,7 +804,7 @@ function displayBlueprint(data, coordinate) {
             const response = await fetch('/api/profile', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, date: document.getElementById('birthDate').value, time: document.getElementById('birthTime').value, city: document.getElementById('city').value, timezone: parseFloat(document.getElementById('timezone').value) || 0 })
+                body: JSON.stringify({ name, date: document.getElementById('birthDate').value, time: document.getElementById('birthTime').value, city: document.getElementById('city').value, timezone: parseFloat(document.getElementById('timezone').value) || 0, systems: window._lastSystems })
             });
             const result = await response.json();
             if (result.ok) alert(`🕸️ ${name} is woven into ORIGIN-LORE — profile + Book of Origin created, ${result.bondsUpdated} bond${result.bondsUpdated === 1 ? '' : 's'} rewoven.`);

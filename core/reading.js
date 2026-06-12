@@ -10,16 +10,46 @@ import { synastry } from './compare.js';
 
 const byStrength = (a, b) => (b.strength || 0) - (a.strength || 0);
 
+// The selectable systems (the board's "system selector"). The spine —
+// the gate=hexagram=geneKey backbone — is always on: it is the
+// unification the whole codex rests on, not one lens among many.
+export const ALL_SYSTEMS = ['human-design', 'mayan', 'gene-keys', 'astrology', 'iching'];
+
+// Map a claim's source to the system that owns it. 'spine' claims are
+// the shared connective tissue and survive any selection.
+const SOURCE_SYSTEM = {
+    astrology: 'astrology',
+    cholqij: 'mayan',
+    'human-design': 'human-design',
+    spine: 'spine',
+};
+
+export function normalizeSystems(systems) {
+    if (!systems || !systems.length) return [...ALL_SYSTEMS];
+    const set = new Set(ALL_SYSTEMS);
+    return systems.filter(s => set.has(s));
+}
+
+function filterClaims(claims, selected) {
+    const set = new Set(selected);
+    return claims.filter(c => {
+        const sys = SOURCE_SYSTEM[c.source];
+        return sys === 'spine' || set.has(sys);
+    });
+}
+
 /** Natal reading: one coordinate through all four detectors. */
-export function readingFromCoordinate(coord) {
-    const claims = claimsFromCoordinate(coord);
+export function readingFromCoordinate(coord, { systems } = {}) {
+    const selected = normalizeSystems(systems);
+    const claims = filterClaims(claimsFromCoordinate(coord), selected);
     const resonance = detectResonance(claims).sort(byStrength);
     const dissonance = detectDissonance(claims).sort(byStrength);
     const identity = detectIdentity(coord);
-    const polyphony = detectPolyphony(coord);
+    const polyphony = selected.includes('gene-keys') ? detectPolyphony(coord) : [];
     return {
         schema: 'reading/1',
         context: 'natal',
+        systems: selected,
         claims,
         findings: [...identity, ...resonance, ...dissonance, ...polyphony],
         top: {
