@@ -150,6 +150,15 @@
                     </div>
                 </div>
 
+                <!-- Tata Riri — the day-keeper -->
+                <div class="glow-card" style="background:linear-gradient(135deg,rgba(120,53,15,.25),rgba(30,27,75,.4))">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs uppercase tracking-widest text-amber-300/80">🕯️ Tata Riri — the day-keeper</span>
+                        <button onclick="weaveToday(this)" class="text-xs text-amber-300/70 hover:text-amber-200 transition-colors">weave today →</button>
+                    </div>
+                    <div id="tataPanel" class="text-center py-6 text-gray-600">Drawing the day's cross…</div>
+                </div>
+
                 <!-- Lore Health (the Keeper's pulse) -->
                 <div class="glow-card">
                     <div class="flex items-center justify-between mb-4">
@@ -524,6 +533,47 @@ async function loadDashboard() {
         console.error('Dashboard error:', e);
     }
     loadLoreHealth();
+    loadTataRiri();
+}
+
+async function loadTataRiri() {
+    const host = document.getElementById('tataPanel');
+    if (!host) return;
+    try {
+        const res = await fetch('/api/tata');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        const d = data.day, circle = data.circle || [];
+        const arm = (label, p, color) => `<div class="p-2 rounded-lg bg-black/20"><div class="text-[10px] uppercase ${color}">${label}</div><div class="text-sm text-white">${p.tone} ${p.nawal}</div></div>`;
+        const qColor = { Mirror: 'text-amber-300', 'Tonal Harmony': 'text-emerald-300', 'Nawal Resonance': 'text-emerald-300', Challenge: 'text-rose-300', Gift: 'text-purple-300' };
+        const circleChips = circle.map(p =>
+            `<span class="text-xs px-2 py-0.5 rounded-full bg-black/30 border border-white/10 ${qColor[p.quality] || 'text-gray-400'}">${p.name}${p.relation ? ` · ${p.relation}` : ''} · ${p.quality}</span>`).join(' ');
+        host.innerHTML = `
+            <p class="text-amber-200/90 italic mb-4">"${d.opener}"</p>
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-2 mb-4 max-w-2xl mx-auto">
+                <div class="p-2 rounded-lg bg-amber-900/30 border border-amber-500/30"><div class="text-[10px] uppercase text-amber-400">Center</div><div class="text-sm text-white font-semibold">${d.center.tone} ${d.center.nawal}</div></div>
+                ${arm('North', d.cross.north, 'text-gray-400')}
+                ${arm('East · gift', d.cross.east, 'text-emerald-400')}
+                ${arm('West · edge', d.cross.west, 'text-rose-400')}
+                ${arm('South', d.cross.south, 'text-gray-400')}
+            </div>
+            <p class="text-gray-300 text-sm leading-relaxed max-w-2xl mx-auto mb-3">${d.affirmation}</p>
+            <p class="text-cyan-300 text-sm italic mb-4">↳ ${d.question}</p>
+            ${circle.length ? `<div class="border-t border-white/10 pt-3"><div class="text-[10px] uppercase tracking-widest text-gray-500 mb-2">the circle under today's sky</div><div class="flex flex-wrap gap-2 justify-center">${circleChips}</div></div>` : ''}
+        `;
+    } catch (e) {
+        host.innerHTML = `<div class="text-sm text-gray-600">Tata rests — ${e.message}</div>`;
+    }
+}
+
+async function weaveToday(btn) {
+    btn.textContent = 'weaving…';
+    try {
+        const res = await fetch('/api/tata/weave', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ force: true }) });
+        const data = await res.json();
+        btn.textContent = data.ok ? 'woven ✓' : 'failed';
+    } catch (e) { btn.textContent = 'failed'; }
+    setTimeout(() => { btn.textContent = 'weave today →'; }, 2500);
 }
 
 async function loadLoreHealth() {

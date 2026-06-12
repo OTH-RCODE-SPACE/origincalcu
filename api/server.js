@@ -13,6 +13,7 @@ import { readingFromCoordinate, readingFromPair } from '../core/reading.js';
 import { weaveBookOfOrigin } from '../core/weave.js';
 import { weaveProfile, reweaveAllBonds, listPeople, setRelation, RELATIONS } from '../core/profile.js';
 import { keeperReport } from '../core/lore-engine/keeper.js';
+import { drawDay, circleToday, weaveDay } from '../core/tata-riri.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -199,6 +200,25 @@ serve({
                 return new Response(JSON.stringify({ ok: true, profile, book, bondsUpdated }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Profile error:', error);
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/tata') {
+            try {
+                const date = url.searchParams.get('date') || undefined;
+                return new Response(JSON.stringify({ ok: true, day: drawDay(date), circle: circleToday(date) }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'POST' && url.pathname === '/api/tata/weave') {
+            try {
+                const { date, force } = await req.json().catch(() => ({}));
+                const file = weaveDay(date || undefined, { force: !!force });
+                return new Response(JSON.stringify({ ok: true, file }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
         }
