@@ -6,6 +6,7 @@
  *   bun scripts/lore-engine.js ingest           # books + web -> corpus
  *   bun scripts/lore-engine.js enrich [room]    # weave commentary notes (spine|nawals|zodiac|human-design|all)
  *   bun scripts/lore-engine.js run              # convert + harvest + ingest + enrich all
+ *   bun scripts/lore-engine.js keeper           # audit the vault, weave a Keeper Report
  *   bun scripts/lore-engine.js status           # what the engine knows
  *
  * Flags: --force (re-fetch / re-convert / overwrite commentary)
@@ -16,6 +17,7 @@ import { harvestAll } from '../core/lore-engine/harvesters.js';
 import { ingest, loadCorpus, booksDir, webDir } from '../core/lore-engine/corpus.js';
 import { convertBooks, converterName } from '../core/lore-engine/convert.js';
 import { enrichAll, enrichSpine, enrichNawals, enrichZodiac, enrichHumanDesign } from '../core/lore-engine/enrich.js';
+import { keeperReport, writeReport } from '../core/lore-engine/keeper.js';
 
 const args = process.argv.slice(2);
 const force = args.includes('--force');
@@ -101,6 +103,20 @@ async function main() {
         for (const [r, rep] of Object.entries(result)) {
             console.log(`  ${r}: ${rep.written} written, ${rep.exists} kept, ${rep.empty} empty`);
         }
+    }
+
+    if (cmd === 'keeper') {
+        console.log('🗝  The Lore Keeper walks the vault…');
+        const report = keeperReport();
+        const s = report.summary;
+        console.log(`  notes audited      : ${s.notesAudited}`);
+        console.log(`  complete arc       : ${s.arcCompletePct}% (${s.arcGaps} gaps)`);
+        console.log(`  orphaned wikilinks : ${s.orphanLinks}`);
+        console.log(`  elements off-wheel : ${s.badElements} · unresolvable centers: ${s.badCenters}`);
+        console.log(`  voice flags        : ${s.voiceFlags}`);
+        console.log(`  polyphonic notes   : ${s.polyphonicNotes} (held, not erased)`);
+        const file = writeReport(report);
+        console.log(`  report woven       : ${file}`);
     }
 
     if (cmd === 'status') {

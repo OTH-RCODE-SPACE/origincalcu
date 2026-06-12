@@ -150,6 +150,17 @@
                     </div>
                 </div>
 
+                <!-- Lore Health (the Keeper's pulse) -->
+                <div class="glow-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs uppercase tracking-widest text-gray-500">🗝 Lore Health — the Keeper's pulse</span>
+                        <span class="text-xs text-gray-600">bun scripts/lore-engine.js keeper</span>
+                    </div>
+                    <div id="loreHealth" class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                        <div class="text-gray-600 text-sm col-span-4 py-2">Auditing the vault…</div>
+                    </div>
+                </div>
+
                 <!-- Saved Profiles Preview -->
                 <div class="glow-card">
                     <div class="flex items-center justify-between mb-6">
@@ -511,6 +522,30 @@ async function loadDashboard() {
         if (profiles.ok) renderProfilePreview(profiles.profiles);
     } catch (e) {
         console.error('Dashboard error:', e);
+    }
+    loadLoreHealth();
+}
+
+async function loadLoreHealth() {
+    const host = document.getElementById('loreHealth');
+    if (!host) return;
+    try {
+        const res = await fetch('/api/keeper');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        const s = data.report.summary;
+        const stat = (value, label, color) => `
+            <div>
+                <div class="stat-value ${color}" style="font-size:2rem">${value}</div>
+                <div class="text-xs text-gray-500 mt-1">${label}</div>
+            </div>`;
+        host.innerHTML =
+            stat(`${s.arcCompletePct}%`, 'complete arcs', s.arcCompletePct >= 95 ? 'text-emerald-400' : 'text-amber-400') +
+            stat(s.orphanLinks, 'orphan links', s.orphanLinks === 0 ? 'text-emerald-400' : 'text-amber-400') +
+            stat(s.voiceFlags, 'voice flags', s.voiceFlags === 0 ? 'text-emerald-400' : 'text-amber-400') +
+            stat(s.polyphonicNotes, 'polyphonic notes', 'text-pink-400');
+    } catch (e) {
+        host.innerHTML = `<div class="col-span-4 text-sm text-gray-600 py-2">Keeper unavailable: ${e.message}</div>`;
     }
 }
 
