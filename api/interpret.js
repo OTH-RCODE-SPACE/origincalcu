@@ -239,6 +239,60 @@ function renderShort(coord, reading) {
     return lines.filter(Boolean).join('\n\n');
 }
 
+// ── To All Our Relations ─────────────────────────────────────────────────────
+// Relations are relative to Self (the keeper). Grouped Blood / Heart / Road.
+const RELATION_LORE = {
+    Father: 'the first sky — the authority you learned, and then outgrew into your own',
+    Mother: 'the first earth — the holding that taught your body what safety feels like',
+    Sister: 'the parallel road — one origin, two weathers, walking within shouting distance',
+    Brother: 'the parallel road — one origin, two weathers, walking within shouting distance',
+    Lover: 'the mirror-fire — the bond that shows you what you cannot see alone',
+    Friend: 'chosen kin — the family the road gives you, owed nothing, given everything',
+    Colleague: 'the shared forge — bonded not by blood but by the work your hands make together',
+};
+const RELATION_GROUPS = [
+    ['Blood', ['Father', 'Mother', 'Sister', 'Brother']],
+    ['Heart', ['Lover']],
+    ['Road', ['Friend', 'Colleague']],
+];
+
+/**
+ * The To All Our Relations chapter, wrapped in markers so the relational
+ * map can re-render it in place when the circle changes.
+ * data: { isSelf, rows: [{ name, relation, quality, em, shared }] }
+ */
+function renderRelationsChapter(data) {
+    const open = '<!-- relations:start -->';
+    const close = '<!-- relations:end -->';
+    const rows = data?.rows || [];
+    if (!rows.length) {
+        return `${open}\n\n## 🫂 TO ALL OUR RELATIONS\n\nThe circle is still gathering. As others are woven into the codex, their bonds to you will appear here.\n\n${close}`;
+    }
+    const bondText = (r) => `**${r.name}** — ${r.quality} kin bond · ${r.em} electromagnetic channel${r.em === 1 ? '' : 's'} · ${r.shared} shared gate${r.shared === 1 ? '' : 's'}`;
+
+    let body;
+    if (data.isSelf) {
+        const sections = [];
+        for (const [group, kinds] of RELATION_GROUPS) {
+            const members = rows.filter(r => kinds.includes(r.relation));
+            if (!members.length) continue;
+            sections.push(`### ${group}\n\n` + members.map(r =>
+                `${bondText(r)} (${r.relation})\n*${r.relation}: ${RELATION_LORE[r.relation]}.*`
+            ).join('\n\n'));
+        }
+        const unwoven = rows.filter(r => !r.relation || r.relation === 'Self');
+        if (unwoven.length) {
+            sections.push(`### Still unwoven\n\n` + unwoven.map(r =>
+                `${bondText(r)} — the bond is computed; the relation awaits its name.`
+            ).join('\n'));
+        }
+        body = sections.join('\n\n');
+    } else {
+        body = rows.map(r => `${bondText(r)}${r.relation ? ` *(the keeper's ${r.relation.toLowerCase()})*` : ''}`).join('\n\n');
+    }
+    return `${open}\n\n## 🫂 TO ALL OUR RELATIONS\n\nSister, brother, lover, friend, colleague — no coordinate exists alone. These are the bonds the codex has computed, ${data.isSelf ? 'named by you and held around you' : 'as they stand in the keeper\'s circle'}.\n\n${body}\n\n${close}`;
+}
+
 /** The full Book of Origin narrative. */
 function renderOdyssey(coord, reading, extras = {}) {
     const { bdayLang, naturalRhythm, dailyResonance } = extras;
@@ -310,7 +364,10 @@ function renderOdyssey(coord, reading, extras = {}) {
     const nDis = reading.findings.filter(f => f.kind === 'dissonance').length;
     const epilogue = `\n\n## 📖 EPILOGUE: The Return\n\nThe codex held your coordinate up to ${nSys === 1 ? 'a single light' : `${nSys} lights`} and counted honestly: ${nRes === 0 ? 'no forced agreements' : `${nRes} place${nRes === 1 ? '' : 's'} where independent traditions agree`}, and ${nDis === 0 ? 'no unspoken wars' : `${nDis} living tension${nDis === 1 ? '' : 's'} to hold rather than resolve`}. You are not asked to be consistent; you are asked to be whole. Walk your path with the curiosity of a student and the confidence of a master. The Cosmic Void is your home.`;
 
-    return `${prologue}${actI}${actII}${actIII}${verticalAlignment}${flux}${epilogue}`;
+    // TO ALL OUR RELATIONS — woven by the relational map, marker-bounded
+    const relations = extras.relationsChapter ? `\n\n${extras.relationsChapter}` : '';
+
+    return `${prologue}${actI}${actII}${actIII}${relations}${verticalAlignment}${flux}${epilogue}`;
 }
 
 const LoreCodex = {
@@ -322,5 +379,5 @@ const LoreCodex = {
 export {
     NAWAL_LORE, NUMBER_LORE, ELEMENT_POEM, NAWAL_DIRECTION,
     CROSS_POSITION, POSITION_POEM, CENTER_POEM, HD_STORIES,
-    THEMES, LoreCodex, renderShort, renderOdyssey, getAstrologyInsight
+    THEMES, LoreCodex, renderShort, renderOdyssey, renderRelationsChapter, getAstrologyInsight
 };

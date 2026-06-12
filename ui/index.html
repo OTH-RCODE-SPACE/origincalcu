@@ -155,9 +155,18 @@
                     <div class="lg:col-span-1 glow-card">
                         <h3 class="text-lg font-semibold text-white mb-6">Birth Coordinates</h3>
                         <div class="space-y-5">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-400 mb-2">Name</label>
-                                <input type="text" id="calcName" placeholder="Enter name" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
+                            <div class="grid grid-cols-3 gap-3">
+                                <div class="col-span-2">
+                                    <label class="block text-sm font-medium text-gray-400 mb-2">Name</label>
+                                    <input type="text" id="calcName" placeholder="Enter name" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-400 mb-2">Relation</label>
+                                    <select id="calcRelation" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
+                                        <option value="">—</option>
+                                        <option>Self</option><option>Father</option><option>Mother</option><option>Sister</option><option>Brother</option><option>Lover</option><option>Friend</option><option>Colleague</option>
+                                    </select>
+                                </div>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-gray-400 mb-2">Birth Date</label>
@@ -816,7 +825,7 @@ function displayBlueprint(data, coordinate) {
             const response = await fetch('/api/profile', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, date: document.getElementById('birthDate').value, time: document.getElementById('birthTime').value, city: document.getElementById('city').value, timezone: parseFloat(document.getElementById('timezone').value) || 0, systems: window._lastSystems })
+                body: JSON.stringify({ name, relation: document.getElementById('calcRelation').value || undefined, date: document.getElementById('birthDate').value, time: document.getElementById('birthTime').value, city: document.getElementById('city').value, timezone: parseFloat(document.getElementById('timezone').value) || 0, systems: window._lastSystems })
             });
             const result = await response.json();
             if (result.ok) alert(`🕸️ ${name} is woven into ORIGIN-LORE — profile + Book of Origin created, ${result.bondsUpdated} bond${result.bondsUpdated === 1 ? '' : 's'} rewoven.`);
@@ -892,14 +901,22 @@ async function loadPeople() {
             return;
         }
         renderConstellation(data.people);
+        const relations = data.relations || [];
         container.innerHTML = data.people.map(p => `
             <div class="glow-card">
                 <div class="flex items-start justify-between mb-3">
                     <div>
-                        <h3 class="text-xl font-bold text-white">${p.name}</h3>
+                        <h3 class="text-xl font-bold text-white">${p.name}${p.relation === 'Self' ? ' <span class="text-amber-300 text-sm">★ Self</span>' : ''}</h3>
                         ${p.title ? `<p class="text-sm text-gray-400 italic">${p.title}</p>` : ''}
                     </div>
-                    <span class="text-xs px-2.5 py-1 rounded-full bg-orange-900/40 text-orange-300 border border-orange-500/30 whitespace-nowrap">${p.tone} ${p.nawal} · kin ${p.kin}</span>
+                    <div class="flex flex-col items-end gap-1.5">
+                        <span class="text-xs px-2.5 py-1 rounded-full bg-orange-900/40 text-orange-300 border border-orange-500/30 whitespace-nowrap">${p.tone} ${p.nawal} · kin ${p.kin}</span>
+                        <select onchange="assignRelation('${p.name.replace(/'/g, "\\'")}', this.value)" class="text-xs px-2 py-1 rounded-full bg-purple-900/40 text-purple-300 border border-purple-500/30 outline-none cursor-pointer">
+                            <option value="">${p.relation ? p.relation : 'relation…'}</option>
+                            ${relations.map(r => `<option value="${r}" ${r === p.relation ? 'selected' : ''}>${r}</option>`).join('')}
+                            <option value="none">clear</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="space-y-1.5 text-sm mb-4">
                     <div class="flex justify-between"><span class="text-gray-500">Born</span><span class="text-gray-300">${p.date}${p.time ? ' at ' + p.time : ''}</span></div>
@@ -1057,6 +1074,19 @@ function openProfile(name) {
     document.getElementById('calcName').focus();
 }
 
+async function assignRelation(name, relation) {
+    if (!relation) return;
+    try {
+        const res = await fetch('/api/relation', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, relation: relation === 'none' ? null : relation })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        loadPeople();
+    } catch (e) { alert('Could not assign relation: ' + e.message); }
+}
+
 // ══════════════════════════════════════════════════
 // THE CONSTELLATION — force-directed relational graph
 // ══════════════════════════════════════════════════
@@ -1066,14 +1096,15 @@ function renderConstellation(people) {
     host.innerHTML = '';
     const W = host.clientWidth || 760, H = 420;
 
-    // Nodes
+    // Nodes — Self sits at the gravitational center, gold
     const nodes = people.map((p, i) => ({
-        id: p.name, nawal: p.nawal, hd: p.hdType,
+        id: p.name, nawal: p.nawal, hd: p.hdType, isSelf: p.relation === 'Self', relation: p.relation,
         x: W/2 + Math.cos(i / people.length * 2*Math.PI) * 120 + (Math.random()-0.5)*20,
         y: H/2 + Math.sin(i / people.length * 2*Math.PI) * 120 + (Math.random()-0.5)*20,
         vx: 0, vy: 0,
     }));
     const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+    const selfNode = nodes.find(n => n.isSelf);
 
     // Edges (dedup undirected) from bond summaries
     const seen = new Set(), edges = [];
@@ -1103,7 +1134,8 @@ function renderConstellation(people) {
             a.vx += dx/d*f; a.vy += dy/d*f; b.vx -= dx/d*f; b.vy -= dy/d*f;
         }
         for (const n of nodes) {
-            n.vx += (W/2 - n.x) * 0.003; n.vy += (H/2 - n.y) * 0.003;
+            const pull = n.isSelf ? 0.02 : 0.003;
+            n.vx += (W/2 - n.x) * pull; n.vy += (H/2 - n.y) * pull;
             n.x += Math.max(-12, Math.min(12, n.vx)); n.y += Math.max(-12, Math.min(12, n.vy));
             n.vx *= 0.82; n.vy *= 0.82;
             n.x = Math.max(40, Math.min(W-40, n.x)); n.y = Math.max(28, Math.min(H-28, n.y));
@@ -1124,13 +1156,28 @@ function renderConstellation(people) {
         line.setAttribute('stroke-opacity', '0.45');
         line.dataset.a = e.a; line.dataset.b = e.b;
         svg.appendChild(line);
+        // Relation label on edges that touch Self
+        if (selfNode && (e.a === selfNode.id || e.b === selfNode.id)) {
+            const other = byId[e.a === selfNode.id ? e.b : e.a];
+            if (other.relation && other.relation !== 'Self') {
+                const t = document.createElementNS(SVGNS, 'text');
+                t.setAttribute('x', (selfNode.x + other.x) / 2);
+                t.setAttribute('y', (selfNode.y + other.y) / 2 - 4);
+                t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', '#fcd34d');
+                t.setAttribute('font-size', '10'); t.setAttribute('font-style', 'italic');
+                t.textContent = other.relation.toLowerCase();
+                svg.appendChild(t);
+            }
+        }
     }
     for (const n of nodes) {
         const g = document.createElementNS(SVGNS, 'g');
         g.style.cursor = 'pointer';
         const c = document.createElementNS(SVGNS, 'circle');
-        c.setAttribute('cx', n.x); c.setAttribute('cy', n.y); c.setAttribute('r', 11);
-        c.setAttribute('fill', '#7c3aed'); c.setAttribute('stroke', '#c4b5fd'); c.setAttribute('stroke-width','2');
+        c.setAttribute('cx', n.x); c.setAttribute('cy', n.y); c.setAttribute('r', n.isSelf ? 14 : 11);
+        c.setAttribute('fill', n.isSelf ? '#d97706' : '#7c3aed');
+        c.setAttribute('stroke', n.isSelf ? '#fcd34d' : '#c4b5fd');
+        c.setAttribute('stroke-width','2');
         const label = document.createElementNS(SVGNS, 'text');
         label.setAttribute('x', n.x); label.setAttribute('y', n.y - 16);
         label.setAttribute('text-anchor','middle'); label.setAttribute('fill','#e9d5ff');

@@ -11,7 +11,7 @@ import { cosmicCoordinate } from '../core/coordinate.js';
 import { coordinateNow, transits } from '../core/compare.js';
 import { readingFromCoordinate, readingFromPair } from '../core/reading.js';
 import { weaveBookOfOrigin } from '../core/weave.js';
-import { weaveProfile, reweaveAllBonds, listPeople } from '../core/profile.js';
+import { weaveProfile, reweaveAllBonds, listPeople, setRelation, RELATIONS } from '../core/profile.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -217,9 +217,20 @@ serve({
 
         if (req.method === 'GET' && url.pathname === '/api/people') {
             try {
-                return new Response(JSON.stringify({ ok: true, people: listPeople() }), { headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, people: listPeople(), relations: RELATIONS }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'POST' && url.pathname === '/api/relation') {
+            try {
+                const { name, relation } = await req.json();
+                const relations = setRelation(name, relation || null);
+                reweaveAllBonds();
+                return new Response(JSON.stringify({ ok: true, relations }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
             }
         }
 

@@ -17,7 +17,7 @@ import { geocodeCity } from './geocode.js';
 import { cosmicCoordinate } from './coordinate.js';
 import { readingFromCoordinate, readingFromPair } from './reading.js';
 import { weaveBookOfOrigin } from './weave.js';
-import { renderOdyssey } from '../api/interpret.js';
+import { renderOdyssey, renderRelationsChapter } from '../api/interpret.js';
 
 const peopleDir = () => path.join(writeRoot(), 'people');
 const sanitize = (s) => String(s).replace(/[\\/:*?"<>|]/g, '');
@@ -80,6 +80,9 @@ function threads(coord, reading) {
     return lines.join('\n');
 }
 
+/** The relation vocabulary. Relations are always relative to Self (the keeper). */
+export const RELATIONS = ['Self', 'Father', 'Mother', 'Sister', 'Brother', 'Lover', 'Friend', 'Colleague'];
+
 /** Read every other person note and recompute their coordinate for bonding. */
 function existingPeople(excludeName) {
     if (!fs.existsSync(peopleDir())) return [];
@@ -90,37 +93,54 @@ function existingPeople(excludeName) {
         if (f.type !== 'person' || !f.date || f.person === excludeName) continue;
         out.push({
             name: f.person,
+            relation: f.relation || null,
             coord: cosmicCoordinate(f.date, f.time, f['anchor-city'], Number(f['anchor-tz'])),
         });
     }
     return out;
 }
 
-function bondsSection(name, coord) {
-    const others = existingPeople(name);
-    if (!others.length) return '_No other profiles yet — bonds appear as the circle grows._';
-    const rows = others.map(({ name: otherName, coord: otherCoord }) => {
+/** Bond mechanics between one coordinate and everyone else in the vault. */
+function bondRows(name, coord) {
+    return existingPeople(name).map(({ name: otherName, relation, coord: otherCoord }) => {
         const pair = readingFromPair(coord, otherCoord);
         const s = pair.synastry;
-        const em = s.channels.filter(c => c.kind === 'electromagnetic').length;
-        const shared = s.sharedGates.length;
-        return `- [[${sanitize(otherName)}]] — ${s.tzolkin.resonance.quality} kin bond · ${em} electromagnetic channel${em === 1 ? '' : 's'} · ${shared} shared gate${shared === 1 ? '' : 's'}`;
+        return {
+            name: otherName,
+            relation,
+            quality: s.tzolkin.resonance.quality,
+            em: s.channels.filter(c => c.kind === 'electromagnetic').length,
+            shared: s.sharedGates.length,
+        };
     });
-    return rows.join('\n');
+}
+
+const bondLine = (r) =>
+    `- [[${sanitize(r.name)}]]${r.relation ? ` (${r.relation})` : ''} — ${r.quality} kin bond · ${r.em} electromagnetic channel${r.em === 1 ? '' : 's'} · ${r.shared} shared gate${r.shared === 1 ? '' : 's'}`;
+
+function bondsSection(name, coord) {
+    const rows = bondRows(name, coord);
+    if (!rows.length) return '_No other profiles yet — bonds appear as the circle grows._';
+    return rows.map(bondLine).join('\n');
 }
 
 /**
  * Weave a person's ORIGIN PROFILE (and their Book of Origin) into the vault.
  * Returns { profile, book } file paths.
  */
-export function weaveProfile({ name, title, date, time, city, near, timezone, systems, extras = {} }) {
+export function weaveProfile({ name, title, date, time, city, near, timezone, systems, relation, extras = {} }) {
     const isoDate = normalizeDate(date) || date;
     const { anchor, anchored } = resolveAnchor(city, near);
     const coord = cosmicCoordinate(isoDate, time, anchor, timezone);
     const reading = readingFromCoordinate(coord, { systems });
+    const rel = RELATIONS.includes(relation) ? relation : null;
 
     // Weave the Book of Origin first so the profile can link to it.
-    const narrative = renderOdyssey(coord, reading, extras);
+    const relationsChapter = renderRelationsChapter({
+        isSelf: rel === 'Self',
+        rows: bondRows(name, coord),
+    });
+    const narrative = renderOdyssey(coord, reading, { ...extras, relationsChapter });
     const bookPath = weaveBookOfOrigin({ name, narrative, coordinate: coord, reading });
 
     const t = coord.tzolkin;
@@ -133,6 +153,7 @@ export function weaveProfile({ name, title, date, time, city, near, timezone, sy
         'type: person',
         `person: ${name}`,
         title ? `title: ${title}` : null,
+        rel ? `relation: ${rel}` : null,
         `date: ${isoDate}`,
         `time: ${time || ''}`,
         `birthplace: ${city || 'unknown'}`,
@@ -208,6 +229,7 @@ export function listPeople() {
             hdType: f['hd-type'],
             authority: f.authority,
             sunGate: Number(f['sun-gate']),
+            relation: f.relation || null,
             systems: f.systems ? f.systems.split(',').map(s => s.trim()).filter(Boolean) : [],
             resonances: Number(f.resonances),
             dissonances: Number(f.dissonances),
@@ -218,12 +240,50 @@ export function listPeople() {
 }
 
 /**
- * Rebuild the Bonds section of every existing profile — call after adding
- * someone so the relational map stays symmetric.
+ * Assign (or clear) a person's relation to Self. Setting Self demotes any
+ * previous Self to unassigned — there is one center. Returns the updated
+ * relation map. Call reweaveAllBonds() after to refresh labels everywhere.
+ */
+export function setRelation(name, relation) {
+    if (relation !== null && !RELATIONS.includes(relation)) {
+        throw new Error(`Unknown relation "${relation}" — expected one of: ${RELATIONS.join(', ')}`);
+    }
+    const file = path.join(peopleDir(), `${sanitize(name)}.md`);
+    if (!fs.existsSync(file)) throw new Error(`No profile named "${name}" in the vault`);
+
+    const setInFile = (f, rel) => {
+        let text = fs.readFileSync(f, 'utf-8');
+        if (/^relation: .*$/m.test(text)) {
+            text = rel
+                ? text.replace(/^relation: .*$/m, `relation: ${rel}`)
+                : text.replace(/^relation: .*\n/m, '');
+        } else if (rel) {
+            text = text.replace(/^(person: .*)$/m, `$1\nrelation: ${rel}`);
+        }
+        fs.writeFileSync(f, text);
+    };
+
+    if (relation === 'Self') {
+        for (const other of fs.readdirSync(peopleDir())) {
+            if (!other.endsWith('.md') || other === `${sanitize(name)}.md`) continue;
+            const otherPath = path.join(peopleDir(), other);
+            const f = parseFrontmatter(fs.readFileSync(otherPath, 'utf-8'));
+            if (f.relation === 'Self') setInFile(otherPath, null);
+        }
+    }
+    setInFile(file, relation);
+    return listPeople().map(p => ({ name: p.name, relation: p.relation }));
+}
+
+/**
+ * Rebuild the Bonds section of every profile, and the To All Our Relations
+ * chapter of every book — call after adding someone or assigning a relation
+ * so the relational map stays symmetric.
  */
 export function reweaveAllBonds() {
     if (!fs.existsSync(peopleDir())) return 0;
     const people = existingPeople(null);
+    const selfName = people.find(p => p.relation === 'Self')?.name || null;
     let updated = 0;
     for (const file of fs.readdirSync(peopleDir())) {
         if (!file.endsWith('.md')) continue;
@@ -236,6 +296,23 @@ export function reweaveAllBonds() {
         const rebuilt = bondsSection(f.person, self.coord);
         const next = text.replace(/## Bonds\n\n[\s\S]*$/, `## Bonds\n\n${rebuilt}\n`);
         if (next !== text) { fs.writeFileSync(full, next); updated++; }
+
+        // Refresh the book's relations chapter between its markers.
+        const bookFile = path.join(writeRoot(), 'weavings', 'books', `${sanitize(f.person)} — Book of Origin.md`);
+        if (fs.existsSync(bookFile)) {
+            const book = fs.readFileSync(bookFile, 'utf-8');
+            if (book.includes('<!-- relations:start -->')) {
+                const chapter = renderRelationsChapter({
+                    isSelf: f.person === selfName,
+                    rows: bondRows(f.person, self.coord),
+                });
+                const nextBook = book.replace(
+                    /<!-- relations:start -->[\s\S]*?<!-- relations:end -->/,
+                    chapter
+                );
+                if (nextBook !== book) fs.writeFileSync(bookFile, nextBook);
+            }
+        }
     }
     return updated;
 }
