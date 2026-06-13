@@ -218,7 +218,7 @@ serve({
                 const ca = cosmicCoordinate(a.date, a.time, a.city, a.timezone);
                 const cb = cosmicCoordinate(b.date, b.time, b.city, b.timezone);
                 const pair = readingFromPair(ca, cb);
-                return new Response(JSON.stringify({ ok: true, synastry: pair.synastry, findings: pair.findings, top: pair.top }), { headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, synastry: pair.synastry, vedic: pair.vedic, findings: pair.findings, top: pair.top }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Synastry error:', error);
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });

@@ -1152,6 +1152,30 @@ async function runSynastry() {
         }).join('');
         const shared = (s.sharedGates || []).map(g =>
             `<span class="px-3 py-1 rounded-full bg-purple-900/40 text-purple-300 text-xs border border-purple-500/30">Gate ${g.gate} ${g.name} · ${g.gift}</span>`).join(' ');
+
+        // Ashtakuta — the Vedic 36-point compatibility
+        const v = data.vedic;
+        const KUTA_LABEL = { varna: 'Varna · spirit', vashya: 'Vashya · control', tara: 'Tara · wellbeing', yoni: 'Yoni · instinct', grahaMaitri: 'Maitri · mind', gana: 'Gana · temperament', bhakoot: 'Bhakoot · emotion', nadi: 'Nadi · health' };
+        const VERDICT_COLOR = { excellent: 'text-emerald-300', good: 'text-emerald-300', acceptable: 'text-amber-300', challenging: 'text-rose-300' };
+        let vedicBlock = '';
+        if (v) {
+            const bars = Object.entries(v.kutas).map(([k, kv]) => `
+                <div class="p-2 rounded-lg bg-gray-900 border border-gray-800">
+                    <div class="flex justify-between text-xs"><span class="text-gray-400">${KUTA_LABEL[k]}</span><span class="${kv.points === 0 ? 'text-rose-400' : 'text-rose-200'}">${kv.points}/${kv.max}</span></div>
+                </div>`).join('');
+            vedicBlock = `<div>
+                <h4 class="text-lg font-bold text-white mb-1">🕉️ Ashtakuta — Vedic compatibility</h4>
+                <p class="text-xs text-gray-500 mb-3">${v.nakshatras.join(' & ')} · ${v.rashis.join(' & ')}</p>
+                <div class="bg-gradient-to-br from-rose-900/40 to-indigo-900/40 p-5 rounded-2xl border border-rose-500/20 text-center mb-3">
+                    <div class="text-3xl font-bold ${VERDICT_COLOR[v.verdict]}">${v.total} <span class="text-gray-500 text-xl">/ 36</span></div>
+                    <div class="text-sm ${VERDICT_COLOR[v.verdict]} capitalize">${v.verdict}</div>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2">${bars}</div>
+                ${v.doshas.length ? `<div class="mt-3 space-y-1">${v.doshas.map(d => `<p class="text-xs text-rose-300/80">⚠ ${d}</p>`).join('')}</div>` : '<p class="text-xs text-emerald-300/70 mt-3">No major doshas — the pulses and the rashi distance are clear.</p>'}
+                <p class="text-[11px] text-gray-600 mt-2 italic">North-Indian Ashtakuta; schools weight the Nadi and Bhakoot doshas differently — the codex names them rather than choose for you.</p>
+            </div>`;
+        }
+
         document.getElementById('synResults').classList.remove('hidden');
         document.getElementById('synResults').innerHTML = `
             <div class="bg-gradient-to-br from-purple-900 via-gray-900 to-orange-900 p-8 rounded-3xl border border-white/20 text-center">
@@ -1161,6 +1185,7 @@ async function runSynastry() {
                 <p class="text-xs text-gray-500 mt-3">Kins ${s.tzolkin.kins.join(' · ')} — ${s.tzolkin.nawals.join(' · ')}${s.tzolkin.sameNawal ? ' · same nawal' : ''}${s.tzolkin.sameTone ? ' · same tone' : ''}</p>
                 <p class="text-xs text-gray-500 mt-1">${s.humanDesign.types.join(' ⛓️ ')}</p>
             </div>
+            ${vedicBlock}
             ${channels ? `<div><h4 class="text-lg font-bold text-white mb-3">Channel mechanics</h4><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${channels}</div></div>` : '<p class="text-gray-600">No composite channels — the bond lives elsewhere.</p>'}
             ${shared ? `<div><h4 class="text-lg font-bold text-white mb-3">Shared gates</h4><div class="flex flex-wrap gap-2">${shared}</div></div>` : ''}`;
     } catch (e) { alert('Bond failed: ' + e.message); }

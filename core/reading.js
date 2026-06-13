@@ -7,6 +7,7 @@
 import { claimsFromCoordinate } from './lenses.js';
 import { detectResonance, detectDissonance, detectIdentity, detectPolyphony, detectVedicMoon } from './detect.js';
 import { synastry } from './compare.js';
+import { ashtakuta } from '../systems/vedic/kuta.js';
 import { NAKSHATRA_LORE } from '../api/vedic-lore.js';
 
 const byStrength = (a, b) => (b.strength || 0) - (a.strength || 0);
@@ -124,10 +125,13 @@ export function readingFromPair(a, b) {
     }
 
     findings.sort(byStrength);
+    // Ashtakuta — the Vedic 36-point compatibility, when both have a vedic block.
+    const vedic = (a.vedic && b.vedic) ? ashtakuta(a.vedic, b.vedic) : null;
     return {
         schema: 'reading/1',
         context: 'pair',
         synastry: s,
+        vedic,
         findings,
         top: {
             resonance: findings.find(f => f.kind === 'resonance') || null,
