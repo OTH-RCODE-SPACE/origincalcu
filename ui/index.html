@@ -846,7 +846,7 @@ function renderFindings(findings) {
         const s = FINDING_STYLES[f.kind] || FINDING_STYLES.identity;
         let body = '';
         if (f.kind === 'identity') {
-            body = `<div class="text-white font-semibold mb-1">${f.body === 'ascendant' ? 'Rising' : f.body[0].toUpperCase() + f.body.slice(1)}</div>
+            body = `<div class="text-white font-semibold mb-1">${f.body === 'ascendant' ? 'Rising' : f.body === 'moon-vedic' ? 'The Moon, two zodiacs' : f.body[0].toUpperCase() + f.body.slice(1)}</div>
                     <ul class="text-sm text-gray-300 space-y-1">${f.hats.map(h => `<li>· ${h}</li>`).join('')}</ul>`;
         } else if (f.kind === 'resonance') {
             const claims = (f.claims || []).join(' · ');

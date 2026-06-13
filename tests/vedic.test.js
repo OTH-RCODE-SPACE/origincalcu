@@ -2,6 +2,8 @@ import { describe, test, expect } from 'bun:test';
 import { calculateVedic, lahiriAyanamsa, NAKSHATRAS, RASHIS } from '../systems/vedic/logic.js';
 import { NAKSHATRA_LORE } from '../api/vedic-lore.js';
 import { cosmicCoordinate } from '../core/coordinate.js';
+import { readingFromCoordinate, ALL_SYSTEMS } from '../core/reading.js';
+import { renderOdyssey } from '../api/interpret.js';
 
 describe('Lahiri ayanamsa', () => {
     test('anchored ~23.85° at J2000, ~24.2° in 2026, monotonic', () => {
@@ -81,5 +83,39 @@ describe('Coordinate integration', () => {
         expect(c.vedic.panchanga.nakshatra.name).toBe(c.vedic.birthNakshatra.name);
         expect(c.vedic.ayanamsa).toBeGreaterThan(23);
         expect(c.vedic.ayanamsa).toBeLessThan(25);
+    });
+});
+
+describe('Vedic as a first-class lens', () => {
+    const coord = cosmicCoordinate('2000-01-01', '14:30', 'Lagos', 0);
+
+    test('vedic is a selectable system', () => {
+        expect(ALL_SYSTEMS).toContain('vedic');
+    });
+
+    test('selecting vedic adds the two-zodiac Moon identity finding', () => {
+        const withV = readingFromCoordinate(coord, { systems: ['vedic'] });
+        const vid = withV.findings.find(f => f.kind === 'identity' && f.body === 'moon-vedic');
+        expect(vid).toBeTruthy();
+        expect(vid.hats.length).toBe(3);
+        expect(vid.hats[0]).toContain('Western Moon');
+        expect(vid.hats[1]).toContain('sidereal');
+        expect(vid.hats[2]).toContain('Nakshatra');
+        // It is an identity stack (shared provenance), never a dissonance.
+        expect(vid.provenance).toEqual(['moon.longitude']);
+    });
+
+    test('deselecting vedic removes the Vedic finding', () => {
+        const noV = readingFromCoordinate(coord, { systems: ['mayan'] });
+        expect(noV.findings.some(f => f.body === 'moon-vedic')).toBe(false);
+    });
+
+    test('the Book gains a Lunar Mansion section only when vedic is selected', () => {
+        const withV = renderOdyssey(coord, readingFromCoordinate(coord, { systems: ['vedic'] }), {});
+        const noV = renderOdyssey(coord, readingFromCoordinate(coord, { systems: ['mayan'] }), {});
+        expect(withV).toContain('THE LUNAR MANSION');
+        expect(withV).toContain('sidereal');
+        expect(withV).not.toContain('undefined');
+        expect(noV).not.toContain('THE LUNAR MANSION');
     });
 });

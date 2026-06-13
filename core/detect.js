@@ -127,6 +127,32 @@ export function detectIdentity(coord) {
 }
 
 /**
+ * The Vedic Moon read three ways. One lunar longitude, two zodiacs and a
+ * mansion — an identity stack, NOT a dissonance: tropical and sidereal
+ * share provenance (moon.longitude), so by the honesty rule they can only
+ * be depth, never an independent clash.
+ */
+export function detectVedicMoon(coord, nakshatraLore = {}) {
+    const v = coord.vedic;
+    const western = coord.bodies?.moon?.sign;
+    if (!v || !western) return [];
+    const nak = v.birthNakshatra?.name;
+    const lore = nakshatraLore[nak] || {};
+    return [{
+        kind: 'identity',
+        body: 'moon-vedic',
+        archetype: nak,
+        hats: [
+            `Western Moon — ${western} (tropical)`,
+            `Vedic Moon — ${v.moonRashi?.english} / ${v.moonRashi?.name} (sidereal)`,
+            `Nakshatra — ${nak}${v.birthNakshatra?.pada ? ` pada ${v.birthNakshatra.pada}` : ''}${lore.deity ? `, ${lore.deity}'s mansion` : ''}`,
+        ],
+        provenance: ['moon.longitude'],
+        strength: 0.85,
+    }];
+}
+
+/**
  * Polyphony: where the codex's own Gene Key voice and the engine's
  * built-in spectrum disagree about the same archetype. The divergence
  * is data, not an error to resolve.

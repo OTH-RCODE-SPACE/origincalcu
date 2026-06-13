@@ -308,6 +308,7 @@ serve({
                     { key: 'gene-keys', name: 'Gene Keys', glyph: '🧬', blurb: 'The Shadow → Gift → Siddhi transmutation arc.' },
                     { key: 'astrology', name: 'Western Astrology', glyph: '🌟', blurb: 'Sun, Moon, Rising — the archetypal mask.' },
                     { key: 'iching', name: 'I Ching', glyph: '☯️', blurb: 'The birth hexagram and its current flux.' },
+                    { key: 'vedic', name: 'Vedic (Jyotish)', glyph: '🕉️', blurb: 'Nakshatra, rashi, and the Panchanga — the sidereal sky.' },
                 ]
             }), { headers: { 'Content-Type': 'application/json' } });
         }

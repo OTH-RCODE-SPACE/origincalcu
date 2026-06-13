@@ -5,15 +5,16 @@
  */
 
 import { claimsFromCoordinate } from './lenses.js';
-import { detectResonance, detectDissonance, detectIdentity, detectPolyphony } from './detect.js';
+import { detectResonance, detectDissonance, detectIdentity, detectPolyphony, detectVedicMoon } from './detect.js';
 import { synastry } from './compare.js';
+import { NAKSHATRA_LORE } from '../api/vedic-lore.js';
 
 const byStrength = (a, b) => (b.strength || 0) - (a.strength || 0);
 
 // The selectable systems (the board's "system selector"). The spine —
 // the gate=hexagram=geneKey backbone — is always on: it is the
 // unification the whole codex rests on, not one lens among many.
-export const ALL_SYSTEMS = ['human-design', 'mayan', 'gene-keys', 'astrology', 'iching'];
+export const ALL_SYSTEMS = ['human-design', 'mayan', 'gene-keys', 'astrology', 'iching', 'vedic'];
 
 // Map a claim's source to the system that owns it. 'spine' claims are
 // the shared connective tissue and survive any selection.
@@ -44,7 +45,10 @@ export function readingFromCoordinate(coord, { systems } = {}) {
     const claims = filterClaims(claimsFromCoordinate(coord), selected);
     const resonance = detectResonance(claims).sort(byStrength);
     const dissonance = detectDissonance(claims).sort(byStrength);
-    const identity = detectIdentity(coord);
+    const identity = [
+        ...detectIdentity(coord),
+        ...(selected.includes('vedic') ? detectVedicMoon(coord, NAKSHATRA_LORE) : []),
+    ];
     const polyphony = selected.includes('gene-keys') ? detectPolyphony(coord) : [];
     return {
         schema: 'reading/1',

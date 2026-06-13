@@ -69,7 +69,7 @@ describe('Renderer honors the selection', () => {
         expect(text).toContain('THE VERTICAL ALIGNMENT');
         expect(text).toContain('Hexagram');
         expect(text).toContain('Siddhi');
-        expect(text).toContain('5 lights');
+        expect(text).toContain('6 lights');
         expect(text).not.toContain('undefined');
         expect(text).not.toContain('[object Object]');
     });

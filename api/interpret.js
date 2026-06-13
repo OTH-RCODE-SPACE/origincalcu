@@ -5,6 +5,7 @@ import { MEDICINE_WHEEL_LORE } from './medicine-wheel-lore.js';
 import { NUMEROLOGY_LORE } from './numerology-lore.js';
 import { KABBALAH_LORE } from './kabbalah-lore.js';
 import { MAYAN_AXIS_LORE } from './mayan-axis-lore.js';
+import { NAKSHATRA_LORE } from './vedic-lore.js';
 
 const NAWAL_LORE = {
     "Imox": { medicine: "Intuition", shadow: "Confusion", gift: "Vision", meaning: "Crocodile — the deep waters of the unconscious. Dreams, intuition, chaos before creation." },
@@ -352,6 +353,16 @@ function renderOdyssey(coord, reading, extras = {}) {
     const humanity = MAYAN_AXIS_LORE["Heart of Humanity"];
     const verticalAlignment = has('mayan') ? `\n\n## 🏔️ THE VERTICAL ALIGNMENT: The 7 Directions\n\nBeyond the horizontal journey, you are anchored by the vertical axis of the void. Above you is the ${sky.direction}, the ${sky.energy}, which calls you toward ${sky.gift}. Below you is the ${earth.direction}, the ${earth.energy}, grounding you in ${earth.gift}. At the center stands the ${humanity.direction}, the Heart of Humanity, where you are called to move beyond ${humanity.shadow} to embody ${humanity.gift}. This is the still point where you are neither above nor below, but simply Present.` : '';
 
+    // THE LUNAR MANSION — the Vedic (sidereal) reading
+    let vedicSection = '';
+    if (has('vedic') && coord.vedic) {
+        const v = coord.vedic;
+        const nak = v.birthNakshatra?.name;
+        const nl = NAKSHATRA_LORE[nak] || {};
+        const p = v.panchanga;
+        vedicSection = `\n\n## 🕉️ THE LUNAR MANSION (Vedic)\n\nWhere the West reads your Moon as ${coord.bodies?.moon?.sign || 'its sign'}, the sidereal sky of Jyotish — turned back ${v.ayanamsa}° by the slow precession of the equinoxes — places it in ${v.moonRashi?.english} (${v.moonRashi?.name}). Your birth nakshatra is ${nak}${v.birthNakshatra?.pada ? `, pada ${v.birthNakshatra.pada}` : ''} — ${nl.deity ? `the mansion of ${nl.deity}, ` : ''}${nl.symbol ? `whose symbol is the ${nl.symbol.toLowerCase()}. ` : ''}${nl.meaning || ''} Its arc moves from the shadow of ${nl.shadow || 'old habit'} toward the gift of ${nl.gift || 'its medicine'}. You were born on a ${p?.vara?.english} ruled by ${p?.vara?.lord}, under the ${p?.tithi?.paksha} ${p?.tithi?.name} tithi — the ${p?.tithi?.paksha === 'Shukla' ? 'waxing' : 'waning'} moon — in the yoga of ${p?.yoga?.name}.`;
+    }
+
     // THE CURRENT FLUX — birth hexagram (I Ching) + today's resonance if provided
     const fluxParts = [];
     if (has('iching') && ichingLore) fluxParts.push(`Your birth vibration is Hexagram ${gateNum} — ${ichingLore.name}. ${ichingLore.meaning} You are moving from the shadow of ${ichingLore.shadow} toward the gift of ${ichingLore.gift}.`);
@@ -367,7 +378,7 @@ function renderOdyssey(coord, reading, extras = {}) {
     // TO ALL OUR RELATIONS — woven by the relational map, marker-bounded
     const relations = extras.relationsChapter ? `\n\n${extras.relationsChapter}` : '';
 
-    return `${prologue}${actI}${actII}${actIII}${relations}${verticalAlignment}${flux}${epilogue}`;
+    return `${prologue}${actI}${actII}${actIII}${vedicSection}${relations}${verticalAlignment}${flux}${epilogue}`;
 }
 
 const LoreCodex = {
