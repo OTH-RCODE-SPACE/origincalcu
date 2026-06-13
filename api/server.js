@@ -14,6 +14,8 @@ import { weaveBookOfOrigin } from '../core/weave.js';
 import { weaveProfile, reweaveAllBonds, listPeople, setRelation, RELATIONS, listBooks, readBook } from '../core/profile.js';
 import { keeperReport } from '../core/lore-engine/keeper.js';
 import { drawDay, circleToday, weaveDay, listDays, readDay } from '../core/tata-riri.js';
+import { SPINE } from '../core/spine.js';
+import { readCommentary, commentarySet } from '../core/lore-engine/enrich.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -111,6 +113,35 @@ serve({
                 return new Response(JSON.stringify({ ok: true, coordinate }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Coordinate error:', error);
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/spine') {
+            try {
+                const haveComment = commentarySet();
+                const spine = Object.values(SPINE).map(e => ({
+                    number: e.number,
+                    gate: e.gate.name,
+                    center: e.gate.center,
+                    hexagram: e.hexagram.name,
+                    codex: { shadow: e.geneKey.shadow, gift: e.geneKey.gift, siddhi: e.geneKey.siddhi },
+                    rudd: e.voices?.rudd || null,
+                    hasCommentary: haveComment.has(`${e.number} ${e.hexagram.name}`),
+                }));
+                return new Response(JSON.stringify({ ok: true, spine }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/commentary') {
+            try {
+                const about = url.searchParams.get('about');
+                const markdown = about ? readCommentary(about) : null;
+                if (markdown == null) return new Response(JSON.stringify({ ok: false, error: 'No commentary woven for this archetype yet.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, about, markdown }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
         }

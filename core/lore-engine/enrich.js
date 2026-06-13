@@ -22,6 +22,20 @@ import { hexagramSections } from './harvesters.js';
 const commentaryDir = () => path.join(writeRoot(), 'commentary');
 const sanitize = (s) => String(s).replace(/[\\/:*?"<>|]/g, '');
 
+/** Read an archetype's woven commentary markdown, if any. */
+export function readCommentary(about) {
+    const file = path.join(commentaryDir(), `${sanitize(String(about))} — Commentary.md`);
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : null;
+}
+
+/** Set of archetype names that have woven commentary (for has-commentary flags). */
+export function commentarySet() {
+    if (!fs.existsSync(commentaryDir())) return new Set();
+    return new Set(fs.readdirSync(commentaryDir())
+        .filter(f => f.endsWith(' — Commentary.md'))
+        .map(f => f.replace(/ — Commentary\.md$/, '')));
+}
+
 // K'iche' nawal -> Yucatec day-sign equivalent, for searching wider sources.
 export const YUCATEC = {
     "Imox": "Imix", "Iq'": "Ik'", "Aq'ab'al": "Ak'b'al", "K'at": "K'an",
