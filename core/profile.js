@@ -205,6 +205,24 @@ ${bondsSection(name, coord)}
     return { profile: profilePath, book: bookPath };
 }
 
+const booksDir = () => path.join(writeRoot(), 'weavings', 'books');
+
+/** List the woven Books of Origin (by person name). */
+export function listBooks() {
+    if (!fs.existsSync(booksDir())) return [];
+    return fs.readdirSync(booksDir())
+        .filter(f => f.endsWith(' — Book of Origin.md'))
+        .map(f => f.replace(/ — Book of Origin\.md$/, ''))
+        .sort((a, b) => a.localeCompare(b));
+}
+
+/** Read one Book of Origin's markdown (relation markers stripped). */
+export function readBook(name) {
+    const file = path.join(booksDir(), `${sanitize(name)} — Book of Origin.md`);
+    if (!fs.existsSync(file)) return null;
+    return fs.readFileSync(file, 'utf-8').replace(/<!-- relations:(start|end) -->\n?/g, '');
+}
+
 /** Every ORIGIN PROFILE in the vault, with parsed bonds — for the UI. */
 export function listPeople() {
     if (!fs.existsSync(peopleDir())) return [];
@@ -297,21 +315,25 @@ export function reweaveAllBonds() {
         const next = text.replace(/## Bonds\n\n[\s\S]*$/, `## Bonds\n\n${rebuilt}\n`);
         if (next !== text) { fs.writeFileSync(full, next); updated++; }
 
-        // Refresh the book's relations chapter between its markers.
+        // Refresh — or backfill — the book's To All Our Relations chapter.
         const bookFile = path.join(writeRoot(), 'weavings', 'books', `${sanitize(f.person)} — Book of Origin.md`);
         if (fs.existsSync(bookFile)) {
             const book = fs.readFileSync(bookFile, 'utf-8');
+            const chapter = renderRelationsChapter({
+                isSelf: f.person === selfName,
+                rows: bondRows(f.person, self.coord),
+            });
+            let nextBook;
             if (book.includes('<!-- relations:start -->')) {
-                const chapter = renderRelationsChapter({
-                    isSelf: f.person === selfName,
-                    rows: bondRows(f.person, self.coord),
-                });
-                const nextBook = book.replace(
-                    /<!-- relations:start -->[\s\S]*?<!-- relations:end -->/,
-                    chapter
-                );
-                if (nextBook !== book) fs.writeFileSync(bookFile, nextBook);
+                nextBook = book.replace(/<!-- relations:start -->[\s\S]*?<!-- relations:end -->/, chapter);
+            } else {
+                // Older book woven before the chapter existed: insert it where
+                // the renderer places it — before the vertical axis, else the epilogue.
+                const anchor = ['\n\n## 🏔️ THE VERTICAL ALIGNMENT', '\n\n## 🌀 THE CURRENT FLUX', '\n\n## 📖 EPILOGUE']
+                    .find(a => book.includes(a));
+                nextBook = anchor ? book.replace(anchor, `\n\n${chapter}${anchor}`) : `${book}\n\n${chapter}`;
             }
+            if (nextBook !== book) fs.writeFileSync(bookFile, nextBook);
         }
     }
     return updated;

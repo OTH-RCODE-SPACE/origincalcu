@@ -259,12 +259,18 @@
                 <div id="loreContainer" class="text-gray-600">Select a lore category above to explore.</div>
             </div>
 
-            <!-- ═══ PROFILES ═══ -->
+            <!-- ═══ BOOKS OF ORIGIN ═══ -->
             <div id="view-profiles" class="hidden space-y-8 fade-in">
-                <h2 class="text-3xl font-bold text-white">📖 Books of Origin</h2>
-                <p class="text-gray-500">Saved ORIGIN profiles and Books of Origin.</p>
-                <div id="profilesContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <div class="text-gray-600 py-8">Loading profiles...</div>
+                <div id="booksIndex">
+                    <h2 class="text-3xl font-bold text-white">📖 Books of Origin</h2>
+                    <p class="text-gray-500 mb-6">The woven narratives — each person's living codex. Click to read.</p>
+                    <div id="booksContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="text-gray-600 py-8">Opening the shelf…</div>
+                    </div>
+                </div>
+                <div id="bookReader" class="hidden max-w-3xl mx-auto">
+                    <button onclick="closeBook()" class="mb-6 text-sm text-purple-400 hover:text-purple-300 transition-colors">← back to the shelf</button>
+                    <article id="bookContent" class="bg-gray-900/60 rounded-3xl border border-gray-800 p-8 md:p-12"></article>
                 </div>
             </div>
 
@@ -437,7 +443,7 @@ function switchView(view) {
         }
     });
     if (view === 'dashboard') loadDashboard();
-    if (view === 'profiles') loadProfiles();
+    if (view === 'profiles') loadBooks();
     if (view === 'people') loadPeople();
     if (view === 'calculator') loadSystemSelector();
     if (view === 'dashboard' || view === 'calculator') populateTimezoneDropdown();
@@ -1232,49 +1238,86 @@ async function loadLoreTab(tab) {
 // ══════════════════════════════════════════════════
 // BOOKS OF ORIGIN
 // ══════════════════════════════════════════════════
-async function loadProfiles() {
-    const container = document.getElementById('profilesContainer');
+async function loadBooks() {
+    document.getElementById('bookReader').classList.add('hidden');
+    document.getElementById('booksIndex').classList.remove('hidden');
+    const container = document.getElementById('booksContainer');
     try {
-        const res = await fetch('/api/profiles');
-        const data = await res.json();
-        if (!data.ok || !data.profiles || data.profiles.length === 0) {
-            container.innerHTML = '<div class="col-span-3 text-center py-16"><div class="text-6xl mb-4">📖</div><h3 class="text-xl text-gray-400 mb-2">No Books of Origin Yet</h3><p class="text-gray-600 text-sm">Use the ORIGIN Calculator to create a profile.</p></div>';
+        const [booksRes, peopleRes] = await Promise.all([fetch('/api/books'), fetch('/api/people')]);
+        const books = await booksRes.json();
+        const people = await peopleRes.json();
+        if (!books.ok || !books.books.length) {
+            container.innerHTML = '<div class="col-span-3 text-center py-16"><div class="text-6xl mb-4">📖</div><h3 class="text-xl text-gray-400 mb-2">No Books of Origin yet</h3><p class="text-gray-600 text-sm">Begin a Journey to weave the first.</p></div>';
             return;
         }
-        container.innerHTML = data.profiles.map(p => `
-            <div class="glow-card hover:border-purple-500/40 cursor-pointer group" onclick="openProfile('${p.name}')">
-                <div class="flex items-start justify-between mb-4">
+        const byName = Object.fromEntries((people.people || []).map(p => [p.name, p]));
+        container.innerHTML = books.books.map(name => {
+            const p = byName[name] || {};
+            return `
+            <div class="glow-card hover:border-purple-500/40 cursor-pointer group" onclick="openBook('${name.replace(/'/g, "\\'")}')">
+                <div class="flex items-start justify-between mb-3">
                     <div>
-                        <h3 class="text-lg font-bold text-white group-hover:text-purple-300 transition-colors">${p.name}</h3>
-                        <p class="text-sm text-gray-400">${p.title}</p>
+                        <h3 class="text-lg font-bold text-white group-hover:text-purple-300 transition-colors">${name}${p.relation === 'Self' ? ' <span class="text-amber-300 text-xs">★</span>' : ''}</h3>
+                        ${p.title ? `<p class="text-sm text-gray-400 italic">${p.title}</p>` : ''}
                     </div>
-                    <span class="text-xs px-2.5 py-1 rounded-full bg-purple-900/40 text-purple-300 border border-purple-500/30 whitespace-nowrap">${p.nawal}</span>
+                    ${p.nawal ? `<span class="text-xs px-2.5 py-1 rounded-full bg-orange-900/40 text-orange-300 border border-orange-500/30 whitespace-nowrap">${p.tone} ${p.nawal}</span>` : ''}
                 </div>
-                <div class="space-y-2 text-sm">
-                    <div class="flex justify-between"><span class="text-gray-500">Born</span><span class="text-gray-300">${p.birthDate} at ${p.birthTime}</span></div>
-                    <div class="flex justify-between"><span class="text-gray-500">Location</span><span class="text-gray-300">${p.location}</span></div>
-                    <div class="flex justify-between"><span class="text-gray-500">HD Type</span><span class="text-gray-300">${p.hdType}</span></div>
-                    ${p.authority ? `<div class="flex justify-between"><span class="text-gray-500">Authority</span><span class="text-gray-300">${p.authority}</span></div>` : ''}
-                    ${p.sun ? `<div class="flex justify-between"><span class="text-gray-500">Sun / Moon / Rising</span><span class="text-gray-300">${p.sun} / ${p.moon} / ${p.rising}</span></div>` : ''}
-                    ${p.hexagram ? `<div class="flex justify-between"><span class="text-gray-500">I Ching</span><span class="text-gray-300">${p.hexagramName || 'Hex ' + p.hexagram}</span></div>` : ''}
-                </div>
-                ${p.cardPath ? `<div class="mt-4 pt-4 border-t border-gray-800 flex gap-2">
-                    <a href="${p.cardPath}" target="_blank" class="text-xs text-purple-400 hover:text-purple-300 transition-colors">📄 ORIGIN Card</a>
-                    ${p.profilePath ? `<a href="${p.profilePath}" target="_blank" class="text-xs text-purple-400 hover:text-purple-300 transition-colors">📜 Full Profile</a>` : ''}
-                    ${p.synastryPath ? `<a href="${p.synastryPath}" target="_blank" class="text-xs text-purple-400 hover:text-purple-300 transition-colors">⛓️ Void Bond</a>` : ''}
-                </div>` : ''}
-            </div>
-        `).join('');
+                ${p.hdType ? `<div class="text-sm text-gray-500">${p.hdType}${p.authority ? ` · ${p.authority}` : ''}</div>` : ''}
+                <div class="mt-4 text-xs text-purple-400 group-hover:text-purple-300">Read the Book of Origin →</div>
+            </div>`;
+        }).join('');
     } catch (e) {
-        container.innerHTML = `<div class="col-span-3 text-center py-12 text-red-400">Error loading profiles: ${e.message}</div>`;
+        container.innerHTML = `<div class="col-span-3 text-center py-12 text-red-400">Error opening the shelf: ${e.message}</div>`;
     }
 }
 
-function openProfile(name) {
-    // Scroll to top and show the profile detail - for now redirect to the calculator with a prompt
-    switchView('calculator');
-    document.getElementById('calcName').value = name;
-    document.getElementById('calcName').focus();
+async function openBook(name) {
+    document.getElementById('booksIndex').classList.add('hidden');
+    const reader = document.getElementById('bookReader');
+    reader.classList.remove('hidden');
+    const content = document.getElementById('bookContent');
+    content.innerHTML = '<div class="text-gray-600 text-center py-12">Turning the pages…</div>';
+    try {
+        const res = await fetch('/api/book?name=' + encodeURIComponent(name));
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        content.innerHTML = renderMarkdown(data.markdown);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e) {
+        content.innerHTML = `<div class="text-red-400 text-center py-12">${e.message}</div>`;
+    }
+}
+
+function closeBook() {
+    document.getElementById('bookReader').classList.add('hidden');
+    document.getElementById('booksIndex').classList.remove('hidden');
+}
+
+// Minimal markdown → HTML for the book reader (headings, bold, italic,
+// blockquote, lists, wikilinks-as-text, paragraphs). Books are engine-
+// generated, so the input shape is known and trusted.
+function renderMarkdown(md) {
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const inline = (s) => esc(s)
+        .replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, '<span class="text-purple-300">$1</span>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-medium">$1</strong>')
+        .replace(/\*([^*]+)\*/g, '<em class="text-gray-300">$1</em>');
+    const lines = md.replace(/<!--[\s\S]*?-->/g, '').split('\n');
+    let html = '', list = false;
+    const closeList = () => { if (list) { html += '</ul>'; list = false; } };
+    for (const raw of lines) {
+        const line = raw.trimEnd();
+        if (!line.trim()) { closeList(); continue; }
+        let m;
+        if ((m = line.match(/^###\s+(.*)/))) { closeList(); html += `<h3 class="text-lg font-medium text-amber-200 mt-8 mb-2">${inline(m[1])}</h3>`; }
+        else if ((m = line.match(/^##\s+(.*)/))) { closeList(); html += `<h2 class="text-2xl font-semibold text-white mt-10 mb-4 pb-2 border-b border-gray-800">${inline(m[1])}</h2>`; }
+        else if ((m = line.match(/^#\s+(.*)/))) { closeList(); html += `<h1 class="text-3xl font-bold gradient-text mb-2">${inline(m[1])}</h1>`; }
+        else if ((m = line.match(/^>\s?(.*)/))) { closeList(); html += `<blockquote class="border-l-2 border-purple-500/50 pl-4 my-4 text-purple-200/80 italic" style="font-family:var(--font-serif,serif)">${inline(m[1])}</blockquote>`; }
+        else if ((m = line.match(/^[-*]\s+(.*)/))) { if (!list) { html += '<ul class="space-y-1.5 my-4 list-none">'; list = true; } html += `<li class="text-gray-300 pl-4 border-l border-gray-800">${inline(m[1])}</li>`; }
+        else { closeList(); html += `<p class="text-gray-300 leading-relaxed my-4">${inline(line)}</p>`; }
+    }
+    closeList();
+    return html;
 }
 
 async function assignRelation(name, relation) {
