@@ -11,6 +11,7 @@ import { positions } from './ephemeris.js';
 import { spineFromLongitude } from './spine.js';
 import { calculateHD } from '../systems/human-design/logic.js';
 import { calculateMayan } from '../systems/mayan-cross/logic.js';
+import { calculateVedic } from '../systems/vedic/logic.js';
 import { calculateGeneKeys } from 'natalengine/humandesign';
 
 export function cosmicCoordinate(dateStr, time, city, timezone) {
@@ -30,6 +31,7 @@ export function cosmicCoordinate(dateStr, time, city, timezone) {
     const hd = calculateHD(dateStr, time, city, timezone);
     const geneKeys = hd.fullData ? calculateGeneKeys(hd.fullData) : null;
     const tzolkin = calculateMayan(dateStr, time, city, timezone);
+    const vedic = calculateVedic(dateStr, time, city, timezone);
 
     const keyLines = (side) => Object.fromEntries(
         Object.entries(hd.fullData?.gates?.[side] || {}).map(([body, g]) => [body, `${g.gate}.${g.line}`])
@@ -60,5 +62,6 @@ export function cosmicCoordinate(dateStr, time, city, timezone) {
         },
         geneKeys,
         tzolkin,
+        vedic,
     };
 }

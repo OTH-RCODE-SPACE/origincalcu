@@ -162,6 +162,15 @@
                     <div id="tataPanel" class="text-center py-6 text-gray-600">Drawing the day's cross…</div>
                 </div>
 
+                <!-- Panchanga — the Vedic day -->
+                <div class="glow-card" style="background:linear-gradient(135deg,rgba(127,29,29,.18),rgba(30,27,75,.4))">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs uppercase tracking-widest text-rose-300/80">🕉️ Panchanga — the Vedic day</span>
+                        <span class="text-xs text-gray-600">sidereal · Lahiri</span>
+                    </div>
+                    <div id="panchangaPanel" class="text-center py-6 text-gray-600">Reading the five limbs…</div>
+                </div>
+
                 <!-- Lore Health (the Keeper's pulse) -->
                 <div class="glow-card">
                     <div class="flex items-center justify-between mb-4">
@@ -573,6 +582,36 @@ async function loadDashboard() {
     }
     loadLoreHealth();
     loadTataRiri();
+    loadPanchanga();
+}
+
+async function loadPanchanga() {
+    const host = document.getElementById('panchangaPanel');
+    if (!host) return;
+    try {
+        const res = await fetch('/api/vedic');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        const p = data.vedic.panchanga;
+        const limb = (label, value, sub) => `
+            <div class="p-2 rounded-lg bg-black/20">
+                <div class="text-[10px] uppercase text-rose-400/80">${label}</div>
+                <div class="text-sm text-white">${value}</div>
+                ${sub ? `<div class="text-[10px] text-gray-500">${sub}</div>` : ''}
+            </div>`;
+        host.innerHTML = `
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-2 mb-4 max-w-2xl mx-auto">
+                ${limb('Tithi', p.tithi.name, p.tithi.paksha + ' paksha')}
+                ${limb('Vara', p.vara.english, p.vara.lord)}
+                ${limb('Nakshatra', p.nakshatra.name, 'pada ' + p.nakshatra.pada)}
+                ${limb('Yoga', p.yoga.name, '')}
+                ${limb('Karana', p.karana.name, '')}
+            </div>
+            ${data.nakshatraLore ? `<p class="text-gray-300 text-sm max-w-2xl mx-auto">The Moon rides <span class="text-rose-200">${p.nakshatra.name}</span> — ${data.nakshatraLore.deity}'s mansion (${data.nakshatraLore.symbol}). ${data.nakshatraLore.meaning}</p>` : ''}
+            ${data.tithiLore ? `<p class="text-rose-200/70 text-xs italic mt-2">${p.tithi.name}: ${data.tithiLore}</p>` : ''}`;
+    } catch (e) {
+        host.innerHTML = `<div class="text-sm text-gray-600">Panchanga unavailable — ${e.message}</div>`;
+    }
 }
 
 async function loadTataRiri() {

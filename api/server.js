@@ -16,6 +16,8 @@ import { keeperReport } from '../core/lore-engine/keeper.js';
 import { drawDay, circleToday, weaveDay, listDays, readDay } from '../core/tata-riri.js';
 import { SPINE } from '../core/spine.js';
 import { readCommentary, commentarySet } from '../core/lore-engine/enrich.js';
+import { calculateVedic } from '../systems/vedic/logic.js';
+import { NAKSHATRA_LORE, TITHI_LORE } from './vedic-lore.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -231,6 +233,22 @@ serve({
                 return new Response(JSON.stringify({ ok: true, profile, book, bondsUpdated }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Profile error:', error);
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/vedic') {
+            try {
+                const now = new Date();
+                const date = url.searchParams.get('date') || now.toISOString().slice(0, 10);
+                const time = url.searchParams.get('time') || now.toISOString().slice(11, 16);
+                const city = url.searchParams.get('city') || undefined;
+                const tz = url.searchParams.get('timezone');
+                const vedic = calculateVedic(date, time, city, tz != null ? Number(tz) : 0);
+                const nakLore = NAKSHATRA_LORE[vedic.panchanga.nakshatra.name] || null;
+                const tithiLore = TITHI_LORE[vedic.panchanga.tithi.name] || null;
+                return new Response(JSON.stringify({ ok: true, date, vedic, nakshatraLore: nakLore, tithiLore }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
         }
