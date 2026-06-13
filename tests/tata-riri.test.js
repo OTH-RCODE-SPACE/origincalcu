@@ -15,7 +15,7 @@ afterAll(() => {
 });
 
 const { weaveProfile, reweaveAllBonds } = await import('../core/profile.js');
-const { drawDay, circleToday, weaveDay } = await import('../core/tata-riri.js');
+const { drawDay, circleToday, weaveDay, listDays, readDay } = await import('../core/tata-riri.js');
 
 describe('Tata Riri draws the day', () => {
     test('the daily cross matches the Tzolkin anchor (2012-12-21 = 4 Ajpu)', () => {
@@ -101,5 +101,16 @@ describe('Weaving the day into the journal', () => {
         expect(days.length).toBe(2);
         expect(days.some(f => f.startsWith('2026-06-12'))).toBe(true);
         expect(days.some(f => f.startsWith('2026-06-13'))).toBe(true);
+    });
+
+    test('listDays returns parsed entries newest-first; readDay finds by date', () => {
+        const days = listDays();
+        expect(days.length).toBe(2);
+        expect(days[0].date).toBe('2026-06-13'); // newest first
+        expect(days[1].date).toBe('2026-06-12');
+        expect(days[1].nawal).toBe('Imox');
+        expect(days[1].kin).toBe(141);
+        expect(readDay('2026-06-12')).toContain('The Daily Cross');
+        expect(readDay('1999-01-01')).toBeNull();
     });
 });

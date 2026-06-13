@@ -13,7 +13,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { writeRoot } from './vault.js';
+import { writeRoot, parseFrontmatter } from './vault.js';
 import { calculateMayan, getCurrentTzolkinDate, calculateDailyResonance, kinToTzolkin } from '../systems/mayan-cross/logic.js';
 import { NAWAL_LORE, NUMBER_LORE } from '../api/interpret.js';
 import { listPeople } from './profile.js';
@@ -87,6 +87,35 @@ export function circleToday(dateStr = todayStr()) {
 const rank = (q) => ({ Mirror: 0, 'Tonal Harmony': 1, 'Nawal Resonance': 2, Challenge: 3, Gift: 4 }[q] ?? 5);
 
 const sanitize = (s) => String(s).replace(/[\\/:*?"<>|]/g, '');
+
+const daysDir = () => path.join(writeRoot(), 'weavings', 'days');
+
+/** List the woven day-weavings, newest first — for the journal. */
+export function listDays() {
+    if (!fs.existsSync(daysDir())) return [];
+    return fs.readdirSync(daysDir())
+        .filter(f => f.endsWith('.md'))
+        .map(f => {
+            const front = parseFrontmatter(fs.readFileSync(path.join(daysDir(), f), 'utf-8'));
+            return {
+                date: front.date,
+                kin: Number(front.kin),
+                tone: Number(front.tone),
+                nawal: front.nawal,
+                trecenaNawal: front['trecena-nawal'],
+                trecenaDay: Number(front['trecena-day']),
+            };
+        })
+        .filter(d => d.date)
+        .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Read one day-weaving's markdown by date (YYYY-MM-DD). */
+export function readDay(dateStr) {
+    if (!fs.existsSync(daysDir())) return null;
+    const match = fs.readdirSync(daysDir()).find(f => f.startsWith(`${dateStr} — `));
+    return match ? fs.readFileSync(path.join(daysDir(), match), 'utf-8') : null;
+}
 
 /**
  * Weave the day into ORIGIN-LORE/weavings/days/ — a browsable trecena

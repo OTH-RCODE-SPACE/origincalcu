@@ -13,7 +13,7 @@ import { readingFromCoordinate, readingFromPair } from '../core/reading.js';
 import { weaveBookOfOrigin } from '../core/weave.js';
 import { weaveProfile, reweaveAllBonds, listPeople, setRelation, RELATIONS, listBooks, readBook } from '../core/profile.js';
 import { keeperReport } from '../core/lore-engine/keeper.js';
-import { drawDay, circleToday, weaveDay } from '../core/tata-riri.js';
+import { drawDay, circleToday, weaveDay, listDays, readDay } from '../core/tata-riri.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -218,6 +218,25 @@ serve({
                 const { date, force } = await req.json().catch(() => ({}));
                 const file = weaveDay(date || undefined, { force: !!force });
                 return new Response(JSON.stringify({ ok: true, file }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/days') {
+            try {
+                return new Response(JSON.stringify({ ok: true, days: listDays() }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/day') {
+            try {
+                const date = url.searchParams.get('date');
+                const markdown = date ? readDay(date) : null;
+                if (markdown == null) return new Response(JSON.stringify({ ok: false, error: 'No weaving for that day' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, date, markdown }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
