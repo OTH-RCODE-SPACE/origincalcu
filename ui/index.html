@@ -282,19 +282,41 @@
             <!-- ═══ DAY JOURNAL (Tata Riri's woven days) ═══ -->
             <div id="view-daybook" class="hidden space-y-8 fade-in">
                 <div id="daybookIndex">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between flex-wrap gap-3">
                         <div>
                             <h2 class="text-3xl font-bold text-white">🕯️ Day Journal</h2>
-                            <p class="text-gray-500 mt-1">The days Tata Riri has woven — walk the trecena back.</p>
+                            <p class="text-gray-500 mt-1">Write into the day, keep your practices — and walk the trecena back.</p>
                         </div>
-                        <button onclick="weaveTodayFromJournal(this)" class="px-4 py-2 bg-amber-900/40 text-amber-200 border border-amber-500/30 rounded-xl text-sm hover:bg-amber-900/60 transition-all">🕯️ Weave today</button>
+                        <div class="flex items-center gap-2">
+                            <button onclick="openToday()" class="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold hover:from-purple-500 hover:to-indigo-500 transition-all shadow-lg shadow-purple-500/20">✍️ Today's reflection</button>
+                            <button onclick="toggleHabitEditor()" class="px-4 py-2 bg-gray-800 text-gray-300 border border-gray-700 rounded-xl text-sm hover:bg-gray-700 transition-all">⚙️ Practices</button>
+                            <button onclick="weaveTodayFromJournal(this)" class="px-4 py-2 bg-amber-900/40 text-amber-200 border border-amber-500/30 rounded-xl text-sm hover:bg-amber-900/60 transition-all">🕯️ Weave today</button>
+                        </div>
                     </div>
+
+                    <!-- Practices editor (the habit registry) -->
+                    <div id="habitEditor" class="hidden mt-6 bg-gray-900/60 rounded-2xl border border-gray-800 p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-white">⚙️ The practices you keep</h3>
+                            <p class="text-xs text-gray-500">Streaks run on the 13-day trecena, not the week.</p>
+                        </div>
+                        <div id="habitEditorRows" class="space-y-2"></div>
+                        <div class="flex items-center gap-2 mt-4">
+                            <button onclick="addHabitRow()" class="px-3 py-1.5 text-sm bg-gray-800 text-gray-300 border border-gray-700 rounded-lg hover:bg-gray-700 transition-all">+ Add a practice</button>
+                            <button onclick="saveHabits(this)" class="px-3 py-1.5 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-500 transition-all">Save practices</button>
+                        </div>
+                    </div>
+
                     <div id="daybookContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
                         <div class="text-gray-600 py-8">Opening the journal…</div>
                     </div>
                 </div>
                 <div id="dayReader" class="hidden max-w-3xl mx-auto">
                     <button onclick="closeDay()" class="mb-6 text-sm text-amber-300 hover:text-amber-200 transition-colors">← back to the journal</button>
+
+                    <!-- The authored panel: trecena tracker, habits, reflection -->
+                    <section id="dayAuthored" class="bg-gray-900/60 rounded-3xl border border-gray-800 p-8 md:p-10 mb-6"></section>
+
                     <article id="dayContent" class="bg-gray-900/60 rounded-3xl border border-gray-800 p-8 md:p-12"></article>
                 </div>
             </div>
@@ -1456,26 +1478,204 @@ async function loadDaybook() {
     }
 }
 
+function todayISO() {
+    const n = new Date();
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+}
+
+function openToday() { openDay(todayISO()); }
+
+// Local edit state for the open day's authored panel.
+let journalState = { date: null, text: '', habitsDone: [], habits: [], trecena: null };
+
 async function openDay(date) {
     document.getElementById('daybookIndex').classList.add('hidden');
     const reader = document.getElementById('dayReader');
     reader.classList.remove('hidden');
+    const authored = document.getElementById('dayAuthored');
     const content = document.getElementById('dayContent');
-    content.innerHTML = '<div class="text-gray-600 text-center py-12">Reading the day…</div>';
+    authored.innerHTML = '<div class="text-gray-600 text-center py-8">Opening the day…</div>';
+    content.innerHTML = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // The authored half: reflection + habits + trecena tracker.
+    try {
+        const res = await fetch('/api/journal?date=' + encodeURIComponent(date));
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        journalState = {
+            date,
+            text: data.entry.text || '',
+            habitsDone: [...data.entry.habitsDone],
+            habits: data.trecena.habits,
+            trecena: data.trecena,
+        };
+        renderAuthored();
+    } catch (e) {
+        authored.innerHTML = `<div class="text-red-400 text-center py-8">Could not open the day: ${e.message}</div>`;
+    }
+
+    // The woven half: Tata's reading, if it exists for this date.
     try {
         const res = await fetch('/api/day?date=' + encodeURIComponent(date));
         const data = await res.json();
-        if (!data.ok) throw new Error(data.error);
-        content.innerHTML = renderMarkdown(data.markdown);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (data.ok) {
+            content.classList.remove('hidden');
+            content.innerHTML = renderMarkdown(data.markdown);
+        } else {
+            content.classList.add('hidden');
+        }
     } catch (e) {
-        content.innerHTML = `<div class="text-red-400 text-center py-12">${e.message}</div>`;
+        content.classList.add('hidden');
+    }
+}
+
+function renderAuthored() {
+    const { date, text, habitsDone, habits, trecena } = journalState;
+    const isToday = date === todayISO();
+
+    // Trecena tracker strip — 13 days of the current cycle.
+    const dots = trecena.days.map(d => {
+        const total = habits.length || 1;
+        const kept = d.habitsDone.length;
+        const ratio = kept / total;
+        const fill = d.isFuture ? 'bg-gray-800 text-gray-700'
+            : ratio >= 1 ? 'bg-emerald-500 text-emerald-950'
+            : ratio > 0 ? 'bg-amber-500/70 text-amber-950'
+            : 'bg-gray-700 text-gray-400';
+        const ring = d.date === date ? 'ring-2 ring-purple-400' : (d.isToday ? 'ring-1 ring-amber-300/60' : '');
+        const mark = d.hasText ? '✎' : (d.isFuture ? '' : kept);
+        return `<button onclick="openDay('${d.date}')" title="${d.date} · ${d.tone} ${d.nawal} · ${kept}/${habits.length} kept${d.hasText ? ' · has reflection' : ''}"
+            class="flex flex-col items-center gap-1 group">
+            <span class="w-9 h-9 rounded-xl ${fill} ${ring} flex items-center justify-center text-xs font-bold transition-all group-hover:scale-110">${mark}</span>
+            <span class="text-[10px] text-gray-600">${d.trecenaDay}</span>
+        </button>`;
+    }).join('');
+
+    // Habit checkboxes for this day, with current streaks.
+    const habitRows = habits.length ? habits.map(h => {
+        const on = habitsDone.includes(h.id);
+        const streak = trecena.streaks[h.id] || 0;
+        return `<button onclick="toggleHabit('${h.id}')"
+            class="flex items-center gap-3 w-full px-4 py-3 rounded-xl border transition-all ${on ? 'bg-emerald-900/30 border-emerald-500/40' : 'bg-gray-800/60 border-gray-700 hover:border-gray-600'}">
+            <span class="w-6 h-6 rounded-md flex items-center justify-center text-sm ${on ? 'bg-emerald-500 text-emerald-950' : 'bg-gray-700 text-gray-500'}">${on ? '✓' : ''}</span>
+            <span class="text-xl">${h.glyph}</span>
+            <span class="flex-1 text-left text-sm ${on ? 'text-white' : 'text-gray-300'}">${h.label}</span>
+            ${streak > 0 ? `<span class="text-xs text-amber-300 font-medium">🔥 ${streak}</span>` : ''}
+        </button>`;
+    }).join('') : '<p class="text-sm text-gray-600">No practices yet — add some under ⚙️ Practices.</p>';
+
+    document.getElementById('dayAuthored').innerHTML = `
+        <div class="flex items-baseline justify-between mb-1">
+            <h2 class="text-2xl font-bold text-white">${isToday ? 'Today' : date}</h2>
+            <span class="text-sm text-gray-500">trecena of ${trecena.trecenaNawal}</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+            <div class="flex items-center gap-2 overflow-x-auto py-2">${dots}</div>
+        </div>
+
+        <h3 class="text-sm uppercase tracking-wider text-gray-500 mb-3">Practices kept</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-8">${habitRows}</div>
+
+        <h3 class="text-sm uppercase tracking-wider text-gray-500 mb-3">Reflection</h3>
+        <textarea id="journalText" rows="6" placeholder="Write into ${isToday ? 'today' : 'this day'}…"
+            class="w-full bg-gray-800/60 border border-gray-700 rounded-2xl p-4 text-gray-200 text-sm leading-relaxed focus:border-purple-500/50 focus:outline-none resize-y"
+            oninput="journalState.text = this.value">${text.replace(/</g, '&lt;')}</textarea>
+        <div class="flex items-center justify-end gap-3 mt-4">
+            <span id="journalSaveMsg" class="text-xs text-gray-500"></span>
+            <button onclick="saveJournalEntry(this)" class="px-5 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold hover:from-purple-500 hover:to-indigo-500 transition-all">Save the day</button>
+        </div>`;
+}
+
+function toggleHabit(id) {
+    const i = journalState.habitsDone.indexOf(id);
+    if (i >= 0) journalState.habitsDone.splice(i, 1);
+    else journalState.habitsDone.push(id);
+    renderAuthored();
+}
+
+async function saveJournalEntry(btn) {
+    btn.disabled = true;
+    const msg = document.getElementById('journalSaveMsg');
+    msg.textContent = 'saving…';
+    try {
+        const res = await fetch('/api/journal', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date: journalState.date, text: journalState.text, habitsDone: journalState.habitsDone }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        journalState.trecena = data.trecena;
+        journalState.text = data.entry.text;
+        journalState.habitsDone = [...data.entry.habitsDone];
+        renderAuthored();
+        document.getElementById('journalSaveMsg').textContent = 'woven into the vault ✓';
+        setTimeout(() => { const m = document.getElementById('journalSaveMsg'); if (m) m.textContent = ''; }, 2500);
+    } catch (e) {
+        msg.textContent = 'failed: ' + e.message;
+    } finally {
+        btn.disabled = false;
     }
 }
 
 function closeDay() {
     document.getElementById('dayReader').classList.add('hidden');
     document.getElementById('daybookIndex').classList.remove('hidden');
+    loadDaybook();
+}
+
+// ── Practices editor (the habit registry) ──────────────────────────────────
+let habitDraft = [];
+async function toggleHabitEditor() {
+    const panel = document.getElementById('habitEditor');
+    const show = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden');
+    if (show) {
+        try {
+            const res = await fetch('/api/habits');
+            const data = await res.json();
+            habitDraft = data.ok ? data.habits.map(h => ({ ...h })) : [];
+        } catch { habitDraft = []; }
+        renderHabitEditor();
+    }
+}
+
+function renderHabitEditor() {
+    document.getElementById('habitEditorRows').innerHTML = habitDraft.map((h, i) => `
+        <div class="flex items-center gap-2">
+            <input value="${(h.glyph || '').replace(/"/g, '&quot;')}" oninput="habitDraft[${i}].glyph = this.value"
+                class="w-12 text-center bg-gray-800 border border-gray-700 rounded-lg px-2 py-2 text-lg" maxlength="2" />
+            <input value="${(h.label || '').replace(/"/g, '&quot;')}" oninput="habitDraft[${i}].label = this.value" placeholder="Practice name"
+                class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200" />
+            <button onclick="habitDraft.splice(${i},1); renderHabitEditor()" class="px-2 py-2 text-gray-500 hover:text-red-400 transition-colors">✕</button>
+        </div>`).join('') || '<p class="text-sm text-gray-600">No practices yet — add one below.</p>';
+}
+
+function addHabitRow() {
+    habitDraft.push({ id: '', label: '', glyph: '✦' });
+    renderHabitEditor();
+}
+
+async function saveHabits(btn) {
+    btn.disabled = true;
+    const original = btn.textContent;
+    btn.textContent = 'saving…';
+    try {
+        const habits = habitDraft.filter(h => (h.label || '').trim());
+        const res = await fetch('/api/habits', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ habits }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        habitDraft = data.habits.map(h => ({ ...h }));
+        renderHabitEditor();
+        btn.textContent = 'saved ✓';
+    } catch (e) {
+        btn.textContent = 'failed';
+    } finally {
+        setTimeout(() => { btn.textContent = original; btn.disabled = false; }, 1800);
+    }
 }
 
 async function weaveTodayFromJournal(btn) {

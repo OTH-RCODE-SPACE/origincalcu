@@ -14,6 +14,7 @@ import { weaveBookOfOrigin } from '../core/weave.js';
 import { weaveProfile, reweaveAllBonds, listPeople, setRelation, RELATIONS, listBooks, readBook } from '../core/profile.js';
 import { keeperReport } from '../core/lore-engine/keeper.js';
 import { drawDay, circleToday, weaveDay, listDays, readDay } from '../core/tata-riri.js';
+import { listHabits, setHabits, readJournal, saveJournal, journalHistory, trecenaGrid } from '../core/journal.js';
 import { SPINE } from '../core/spine.js';
 import { readCommentary, commentarySet } from '../core/lore-engine/enrich.js';
 import { calculateVedic } from '../systems/vedic/logic.js';
@@ -286,6 +287,50 @@ serve({
                 const markdown = date ? readDay(date) : null;
                 if (markdown == null) return new Response(JSON.stringify({ ok: false, error: 'No weaving for that day' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
                 return new Response(JSON.stringify({ ok: true, date, markdown }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        // ── Journal & habit tracker (the authored half of day-keeping) ──
+        if (url.pathname === '/api/journal') {
+            try {
+                if (req.method === 'GET') {
+                    const date = url.searchParams.get('date') || undefined;
+                    return new Response(JSON.stringify({
+                        ok: true,
+                        entry: readJournal(date),
+                        trecena: trecenaGrid(date),
+                    }), { headers: { 'Content-Type': 'application/json' } });
+                }
+                if (req.method === 'POST') {
+                    const { date, text, habitsDone } = await req.json();
+                    if (!date) throw new Error('A date (YYYY-MM-DD) is required.');
+                    const entry = saveJournal(date, { text, habitsDone });
+                    return new Response(JSON.stringify({ ok: true, entry, trecena: trecenaGrid(date) }), { headers: { 'Content-Type': 'application/json' } });
+                }
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/journal/history') {
+            try {
+                return new Response(JSON.stringify({ ok: true, history: journalHistory() }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (url.pathname === '/api/habits') {
+            try {
+                if (req.method === 'GET') {
+                    return new Response(JSON.stringify({ ok: true, habits: listHabits() }), { headers: { 'Content-Type': 'application/json' } });
+                }
+                if (req.method === 'POST') {
+                    const { habits } = await req.json();
+                    return new Response(JSON.stringify({ ok: true, habits: setHabits(habits || []) }), { headers: { 'Content-Type': 'application/json' } });
+                }
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
