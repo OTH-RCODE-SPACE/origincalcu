@@ -591,28 +591,48 @@
                 <h2 class="text-3xl font-bold text-white">🫂 People</h2>
                 <p class="text-gray-500">ORIGIN PROFILES woven in the vault, and the bonds between them.</p>
                 <div class="glow-card">
-                    <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center justify-between mb-3">
                         <span class="text-xs uppercase tracking-widest text-gray-500">🕸️ The Constellation</span>
                         <span class="text-xs text-gray-600">click a node to open it · drag to rearrange</span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 mb-3 text-xs">
-                        <input id="constelSearch" placeholder="🔍 find a name…" oninput="constelSetSearch(this.value)"
-                            class="bg-gray-900 border border-gray-700 rounded-full px-3 py-1 text-gray-200 focus:outline-none focus:border-purple-500 w-36">
-                        <button data-group="Blood" onclick="constelToggleGroup('Blood')" class="constel-chip px-3 py-1 rounded-full border border-rose-500/40 text-rose-300 hover:bg-rose-500/10">Blood</button>
-                        <button data-group="Heart" onclick="constelToggleGroup('Heart')" class="constel-chip px-3 py-1 rounded-full border border-pink-500/40 text-pink-300 hover:bg-pink-500/10">Heart</button>
-                        <button data-group="Road" onclick="constelToggleGroup('Road')" class="constel-chip px-3 py-1 rounded-full border border-teal-500/40 text-teal-300 hover:bg-teal-500/10">Road</button>
-                        <button id="constelTensions" onclick="constelToggleTensions()" class="px-3 py-1 rounded-full border border-amber-500/40 text-amber-300 hover:bg-amber-500/10">⚠ tensions</button>
-                        <button id="constelSky" onclick="constelToggleSky()" class="px-3 py-1 rounded-full border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10">☀ today's sky</button>
-                        <span class="flex-1"></span>
-                        <button onclick="constelRecenter()" class="px-3 py-1 rounded-full border border-gray-700 text-gray-400 hover:bg-gray-800">⟳ recenter</button>
-                        <button onclick="constelExport()" class="px-3 py-1 rounded-full border border-gray-700 text-gray-400 hover:bg-gray-800">⬇ PNG</button>
-                    </div>
-                    <div id="graphHost" class="w-full" style="height:420px;"></div>
-                    <div id="nodeDetail" class="hidden mt-3"></div>
-                    <div class="flex flex-wrap gap-3 mt-3 text-xs text-gray-500">
-                        <span><span class="inline-block w-3 h-0.5 align-middle" style="background:#34d399"></span> resonant bond</span>
-                        <span><span class="inline-block w-3 h-0.5 align-middle" style="background:#fbbf24"></span> challenge bond</span>
-                        <span>line weight = shared gates</span>
+                    <div class="flex flex-col md:flex-row gap-4">
+                        <!-- Side panel: filters + legend, merged -->
+                        <aside class="md:w-48 shrink-0 space-y-4 text-xs">
+                            <input id="constelSearch" placeholder="🔍 find a name…" oninput="constelSetSearch(this.value)"
+                                class="w-full bg-gray-900 border border-gray-700 rounded-full px-3 py-1.5 text-gray-200 focus:outline-none focus:border-purple-500">
+                            <div>
+                                <div class="uppercase tracking-widest text-gray-600 mb-1.5">Bonds — tap to filter</div>
+                                <div class="space-y-1">
+                                    <button data-group="Blood" onclick="constelToggleGroup('Blood')" class="constel-chip w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-gray-800 text-gray-300 hover:bg-gray-800"><span class="w-2.5 h-2.5 rounded-full" style="background:#e11d48"></span> Blood</button>
+                                    <button data-group="Heart" onclick="constelToggleGroup('Heart')" class="constel-chip w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-gray-800 text-gray-300 hover:bg-gray-800"><span class="w-2.5 h-2.5 rounded-full" style="background:#db2777"></span> Heart</button>
+                                    <button data-group="Road" onclick="constelToggleGroup('Road')" class="constel-chip w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-gray-800 text-gray-300 hover:bg-gray-800"><span class="w-2.5 h-2.5 rounded-full" style="background:#0d9488"></span> Road</button>
+                                </div>
+                                <div class="flex items-center gap-2 px-2.5 py-1 mt-1 text-gray-500"><span class="w-2.5 h-2.5 rounded-full" style="background:#d97706"></span> weaver</div>
+                                <div class="flex items-center gap-2 px-2.5 py-1 text-gray-500"><span class="w-2.5 h-2.5 rounded-full" style="background:#7c3aed"></span> unwoven</div>
+                            </div>
+                            <div>
+                                <div class="uppercase tracking-widest text-gray-600 mb-1.5">Lenses</div>
+                                <button id="constelTensions" onclick="constelToggleTensions()" class="w-full text-left px-2.5 py-1.5 mb-1 rounded-lg border border-amber-500/40 text-amber-300 hover:bg-amber-500/10">⚠ tensions only</button>
+                                <button id="constelSky" onclick="constelToggleSky()" class="w-full text-left px-2.5 py-1.5 rounded-lg border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10">☀ today's sky</button>
+                            </div>
+                            <div>
+                                <div class="uppercase tracking-widest text-gray-600 mb-1.5">Threads</div>
+                                <div class="space-y-1 text-gray-500">
+                                    <div class="flex items-center gap-2"><span class="inline-block w-4 h-0.5" style="background:#34d399"></span> resonant bond</div>
+                                    <div class="flex items-center gap-2"><span class="inline-block w-4 h-0.5" style="background:#fbbf24"></span> challenge bond</div>
+                                    <div class="text-gray-600">line weight = shared gates</div>
+                                </div>
+                            </div>
+                            <div class="flex gap-2 pt-1">
+                                <button onclick="constelRecenter()" class="flex-1 px-2 py-1.5 rounded-lg border border-gray-700 text-gray-400 hover:bg-gray-800">⟳ recenter</button>
+                                <button onclick="constelExport()" class="flex-1 px-2 py-1.5 rounded-lg border border-gray-700 text-gray-400 hover:bg-gray-800">⬇ PNG</button>
+                            </div>
+                        </aside>
+                        <!-- Graph + detail -->
+                        <div class="flex-1 min-w-0">
+                            <div id="graphHost" class="w-full" style="height:420px;"></div>
+                            <div id="nodeDetail" class="hidden mt-3"></div>
+                        </div>
                     </div>
                 </div>
                 <div id="peopleContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -3255,14 +3275,7 @@ function renderConstellation(people, hostId = 'graphHost', focusName = null) {
     }
     host.appendChild(svg);
 
-    // Legend — the weaver, the three bond-groups, and the edge tones.
-    const legend = document.createElement('div');
-    legend.className = 'flex flex-wrap gap-x-4 gap-y-1 justify-center mt-2 text-[10px] text-gray-500';
-    legend.innerHTML = [
-        ['#d97706', 'weaver'], ['#e11d48', 'blood'], ['#db2777', 'heart'], ['#0d9488', 'road'], ['#7c3aed', 'unwoven'],
-    ].map(([c, l]) => `<span><span style="color:${c}">●</span> ${l}</span>`).join('')
-        + '<span><span style="color:#34d399">—</span> harmonious</span><span><span style="color:#fbbf24">—</span> challenge</span>';
-    host.appendChild(legend);
+    // (Legend + filters live in the side panel beside the graph, not appended here.)
 
     // Publish the controller so the toolbar can drive it without re-simulating.
     window.CONSTEL = {
