@@ -104,28 +104,69 @@ function existingPeople(excludeName) {
     return out;
 }
 
+/**
+ * The Void Bond mechanics between two coordinates — storage-agnostic, so both
+ * the markdown vault and the Postgres store compute bonds the same way.
+ */
+export function pairBond(coord, otherCoord) {
+    const s = readingFromPair(coord, otherCoord).synastry;
+    return {
+        quality: s.tzolkin.resonance.quality,
+        em: s.channels.filter(c => c.kind === 'electromagnetic').length,
+        shared: s.sharedGates.length,
+        lunar: s.lunarPhase,
+    };
+}
+
 /** Bond mechanics between one coordinate and everyone else in the vault. */
 function bondRows(name, coord) {
-    return existingPeople(name).map(({ name: otherName, relation, coord: otherCoord }) => {
-        const pair = readingFromPair(coord, otherCoord);
-        const s = pair.synastry;
-        return {
-            name: otherName,
-            relation,
-            quality: s.tzolkin.resonance.quality,
-            em: s.channels.filter(c => c.kind === 'electromagnetic').length,
-            shared: s.sharedGates.length,
-            lunar: s.lunarPhase,
-        };
-    });
+    return existingPeople(name).map(({ name: otherName, relation, coord: otherCoord }) => ({
+        name: otherName,
+        relation,
+        ...pairBond(coord, otherCoord),
+    }));
+}
+
+/**
+ * Compute a person's full blueprint from birth data — the engine-computed
+ * fields the profile stores, with no filesystem side effects. Shared by
+ * weaveProfile (markdown) and the Postgres store layer (core/store.js).
+ */
+export function computeBlueprint({ date, time, city, near, timezone, systems }) {
+    const isoDate = normalizeDate(date) || date;
+    const { anchor, anchored } = resolveAnchor(city, near);
+    const coord = cosmicCoordinate(isoDate, time, anchor, timezone);
+    const reading = readingFromCoordinate(coord, { systems });
+    const t = coord.tzolkin;
+    const place = coord.moment?.place;
+    return {
+        isoDate, anchor, anchored, coord, reading,
+        fields: {
+            kin: t.kin,
+            tone: t.tone,
+            nawal: t.nawal,
+            hd_type: coord.humanDesign.type,
+            authority: coord.humanDesign.authority,
+            sun_gate: coord.bodies?.sun?.spine?.gate ?? null,
+            moon_phase: coord.moonPhase?.name || null,
+            anchor_tz: place?.offsetHours ?? timezone ?? 0,
+            systems: reading.systems || [],
+            resonances: reading.findings.filter(f => f.kind === 'resonance').length,
+            dissonances: reading.findings.filter(f => f.kind === 'dissonance').length,
+        },
+    };
 }
 
 /** The lunation clause for the profile Bonds list (the book chapter inlines its own). */
 const lunationClause = (r) =>
     r.lunar ? ` · ${r.lunar.a.glyph}${r.lunar.b.glyph} ${r.lunar.kind} lunation` : '';
 
+/** The human-readable bond summary — shared by the markdown line and the DB store. */
+export const formatBondSummary = (r) =>
+    `${r.quality} kin bond · ${r.em} electromagnetic channel${r.em === 1 ? '' : 's'} · ${r.shared} shared gate${r.shared === 1 ? '' : 's'}${lunationClause(r)}`;
+
 const bondLine = (r) =>
-    `- [[${sanitize(r.name)}]]${r.relation ? ` (${r.relation})` : ''} — ${r.quality} kin bond · ${r.em} electromagnetic channel${r.em === 1 ? '' : 's'} · ${r.shared} shared gate${r.shared === 1 ? '' : 's'}${lunationClause(r)}`;
+    `- [[${sanitize(r.name)}]]${r.relation ? ` (${r.relation})` : ''} — ${formatBondSummary(r)}`;
 
 function bondsSection(name, coord) {
     const rows = bondRows(name, coord);
@@ -138,10 +179,7 @@ function bondsSection(name, coord) {
  * Returns { profile, book } file paths.
  */
 export function weaveProfile({ name, title, date, time, city, near, timezone, systems, relation, extras = {} }) {
-    const isoDate = normalizeDate(date) || date;
-    const { anchor, anchored } = resolveAnchor(city, near);
-    const coord = cosmicCoordinate(isoDate, time, anchor, timezone);
-    const reading = readingFromCoordinate(coord, { systems });
+    const { isoDate, anchor, anchored, coord, reading } = computeBlueprint({ date, time, city, near, timezone, systems });
     const rel = RELATIONS.includes(relation) ? relation : null;
 
     // Weave the Book of Origin first so the profile can link to it.

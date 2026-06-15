@@ -1,0 +1,215 @@
+/**
+ * Account-scoped data store — the Postgres backing for a user's vault.
+ *
+ * Replaces the single global markdown vault (core/profile.js's filesystem
+ * functions) with per-account rows in Supabase. The astrology *compute* still
+ * lives in core/profile.js (computeBlueprint, pairBond, formatBondSummary) — we
+ * only change where the structured profile/bond data is stored.
+ *
+ * Every function takes `accountId` first and only ever touches that account's
+ * rows; RLS in the database is the second line of defence.
+ */
+
+import { admin } from './supabase.js';
+import { computeBlueprint, pairBond, formatBondSummary } from './profile.js';
+import { cosmicCoordinate } from './coordinate.js';
+
+const TABLE = 'profiles';
+
+/** Map a DB row to the exact object shape the UI + compute expect (listPeople). */
+function rowToPerson(row) {
+    return {
+        id: row.id,
+        name: row.name,
+        title: row.title || null,
+        date: row.birth_date,
+        time: row.birth_time,
+        birthplace: row.birthplace,
+        anchorCity: row.anchor_city || row.birthplace || null,
+        anchorTz: Number(row.anchor_tz ?? 0),
+        anchored: row.anchored || null,
+        kin: Number(row.kin),
+        tone: Number(row.tone),
+        nawal: row.nawal,
+        hdType: row.hd_type,
+        authority: row.authority,
+        sunGate: Number(row.sun_gate),
+        moonPhase: row.moon_phase || null,
+        relation: row.relation || null,
+        isSelf: !!row.is_self,
+        linkedAccountId: row.linked_account_id || null,
+        systems: Array.isArray(row.systems) ? row.systems : [],
+        resonances: Number(row.resonances),
+        dissonances: Number(row.dissonances),
+        bonds: row.computed?.bonds || [],
+    };
+}
+
+/** Recompute a coordinate from the stored birth data (cheap; avoids jsonb bloat). */
+function coordOf(row) {
+    return cosmicCoordinate(row.birth_date, row.birth_time, row.anchor_city || row.birthplace, Number(row.anchor_tz ?? 0));
+}
+
+async function rawRows(accountId) {
+    const { data, error } = await admin().from(TABLE).select('*').eq('account_id', accountId);
+    if (error) throw new Error(`store.listPeople: ${error.message}`);
+    return data || [];
+}
+
+/** Every profile in this account's vault, in the listPeople() shape. */
+export async function listPeople(accountId) {
+    const rows = await rawRows(accountId);
+    return rows.map(rowToPerson).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** One profile by name (case-sensitive, as stored). */
+export async function getPerson(accountId, name) {
+    const { data, error } = await admin()
+        .from(TABLE).select('*').eq('account_id', accountId).eq('name', name).maybeSingle();
+    if (error) throw new Error(`store.getPerson: ${error.message}`);
+    return data ? rowToPerson(data) : null;
+}
+
+/**
+ * Add or update a person from birth data, computing their blueprint, then
+ * reweave bonds across the vault. `input` mirrors weaveProfile's args.
+ */
+export async function upsertPerson(accountId, input) {
+    const { name, title, relation = null } = input;
+    if (!name) throw new Error('A name is required.');
+    const { isoDate, anchor, anchored, fields } = computeBlueprint(input);
+
+    const row = {
+        account_id: accountId,
+        name,
+        title: title || null,
+        birth_date: isoDate,
+        birth_time: input.time || null,
+        birthplace: input.city || null,
+        anchor_city: anchor || null,
+        anchored: anchored ? anchor : null,
+        ...fields,                 // kin, tone, nawal, hd_type, authority, sun_gate, moon_phase, anchor_tz, systems, resonances, dissonances
+        relation: relation || null,
+        linked_account_id: input.linkedAccountId || null,
+        updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await admin()
+        .from(TABLE).upsert(row, { onConflict: 'account_id,name' });
+    if (error) throw new Error(`store.upsertPerson: ${error.message}`);
+
+    if (relation === 'Self') await setRelation(accountId, name, 'Self');
+    await reweaveBonds(accountId);
+    return getPerson(accountId, name);
+}
+
+/**
+ * Assign (or clear) a person's relation. Setting Self demotes any previous Self
+ * — there is one centre per account. Returns the relation map.
+ */
+export async function setRelation(accountId, name, relation) {
+    const db = admin();
+    if (relation === 'Self') {
+        // demote the current Self, if any
+        await db.from(TABLE).update({ is_self: false, relation: null })
+            .eq('account_id', accountId).eq('is_self', true);
+        const { error } = await db.from(TABLE)
+            .update({ is_self: true, relation: 'Self' })
+            .eq('account_id', accountId).eq('name', name);
+        if (error) throw new Error(`store.setRelation: ${error.message}`);
+    } else {
+        const { error } = await db.from(TABLE)
+            .update({ is_self: false, relation: relation || null })
+            .eq('account_id', accountId).eq('name', name);
+        if (error) throw new Error(`store.setRelation: ${error.message}`);
+    }
+    const rows = await rawRows(accountId);
+    return rows.map(r => ({ name: r.name, relation: r.relation }));
+}
+
+/** Remove a person and their bonds from the vault. */
+export async function deletePerson(accountId, name) {
+    const { error } = await admin().from(TABLE)
+        .delete().eq('account_id', accountId).eq('name', name);
+    if (error) throw new Error(`store.deletePerson: ${error.message}`);
+    await reweaveBonds(accountId);
+}
+
+/**
+ * Recompute every pairwise Void Bond in the account's vault and persist:
+ *   - each profile's display bonds list (computed.bonds → listPeople shape), and
+ *   - the bonds table rows that weight the constellation graph.
+ */
+export async function reweaveBonds(accountId) {
+    const db = admin();
+    const rows = await rawRows(accountId);
+    if (!rows.length) return 0;
+
+    // recompute coordinates once each
+    const coords = new Map(rows.map(r => [r.id, coordOf(r)]));
+    const byId = new Map(rows.map(r => [r.id, r]));
+
+    // refresh each profile's display bonds list
+    for (const r of rows) {
+        const me = coords.get(r.id);
+        const bonds = rows
+            .filter(o => o.id !== r.id)
+            .map(o => {
+                const b = pairBond(me, coords.get(o.id));
+                return { with: o.name, summary: formatBondSummary({ ...b, name: o.name, relation: o.relation }) };
+            });
+        const computed = { ...(r.computed || {}), bonds };
+        await db.from(TABLE).update({ computed }).eq('id', r.id);
+    }
+
+    // rebuild the bonds table (graph edges), de-duped by unordered pair
+    await db.from('bonds').delete().eq('account_id', accountId);
+    const edges = [];
+    const seen = new Set();
+    for (const a of rows) {
+        for (const b of rows) {
+            if (a.id === b.id) continue;
+            const key = [a.id, b.id].sort().join('|');
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const pb = pairBond(coords.get(a.id), coords.get(b.id));
+            edges.push({
+                account_id: accountId,
+                profile_a: a.id,
+                profile_b: b.id,
+                bond_group: bondGroup(byId.get(a.id), byId.get(b.id)),
+                score: pb.shared,
+                summary: formatBondSummary({ ...pb, name: b.name }),
+            });
+        }
+    }
+    if (edges.length) {
+        const { error } = await db.from('bonds').insert(edges);
+        if (error) throw new Error(`store.reweaveBonds(bonds): ${error.message}`);
+    }
+    return rows.length;
+}
+
+/**
+ * Classify a bond into the constellation's three groups, mirroring the UI's
+ * Blood / Heart / Road colouring derived from relation kinship.
+ */
+function bondGroup(a, b) {
+    const kin = new Set(['Father', 'Mother', 'Sister', 'Brother']);
+    const heart = new Set(['Lover']);
+    const rels = [a.relation, b.relation];
+    if (rels.some(r => kin.has(r))) return 'Blood';
+    if (rels.some(r => heart.has(r))) return 'Heart';
+    return 'Road';
+}
+
+/** Ensure an accounts row exists (the auth trigger normally handles this). */
+export async function ensureAccount(user) {
+    const { error } = await admin().from('accounts').upsert({
+        id: user.id,
+        display_name: user.user_metadata?.full_name || user.user_metadata?.name || user.email || null,
+        avatar_url: user.user_metadata?.avatar_url || null,
+        provider: user.app_metadata?.provider || null,
+    }, { onConflict: 'id' });
+    if (error) throw new Error(`store.ensureAccount: ${error.message}`);
+}
