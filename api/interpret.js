@@ -338,7 +338,8 @@ function renderOdyssey(coord, reading, extras = {}) {
     const east = cross.east;
     const resonanceText = sentenceForResonance(reading.top.resonance);
     const companion = has('mayan') ? ` Your spirit companion at the center is ${t.tone} ${t.nawal}, the ${t.english}.` : '';
-    const actII = `\n\n## 🌀 ACT II: The East (The Gift)\n\nTurning East, you meet your ally.${arm({ ...east, role: 'East (Gift)' })}${companion}${resonanceText} Your arrival coincided with ${naturalRhythm?.sabbat?.name || 'the turning of the wheel'}, during a ${naturalRhythm?.lunarPhase || 'mysterious moon phase'}, mirroring the energy of ${naturalRhythm?.totem || 'the nameless spirit'}. Here in the East, you are aligned with the ${MEDICINE_WHEEL_LORE.East.color} light of the ${MEDICINE_WHEEL_LORE.East.animal}, activating your gift of ${MEDICINE_WHEEL_LORE.East.gift}.`;
+    const phasePhrase = naturalRhythm?.lunarPhase || (coord.moonPhase ? `${coord.moonPhase.glyph} ${coord.moonPhase.name}` : 'mysterious moon phase');
+    const actII = `\n\n## 🌀 ACT II: The East (The Gift)\n\nTurning East, you meet your ally.${arm({ ...east, role: 'East (Gift)' })}${companion}${resonanceText} Your arrival coincided with ${naturalRhythm?.sabbat?.name || 'the turning of the wheel'}, during a ${phasePhrase}, mirroring the energy of ${naturalRhythm?.totem || 'the nameless spirit'}. Here in the East, you are aligned with the ${MEDICINE_WHEEL_LORE.East.color} light of the ${MEDICINE_WHEEL_LORE.East.animal}, activating your gift of ${MEDICINE_WHEEL_LORE.East.gift}.`;
 
     // ACT III — the South arm: destiny, the spine identity, and the polyphony
     const south = cross.south;
@@ -352,6 +353,13 @@ function renderOdyssey(coord, reading, extras = {}) {
     const earth = MAYAN_AXIS_LORE["Heart of the Earth"];
     const humanity = MAYAN_AXIS_LORE["Heart of Humanity"];
     const verticalAlignment = has('mayan') ? `\n\n## 🏔️ THE VERTICAL ALIGNMENT: The 7 Directions\n\nBeyond the horizontal journey, you are anchored by the vertical axis of the void. Above you is the ${sky.direction}, the ${sky.energy}, which calls you toward ${sky.gift}. Below you is the ${earth.direction}, the ${earth.energy}, grounding you in ${earth.gift}. At the center stands the ${humanity.direction}, the Heart of Humanity, where you are called to move beyond ${humanity.shadow} to embody ${humanity.gift}. This is the still point where you are neither above nor below, but simply Present.` : '';
+
+    // THE MOON PHASE — the lunation you were born under (Western soul-phase)
+    let moonPhaseSection = '';
+    if (has('astrology') && coord.moonPhase) {
+        const mp = coord.moonPhase;
+        moonPhaseSection = `\n\n## ${mp.glyph} THE LUNATION (Moon Phase)\n\nBeyond where the Moon sits, there is the question of *when* in her breath you arrived. At your birth the Moon stood ${mp.angle}° from the Sun — a ${mp.name}, ${mp.illumination}% lit and ${mp.waxing ? 'waxing toward fullness' : 'waning toward the dark'}. This is ${mp.archetype}: ${mp.essence} ${mp.meaning} Your gift here is ${mp.gift.toLowerCase()}; your shadow, the pull of ${mp.shadow.toLowerCase()}. ${mp.image}`;
+    }
 
     // THE LUNAR MANSION — the Vedic (sidereal) reading
     let vedicSection = '';
@@ -378,7 +386,7 @@ function renderOdyssey(coord, reading, extras = {}) {
     // TO ALL OUR RELATIONS — woven by the relational map, marker-bounded
     const relations = extras.relationsChapter ? `\n\n${extras.relationsChapter}` : '';
 
-    return `${prologue}${actI}${actII}${actIII}${vedicSection}${relations}${verticalAlignment}${flux}${epilogue}`;
+    return `${prologue}${actI}${actII}${actIII}${moonPhaseSection}${vedicSection}${relations}${verticalAlignment}${flux}${epilogue}`;
 }
 
 const LoreCodex = {

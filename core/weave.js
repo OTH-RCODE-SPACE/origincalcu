@@ -33,7 +33,8 @@ function originCircleSection(coordinate) {
     const hexGlyph = sunSpine ? String.fromCodePoint(0x4DC0 + (sunSpine.gate - 1)) : '';
 
     // The heart — one line of cross-system coordinate.
-    const heart = `> ✺ **The Origin Circle** — ${t.tone} [[${t.nawal}]] · ☉ [[${signOf('sun')}]] · ☽ ${signOf('moon')} · ${signOf('ascendant')} ↑`
+    const mp = coordinate.moonPhase;
+    const heart = `> ✺ **The Origin Circle** — ${t.tone} [[${t.nawal}]] · ☉ [[${signOf('sun')}]] · ☽ ${signOf('moon')}${mp ? ` ${mp.glyph}` : ''} · ${signOf('ascendant')} ↑`
         + `${bazi ? ` · ${bazi.dayMaster.label} day master` : ''}${chinese ? ` · ${chinese.sexagenary}` : ''}`;
 
     // ☀️ The Mayan cross as ASCII.

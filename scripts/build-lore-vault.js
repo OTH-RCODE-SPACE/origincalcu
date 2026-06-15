@@ -21,6 +21,8 @@ import { MEDICINE_WHEEL_LORE } from '../api/medicine-wheel-lore.js';
 import { KABBALAH_LORE } from '../api/kabbalah-lore.js';
 import { NUMEROLOGY_LORE } from '../api/numerology-lore.js';
 import { MAYAN_AXIS_LORE } from '../api/mayan-axis-lore.js';
+import { MOON_PHASE_LORE } from '../api/moon-phase-lore.js';
+import { PHASES as MOON_PHASES } from '../systems/lunar-phase/logic.js';
 
 const VAULT = path.join(import.meta.dir, '..', '..', 'ORIGIN-LORE');
 
@@ -119,6 +121,28 @@ for (let k = 1; k <= 20; k++) {
 > ${lore.meaning}
 
 Element: [[${t.element}]] · medicine: ${lore.medicine} · shadow: ${lore.shadow} · gift: ${lore.gift}
+`);
+}
+
+// ─── Moon phases ─────────────────────────────────────────────────────────────
+// The eight natal lunations — the soul-phase you were born under.
+for (let i = 0; i < MOON_PHASES.length; i++) {
+    const p = MOON_PHASES[i];
+    const lore = MOON_PHASE_LORE[p.key] || {};
+    write(`moon-phases/${p.name}.md`, fm({
+        type: 'moon-phase', order: i + 1, glyph: p.glyph,
+        archetype: lore.archetype, gift: lore.gift, shadow: lore.shadow,
+        elongation: `${i * 45}–${(i + 1) * 45}°`,
+        aliases: [lore.archetype].filter(Boolean),
+    }) + `# ${p.glyph} ${p.name} — ${lore.archetype || ''}
+
+> ${lore.essence || ''}
+
+${lore.meaning || ''}
+
+Gift: ${lore.gift || ''} · shadow: ${lore.shadow || ''}
+
+*${lore.image || ''}*
 `);
 }
 
@@ -243,6 +267,7 @@ engine reads, prose is yours to deepen, wikilinks are the weave.
 - [[Imox|The 20 nawals]] — \`nawals/\`
 - [[Tone 1|The 13 tones]] — \`tones/\`
 - [[Aries|The zodiac]] — \`zodiac/\`
+- [[New Moon|The 8 moon phases]] — \`moon-phases/\`
 - [[Fire|The elements]] — \`elements/\`
 - \`human-design/\` — types, authorities, profiles, centers, channels
 - \`medicine-wheel/\`, \`kabbalah/\`, \`numerology/\`

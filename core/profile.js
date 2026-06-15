@@ -55,8 +55,9 @@ function blueprint(coord) {
         `| Profile | [[Profile ${String(hd.profile?.numbers || '').replace('/', '-')}]] — ${hd.profile?.name || ''} |`,
         `| Cholq'ij | ${t.tone} [[${t.nawal}]] · kin ${t.kin} |`,
         `| Astrology | ${big3} |`,
+        coord.moonPhase ? `| Moon phase | ${coord.moonPhase.glyph} [[${coord.moonPhase.name}]] — ${coord.moonPhase.archetype} |` : null,
         `| Sun gate | ${spineLink(b.sun.spine)} |`,
-    ].join('\n');
+    ].filter(Boolean).join('\n');
 }
 
 function threads(coord, reading) {
@@ -69,6 +70,9 @@ function threads(coord, reading) {
         if (!bd?.spine) continue;
         const label = body === 'ascendant' ? 'Rising' : body[0].toUpperCase() + body.slice(1);
         lines.push(`- ${label}: ${spineLink(bd.spine)} in [[${bd.sign}]]`);
+    }
+    if (coord.moonPhase) {
+        lines.push(`- Moon phase: ${coord.moonPhase.glyph} [[${coord.moonPhase.name}]] (${coord.moonPhase.hemisphere} · ${coord.moonPhase.illumination}% lit) — the ${coord.moonPhase.archetype}`);
     }
     for (const ch of coord.humanDesign.channels || []) {
         lines.push(`- Channel: [[Channel ${ch.gates.join('-')} ${sanitize(ch.name)}]]`);
@@ -166,6 +170,7 @@ export function weaveProfile({ name, title, date, time, city, near, timezone, sy
         `hd-type: ${coord.humanDesign.type}`,
         `authority: ${coord.humanDesign.authority}`,
         `sun-gate: ${coord.bodies?.sun?.spine?.gate}`,
+        coord.moonPhase ? `moon-phase: ${coord.moonPhase.name}` : null,
         `systems: ${(reading.systems || []).join(', ')}`,
         `resonances: ${nRes}`,
         `dissonances: ${nDis}`,
@@ -249,6 +254,7 @@ export function listPeople() {
             hdType: f['hd-type'],
             authority: f.authority,
             sunGate: Number(f['sun-gate']),
+            moonPhase: f['moon-phase'] || null,
             relation: f.relation || null,
             systems: f.systems ? f.systems.split(',').map(s => s.trim()).filter(Boolean) : [],
             resonances: Number(f.resonances),

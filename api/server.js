@@ -134,9 +134,7 @@ const handler = {
                 const iching = calculateIChing(hd.primaryKey || 1);
                 const bdayLang = getBirthdayLanguage(new Date(date).getMonth() + 1, new Date(date).getDate());
                 const sabbat = getSabbat(new Date(date).getMonth() + 1, new Date(date).getDate());
-                const lunarPhase = calculateLunarPhase(date);
                 const totem = getAnimisticTotem(astro.dominantElement || 'Earth', mayan.cross.center.nawal);
-                const naturalRhythm = { sabbat, lunarPhase, totem };
                 const chinese = calculateChinese(date);
                 const bazi = calculateBazi(date, time, gender);
                 const longCount = calculateLongCount(date);
@@ -148,6 +146,11 @@ const handler = {
 
                 // Synthesis is rendered from detected findings, not concatenation
                 const coordinate = cosmicCoordinate(date, time, city, timezone);
+                // The precise natal phase (Sun–Moon elongation) supersedes the
+                // date-only approximation; fall back to it only if unavailable.
+                const moonPhase = coordinate.moonPhase;
+                const lunarPhase = moonPhase ? moonPhase.label : calculateLunarPhase(date);
+                const naturalRhythm = { sabbat, lunarPhase, totem };
                 const reading = readingFromCoordinate(coordinate, { systems });
                 const synthesisText = renderShort(coordinate, reading);
                 const bodygraphSvg = generateBodygraph(hd);
@@ -165,6 +168,7 @@ const handler = {
                     longCount,
                     haab,
                     vedic,
+                    moonPhase,
                     cross,
                     location: astro.location || null,
                     synthesis: synthesisText,
@@ -266,9 +270,7 @@ const handler = {
                 const iching = calculateIChing(hd.primaryKey || 1);
                 const bdayLang = getBirthdayLanguage(new Date(date).getMonth() + 1, new Date(date).getDate());
                 const sabbat = getSabbat(new Date(date).getMonth() + 1, new Date(date).getDate());
-                const lunarPhase = calculateLunarPhase(date);
                 const totem = getAnimisticTotem(astro.dominantElement || 'Earth', mayan.cross.center.nawal);
-                const naturalRhythm = { sabbat, lunarPhase, totem };
                 const cross = getCross(mayan);
 
                 // Mayan Awakening: Current Tzolkin Resonance
@@ -276,6 +278,9 @@ const handler = {
                 const dailyResonance = calculateDailyResonance(mayan.kin, currentTzolkin.kin);
 
                 const coordinate = cosmicCoordinate(date, time, city, timezone);
+                // Precise natal phase from the coordinate; date-only as fallback.
+                const lunarPhase = coordinate.moonPhase ? coordinate.moonPhase.label : calculateLunarPhase(date);
+                const naturalRhythm = { sabbat, lunarPhase, totem };
                 const reading = readingFromCoordinate(coordinate, { systems });
                 const narrative = renderOdyssey(coordinate, reading, { bdayLang, naturalRhythm, dailyResonance });
 
