@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { RELATION_PROFILES, DEFAULT_RELATION, relationProfile, RELATION_LORE, RELATION_GROUPS } from '../api/relation-lore.js';
+import { RELATION_PROFILES, DEFAULT_RELATION, relationProfile, relationEmphasis, RELATION_EMPHASIS, RELATION_LORE, RELATION_GROUPS } from '../api/relation-lore.js';
 import { RELATIONS } from '../core/profile.js';
 import { cosmicCoordinate } from '../core/coordinate.js';
 import { readingFromPair } from '../core/reading.js';
@@ -60,6 +60,40 @@ describe('Relation parameters differentiate the reading', () => {
         // The electromagnetic channel voice is relation-specific.
         expect(mother.lens.channelVoice.electromagnetic).toMatch(/imprint/i);
         expect(friend.lens.channelVoice.electromagnetic).not.toBe(mother.lens.channelVoice.electromagnetic);
+    });
+
+    test('numeric emphasis: every relation weights the four axes, unknown is neutral', () => {
+        const AXES = ['channel', 'kin', 'archetype', 'lunation'];
+        for (const rel of RELATIONS) {
+            const e = RELATION_EMPHASIS[rel];
+            expect(e).toBeTruthy();
+            for (const ax of AXES) expect(typeof e[ax]).toBe('number');
+        }
+        const neutral = relationEmphasis('Nemesis');
+        expect(neutral).toEqual({ channel: 1, kin: 1, archetype: 1, lunation: 1 });
+        // The stated intent: channels louder for colleagues, lineage for family.
+        expect(RELATION_EMPHASIS.Colleague.channel).toBeGreaterThan(RELATION_EMPHASIS.Mother.channel);
+        expect(RELATION_EMPHASIS.Mother.archetype).toBeGreaterThan(RELATION_EMPHASIS.Colleague.archetype);
+        expect(RELATION_EMPHASIS.Lover.lunation).toBeGreaterThan(RELATION_EMPHASIS.Colleague.lunation);
+    });
+
+    test('emphasis scales finding strength from a preserved base, and the lens reports it', () => {
+        const r = readingFromPair(a, b, 'Colleague');
+        expect(r.lens.emphasis.channel).toBe(RELATION_EMPHASIS.Colleague.channel);
+        for (const f of r.findings) {
+            expect(f.baseStrength).toBeDefined();
+            const expected = Number((f.baseStrength * RELATION_EMPHASIS.Colleague[f.axis]).toFixed(3));
+            expect(f.strength).toBeCloseTo(expected, 3);
+        }
+    });
+
+    test('the same lunation finding outranks itself for a Lover vs a Colleague', () => {
+        const lover = readingFromPair(a, b, 'Lover').findings.find(f => f.axis === 'lunation');
+        const colleague = readingFromPair(a, b, 'Colleague').findings.find(f => f.axis === 'lunation');
+        if (lover && colleague) {
+            expect(lover.baseStrength).toBe(colleague.baseStrength); // same raw finding
+            expect(lover.strength).toBeGreaterThan(colleague.strength); // weighted apart
+        }
     });
 
     test('a dominance channel takes its medicine from the relationship', () => {

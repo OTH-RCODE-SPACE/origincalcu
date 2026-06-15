@@ -204,6 +204,29 @@ export const DEFAULT_RELATION = {
 /** Resolve a relation name to its profile (or the default). */
 export const relationProfile = (relation) => RELATION_PROFILES[relation] || DEFAULT_RELATION;
 
+/**
+ * Numeric emphasis — how much each axis of the reading weighs for a
+ * relationship. A finding's strength is multiplied by its axis weight, so the
+ * ranking leans toward what the bond is actually about: channels (the work)
+ * for colleagues, lineage (shared gates) and kin for family, charge and the
+ * lunation for lovers. 1 = neutral. Kept beside the profiles so the codex
+ * stays the single source for everything a relationship changes.
+ */
+const NEUTRAL_EMPHASIS = { channel: 1, kin: 1, archetype: 1, lunation: 1 };
+export const RELATION_EMPHASIS = {
+    Lover:     { channel: 1.2, kin: 1.0, archetype: 1.0, lunation: 1.3 },
+    Friend:    { channel: 1.0, kin: 1.2, archetype: 1.0, lunation: 1.1 },
+    Colleague: { channel: 1.4, kin: 0.7, archetype: 1.1, lunation: 0.5 },
+    Mother:    { channel: 1.0, kin: 1.3, archetype: 1.4, lunation: 0.8 },
+    Father:    { channel: 1.0, kin: 1.3, archetype: 1.4, lunation: 0.8 },
+    Sister:    { channel: 1.0, kin: 1.2, archetype: 1.3, lunation: 0.9 },
+    Brother:   { channel: 1.0, kin: 1.2, archetype: 1.3, lunation: 0.9 },
+    Self:      { ...NEUTRAL_EMPHASIS },
+};
+
+/** The axis-weight map for a relation (neutral for unknown / unnamed bonds). */
+export const relationEmphasis = (relation) => RELATION_EMPHASIS[relation] || NEUTRAL_EMPHASIS;
+
 /** The one-line essence per relation — the "To All Our Relations" voice. */
 export const RELATION_LORE = Object.fromEntries(
     Object.entries(RELATION_PROFILES)

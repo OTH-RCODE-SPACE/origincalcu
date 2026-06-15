@@ -11,7 +11,7 @@ import { ashtakuta } from '../systems/vedic/kuta.js';
 import { NAKSHATRA_LORE } from '../api/vedic-lore.js';
 import { kinToTzolkin } from '../systems/mayan-cross/logic.js';
 import { NAWAL_LORE } from '../api/interpret.js';
-import { relationProfile } from '../api/relation-lore.js';
+import { relationProfile, relationEmphasis } from '../api/relation-lore.js';
 
 // The relationship lens — the same channel/kin mechanics mean different things
 // by relationship — now lives in api/relation-lore.js (relationProfile). An
@@ -169,6 +169,14 @@ export function readingFromPair(a, b, relation = null) {
         });
     }
 
+    // Re-weight by the relationship: the same findings, ranked toward what the
+    // bond is about (channels for colleagues, lineage + kin for family, charge
+    // and lunation for lovers). baseStrength is kept so the scaling is honest.
+    const emphasis = relationEmphasis(relation);
+    for (const f of findings) {
+        f.baseStrength = f.strength;
+        f.strength = Number(((f.strength || 0) * (emphasis[f.axis] ?? 1)).toFixed(3));
+    }
     findings.sort(byStrength);
     // Ashtakuta — the Vedic 36-point compatibility, when both have a vedic block.
     const vedic = (a.vedic && b.vedic) ? ashtakuta(a.vedic, b.vedic) : null;
@@ -190,6 +198,7 @@ export function readingFromPair(a, b, relation = null) {
             strained: profile.strained,
             vedicRelevance: profile.vedic,    // full | partial | minimal
             directional: profile.directional,
+            emphasis,                          // axis weights that ranked these findings
             channelVoice: { electromagnetic: L.em, companionship: L.comp, dominance: L.dominance, compromise: L.compromise },
             governor: compositeGovernor(kinA, kinB),
         },
