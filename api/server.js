@@ -15,7 +15,10 @@ import { cosmicCoordinate } from '../core/coordinate.js';
 import { coordinateNow, transits } from '../core/compare.js';
 import { readingFromCoordinate, readingFromPair } from '../core/reading.js';
 import { weaveBookOfOrigin } from '../core/weave.js';
-import { weaveProfile, reweaveAllBonds, listPeople, setRelation, RELATIONS, listBooks, readBook } from '../core/profile.js';
+import { RELATIONS } from '../core/profile.js';
+import { isConfigured, accountFromToken, publicConfig } from '../core/supabase.js';
+import { vaultFor } from '../core/vault-access.js';
+import { ensureAccount } from '../core/store.js';
 import { keeperReport } from '../core/lore-engine/keeper.js';
 import { corpusStats, listExtraFolders, addExtraFolder, removeExtraFolder, booksDir } from '../core/lore-engine/corpus.js';
 import { loadUserTopics, addUserTopic, DEFAULT_TOPICS, DEFAULT_PAGES, harvestUrl } from '../core/lore-engine/harvesters.js';
@@ -122,6 +125,35 @@ const PREFERRED_PORT = Number(process.env.PORT || process.env.ORIGIN_PORT || 876
 const handler = {
     async fetch(req) {
         const url = new URL(req.url);
+        const json = (body, status = 200) =>
+            new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+        // ── Auth gate ────────────────────────────────────────────────────────
+        // Resolve the caller's account from the bearer token. When Supabase is
+        // configured, per-account data routes require a session; otherwise the
+        // app runs in legacy single-vault mode (local dev / pre-migration).
+        const bearer = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+        const user = bearer ? await accountFromToken(bearer) : null;
+        const accountId = user?.id || null;
+        const vault = vaultFor(accountId);
+
+        // Public config so the browser can boot its own Supabase client.
+        if (req.method === 'GET' && url.pathname === '/api/config') {
+            return json({ ok: true, ...publicConfig() });
+        }
+
+        // Who am I — ensures the accounts row exists and returns the session user.
+        if (url.pathname === '/api/me') {
+            if (!accountId) return json({ ok: true, user: null });
+            try { await ensureAccount(user); } catch (e) { /* trigger usually handles it */ }
+            return json({ ok: true, user: { id: user.id, email: user.email, ...user.user_metadata } });
+        }
+
+        // Per-account data routes — require a session once Supabase is live.
+        const DATA_ROUTES = ['/api/people', '/api/self', '/api/relation', '/api/profile', '/api/books', '/api/book'];
+        if (isConfigured() && !accountId && DATA_ROUTES.includes(url.pathname)) {
+            return json({ ok: false, error: 'Sign in to continue.' }, 401);
+        }
 
         if (req.method === 'POST' && url.pathname === '/api/calculate') {
             try {
@@ -338,9 +370,8 @@ const handler = {
         if (req.method === 'POST' && url.pathname === '/api/profile') {
             try {
                 const body = await req.json();
-                const { profile, book } = weaveProfile(body);
-                const bondsUpdated = reweaveAllBonds();
-                return new Response(JSON.stringify({ ok: true, profile, book, bondsUpdated }), { headers: { 'Content-Type': 'application/json' } });
+                const result = await vault.upsertPerson(body);
+                return new Response(JSON.stringify({ ok: true, ...result }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Profile error:', error);
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
@@ -596,7 +627,7 @@ const handler = {
 
         if (req.method === 'GET' && url.pathname === '/api/books') {
             try {
-                return new Response(JSON.stringify({ ok: true, books: listBooks() }), { headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, books: await vault.listBooks() }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
@@ -605,7 +636,7 @@ const handler = {
         if (req.method === 'GET' && url.pathname === '/api/book') {
             try {
                 const name = url.searchParams.get('name');
-                const markdown = name ? readBook(name) : null;
+                const markdown = name ? await vault.readBook(name) : null;
                 if (markdown == null) return new Response(JSON.stringify({ ok: false, error: 'No such book' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
                 return new Response(JSON.stringify({ ok: true, name, markdown }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
@@ -616,7 +647,7 @@ const handler = {
         // ── The main weaver (Self) — the owner profile the experience centres on ──
         if (req.method === 'GET' && url.pathname === '/api/self') {
             try {
-                const people = listPeople();
+                const people = await vault.listPeople();
                 const self = people.find(p => p.relation === 'Self') || null;
                 if (!self) return new Response(JSON.stringify({ ok: true, self: null, candidates: people.map(p => p.name) }), { headers: { 'Content-Type': 'application/json' } });
                 const today = getCurrentTzolkinDate();
@@ -637,8 +668,7 @@ const handler = {
             try {
                 const { name } = await req.json();
                 if (!name) throw new Error('A name is required.');
-                const relations = setRelation(name, 'Self');
-                reweaveAllBonds();
+                const relations = await vault.setRelation(name, 'Self');
                 return new Response(JSON.stringify({ ok: true, relations }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
@@ -647,7 +677,7 @@ const handler = {
 
         if (req.method === 'GET' && url.pathname === '/api/people') {
             try {
-                return new Response(JSON.stringify({ ok: true, people: listPeople(), relations: RELATIONS }), { headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, people: await vault.listPeople(), relations: RELATIONS }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
@@ -656,8 +686,7 @@ const handler = {
         if (req.method === 'POST' && url.pathname === '/api/relation') {
             try {
                 const { name, relation } = await req.json();
-                const relations = setRelation(name, relation || null);
-                reweaveAllBonds();
+                const relations = await vault.setRelation(name, relation || null);
                 return new Response(JSON.stringify({ ok: true, relations }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
