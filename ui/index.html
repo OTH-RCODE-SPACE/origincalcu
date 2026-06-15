@@ -1603,7 +1603,7 @@ function renderOriginCircle(data) {
 }
 
 function buildBlueprintHTML(data, coordinate, transitPanelId = 'transitPanel') {
-    const { hd, mayan, astro, synthesis, bodygraphSvg, iching, findings, location, chinese, bazi, longCount, haab } = data;
+    const { hd, mayan, astro, synthesis, bodygraphSvg, iching, findings, location, chinese, bazi, longCount, haab, moonPhase } = data;
     const cross = mayan.cross;
     const signOf = (b) => b?.sign?.name || (typeof b?.sign === 'string' ? b.sign : '—');
 
@@ -1740,6 +1740,21 @@ function buildBlueprintHTML(data, coordinate, transitPanelId = 'transitPanel') {
                             <span><span class="text-amber-400">—</span> conjunction (☌)</span>
                         </div>
                     </div>` : ''}
+                </div>` : ''}
+
+                ${moonPhase ? `
+                <div class="bg-gray-900 p-8 rounded-3xl border border-indigo-500/30 shadow-xl">
+                    <h3 class="text-2xl font-bold text-indigo-300 flex items-center gap-2 mb-4"><span>${moonPhase.glyph}</span> Moon Phase</h3>
+                    <div class="text-center p-5 bg-gradient-to-br from-indigo-900/40 to-slate-900/30 rounded-2xl border border-indigo-500/20 mb-4">
+                        <div class="text-5xl mb-1">${moonPhase.glyph}</div>
+                        <div class="text-2xl font-bold text-white">${moonPhase.name}</div>
+                        <div class="text-sm text-indigo-200/80">${moonPhase.archetype} · ${moonPhase.hemisphere} · ${moonPhase.illumination}% lit</div>
+                    </div>
+                    <p class="text-gray-300 text-sm mb-3">${moonPhase.meaning}</p>
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        <span class="px-3 py-1 rounded-full bg-emerald-900/30 border border-emerald-500/20 text-emerald-200">Gift — ${moonPhase.gift}</span>
+                        <span class="px-3 py-1 rounded-full bg-amber-900/30 border border-amber-500/20 text-amber-200">Shadow — ${moonPhase.shadow}</span>
+                    </div>
                 </div>` : ''}
             </div>
         </div>
@@ -1998,6 +2013,21 @@ async function runSynastry() {
                 <p class="text-sm text-gray-300 mt-3"><span class="text-red-300 font-medium">${bz.branch.kind}</span> — ${bz.branch.note}</p>
             </div>` : '';
 
+        const lp = s.lunarPhase;
+        const lpQ = { Harmonious: 'text-emerald-300', Complementary: 'text-indigo-300', Tensile: 'text-amber-300' };
+        const lunarBlock = lp ? `<div class="bg-gray-900/60 rounded-2xl border border-indigo-500/20 p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h4 class="text-lg font-bold text-white flex items-center gap-2"><span>🌙</span> Lunation — the moon phases</h4>
+                    <span class="text-sm font-semibold ${lpQ[lp.quality] || 'text-gray-300'}">${lp.quality}</span>
+                </div>
+                <div class="flex items-center justify-center gap-5 mb-4">
+                    <span class="text-center"><span class="text-3xl block">${lp.a.glyph}</span><span class="text-xs text-gray-400">${lp.a.name}</span></span>
+                    <span class="text-gray-600">⛓️</span>
+                    <span class="text-center"><span class="text-3xl block">${lp.b.glyph}</span><span class="text-xs text-gray-400">${lp.b.name}</span></span>
+                </div>
+                <p class="text-sm text-gray-300 text-center"><span class="text-indigo-300 font-medium">${lp.kind}</span> — ${lp.note}</p>
+            </div>` : '';
+
         document.getElementById('synResults').classList.remove('hidden');
         document.getElementById('synResults').innerHTML = `
             <div class="bg-gradient-to-br from-purple-900 via-gray-900 to-orange-900 p-8 rounded-3xl border border-white/20 text-center">
@@ -2009,6 +2039,7 @@ async function runSynastry() {
                 ${frameLine}
             </div>
             ${governorBlock}
+            ${lunarBlock}
             ${chineseBlock}
             ${baziBlock}
             ${vedicBlock}

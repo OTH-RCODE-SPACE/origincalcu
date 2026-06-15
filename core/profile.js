@@ -115,12 +115,17 @@ function bondRows(name, coord) {
             quality: s.tzolkin.resonance.quality,
             em: s.channels.filter(c => c.kind === 'electromagnetic').length,
             shared: s.sharedGates.length,
+            lunar: s.lunarPhase,
         };
     });
 }
 
+/** The lunation clause for the profile Bonds list (the book chapter inlines its own). */
+const lunationClause = (r) =>
+    r.lunar ? ` · ${r.lunar.a.glyph}${r.lunar.b.glyph} ${r.lunar.kind} lunation` : '';
+
 const bondLine = (r) =>
-    `- [[${sanitize(r.name)}]]${r.relation ? ` (${r.relation})` : ''} — ${r.quality} kin bond · ${r.em} electromagnetic channel${r.em === 1 ? '' : 's'} · ${r.shared} shared gate${r.shared === 1 ? '' : 's'}`;
+    `- [[${sanitize(r.name)}]]${r.relation ? ` (${r.relation})` : ''} — ${r.quality} kin bond · ${r.em} electromagnetic channel${r.em === 1 ? '' : 's'} · ${r.shared} shared gate${r.shared === 1 ? '' : 's'}${lunationClause(r)}`;
 
 function bondsSection(name, coord) {
     const rows = bondRows(name, coord);

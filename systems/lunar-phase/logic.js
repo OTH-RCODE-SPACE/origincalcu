@@ -68,4 +68,45 @@ export function calculateLunarPhase(sunLongitude, moonLongitude) {
     };
 }
 
+// The relational meaning of the cyclic distance between two phases (0..4 steps
+// of 45° around the eight-fold wheel). Same phase shares a rhythm; the square
+// is a crisis of action; the opposition is the New↔Full polarity that completes.
+const PHASE_RELATION = {
+    0: { kind: 'Phase twins',  tone: 'mirror',       note: 'born to the same lunation — one instinctive rhythm of beginning, doing and releasing, with the same blind spots doubled' },
+    1: { kind: 'Flowing',      tone: 'harmonious',   note: 'neighbouring phases — one a step ahead of the other, an easy hand-off of momentum' },
+    2: { kind: 'Squaring',     tone: 'challenging',  note: 'a quarter-turn apart — a crisis of action between you, friction that builds when you let it' },
+    3: { kind: 'Supportive',   tone: 'harmonious',   note: 'a gibbous reach apart — enough distance to give each other perspective without strain' },
+    4: { kind: 'Polarity',     tone: 'complementary',note: 'opposite faces of the cycle — one seeds where the other harvests; magnetic, and completing when honoured' },
+};
+
+/**
+ * Lunation compatibility between two natal phases: where each stands on the
+ * eight-fold wheel and the relationship between them. `mpA`/`mpB` are the
+ * objects returned by calculateLunarPhase (or coord.moonPhase).
+ */
+export function lunarPhaseCompatibility(mpA, mpB) {
+    if (!mpA || !mpB) return null;
+    const ia = PHASES.findIndex(p => p.key === mpA.key);
+    const ib = PHASES.findIndex(p => p.key === mpB.key);
+    if (ia < 0 || ib < 0) return null;
+
+    const raw = Math.abs(ia - ib);
+    const distance = Math.min(raw, PHASES.length - raw); // 0..4 around the wheel
+    const rel = PHASE_RELATION[distance];
+
+    const quality = rel.tone === 'mirror' || rel.tone === 'harmonious' ? 'Harmonious'
+        : rel.tone === 'complementary' ? 'Complementary'
+        : 'Tensile';
+
+    return {
+        a: { key: mpA.key, name: mpA.name, glyph: mpA.glyph },
+        b: { key: mpB.key, name: mpB.name, glyph: mpB.glyph },
+        distance,
+        kind: rel.kind,
+        tone: rel.tone,
+        note: rel.note,
+        quality,
+    };
+}
+
 export { PHASES };

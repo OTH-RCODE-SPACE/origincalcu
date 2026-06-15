@@ -162,6 +162,22 @@ export function readingFromPair(a, b, relation = null) {
         });
     }
 
+    // Lunation: the two birth moon phases on the eight-fold wheel. Its provenance
+    // (both luminaries) is independent of the channel, kin and gate findings.
+    if (s.lunarPhase) {
+        const lp = s.lunarPhase;
+        const tense = lp.tone === 'challenging';
+        findings.push({
+            kind: tense ? 'dissonance' : 'resonance',
+            axis: 'lunation',
+            value: lp.kind,
+            claims: [`${lp.a.glyph} ${lp.a.name} and ${lp.b.glyph} ${lp.b.name} — ${lp.kind}: ${lp.note}`],
+            sources: ['moon-phase'],
+            ...(tense ? { poles: [lp.a.name, lp.b.name], medicine: lp.note } : {}),
+            strength: lp.tone === 'mirror' || lp.tone === 'complementary' ? 1 : 0.5,
+        });
+    }
+
     findings.sort(byStrength);
     // Ashtakuta — the Vedic 36-point compatibility, when both have a vedic block.
     const vedic = (a.vedic && b.vedic) ? ashtakuta(a.vedic, b.vedic) : null;

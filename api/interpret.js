@@ -269,7 +269,8 @@ function renderRelationsChapter(data) {
     if (!rows.length) {
         return `${open}\n\n## 🫂 TO ALL OUR RELATIONS\n\nThe circle is still gathering. As others are woven into the codex, their bonds to you will appear here.\n\n${close}`;
     }
-    const bondText = (r) => `**${r.name}** — ${r.quality} kin bond · ${r.em} electromagnetic channel${r.em === 1 ? '' : 's'} · ${r.shared} shared gate${r.shared === 1 ? '' : 's'}`;
+    const lunation = (r) => r.lunar ? ` · ${r.lunar.a.glyph}${r.lunar.b.glyph} ${r.lunar.kind} lunation` : '';
+    const bondText = (r) => `**${r.name}** — ${r.quality} kin bond · ${r.em} electromagnetic channel${r.em === 1 ? '' : 's'} · ${r.shared} shared gate${r.shared === 1 ? '' : 's'}${lunation(r)}`;
 
     let body;
     if (data.isSelf) {

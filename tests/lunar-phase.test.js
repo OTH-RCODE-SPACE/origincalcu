@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { calculateLunarPhase, PHASES } from '../systems/lunar-phase/logic.js';
+import { calculateLunarPhase, lunarPhaseCompatibility, PHASES } from '../systems/lunar-phase/logic.js';
 import { MOON_PHASE_LORE } from '../api/moon-phase-lore.js';
 import { cosmicCoordinate } from '../core/coordinate.js';
 
@@ -56,6 +56,43 @@ describe('Natal moon phase — elongation buckets', () => {
     test('null-safe on missing longitudes', () => {
         expect(calculateLunarPhase(undefined, 100)).toBeNull();
         expect(calculateLunarPhase(100, null)).toBeNull();
+    });
+});
+
+describe('Lunation compatibility (the Void Bond)', () => {
+    const phase = (key) => ({ key, name: key, glyph: '🌙' });
+
+    test('same phase reads as Phase twins — harmonious mirror', () => {
+        const c = lunarPhaseCompatibility(phase('full'), phase('full'));
+        expect(c.distance).toBe(0);
+        expect(c.kind).toBe('Phase twins');
+        expect(c.tone).toBe('mirror');
+        expect(c.quality).toBe('Harmonious');
+    });
+
+    test('New vs Full is the Polarity — opposite faces, complementary', () => {
+        const c = lunarPhaseCompatibility(phase('new'), phase('full'));
+        expect(c.distance).toBe(4);
+        expect(c.kind).toBe('Polarity');
+        expect(c.quality).toBe('Complementary');
+    });
+
+    test('a quarter-turn apart is the Squaring — tensile friction', () => {
+        const c = lunarPhaseCompatibility(phase('new'), phase('first-quarter'));
+        expect(c.distance).toBe(2);
+        expect(c.kind).toBe('Squaring');
+        expect(c.quality).toBe('Tensile');
+    });
+
+    test('distance is cyclic — Balsamic and New are neighbours, not opposites', () => {
+        const c = lunarPhaseCompatibility(phase('balsamic'), phase('new'));
+        expect(c.distance).toBe(1);
+        expect(c.kind).toBe('Flowing');
+    });
+
+    test('null-safe when either phase is missing', () => {
+        expect(lunarPhaseCompatibility(null, phase('new'))).toBeNull();
+        expect(lunarPhaseCompatibility(phase('new'), undefined)).toBeNull();
     });
 });
 

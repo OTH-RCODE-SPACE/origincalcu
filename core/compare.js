@@ -10,6 +10,7 @@ import { CHANNELS } from 'natalengine/humandesign';
 import { cosmicCoordinate } from './coordinate.js';
 import { spineEntry } from './spine.js';
 import { calculateDailyResonance } from '../systems/mayan-cross/logic.js';
+import { lunarPhaseCompatibility } from '../systems/lunar-phase/logic.js';
 
 /** Coordinate for the present moment (UTC unless a city is given). */
 export function coordinateNow(city = null, timezone = 0) {
@@ -119,5 +120,6 @@ export function synastry(a, b) {
             types: [a.humanDesign.type, b.humanDesign.type],
             authorities: [a.humanDesign.authority, b.humanDesign.authority],
         },
+        lunarPhase: lunarPhaseCompatibility(a.moonPhase, b.moonPhase),
     };
 }
