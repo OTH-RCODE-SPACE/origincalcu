@@ -1985,6 +1985,17 @@ async function runSynastry() {
         const frameLine = lens.frame
             ? `<p class="text-purple-200/80 text-sm italic mt-4 max-w-xl mx-auto">${lens.relation ? `<span class="text-purple-300 font-semibold not-italic">${lens.relation}.</span> ` : ''}${lens.frame}${lens.directional ? ' <span class="text-amber-300/70 not-italic">(directional — read it from elder to younger)</span>' : ''}</p>`
             : '';
+        // What the same mechanics mean THROUGH this relationship.
+        const relationBlock = (lens.reads || lens.thriving) ? `<div class="bg-gray-900/60 rounded-2xl border border-purple-500/20 p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h4 class="text-lg font-bold text-white flex items-center gap-2"><span>🫂</span> ${lens.archetype || 'This bond'}${lens.relation ? ` <span class="text-gray-500 text-sm font-normal">· ${lens.relation}${lens.group ? ` · ${lens.group}` : ''}</span>` : ''}</h4>
+                </div>
+                ${(lens.reads && lens.reads.length) ? `<div class="mb-3"><span class="text-xs uppercase tracking-widest text-gray-500 mr-2">read for</span>${lens.reads.map(x => `<span class="inline-block px-2.5 py-1 m-0.5 rounded-full bg-purple-900/40 text-purple-200 text-xs border border-purple-500/20">${x}</span>`).join('')}</div>` : ''}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                    ${lens.thriving ? `<div class="p-3 rounded-xl bg-emerald-900/20 border border-emerald-500/20"><div class="text-[10px] uppercase tracking-widest text-emerald-300/80 mb-1">Thriving</div><p class="text-gray-300">${lens.thriving}</p></div>` : ''}
+                    ${lens.strained ? `<div class="p-3 rounded-xl bg-amber-900/20 border border-amber-500/20"><div class="text-[10px] uppercase tracking-widest text-amber-300/80 mb-1">Strained</div><p class="text-gray-300">${lens.strained}</p></div>` : ''}
+                </div>
+            </div>` : '';
         const g = lens.governor;
         const governorBlock = g ? `<div class="bg-gray-900/60 rounded-2xl border border-amber-500/20 p-5 text-center">
                 <div class="text-xs uppercase tracking-widest text-amber-300/80 mb-2">The bond itself is governed by</div>
@@ -2061,6 +2072,7 @@ async function runSynastry() {
                 <p class="text-xs text-gray-500 mt-1">${s.humanDesign.types.join(' ⛓️ ')}</p>
                 ${frameLine}
             </div>
+            ${relationBlock}
             ${governorBlock}
             ${lunarBlock}
             ${chineseBlock}

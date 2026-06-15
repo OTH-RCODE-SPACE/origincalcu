@@ -11,26 +11,13 @@ import { ashtakuta } from '../systems/vedic/kuta.js';
 import { NAKSHATRA_LORE } from '../api/vedic-lore.js';
 import { kinToTzolkin } from '../systems/mayan-cross/logic.js';
 import { NAWAL_LORE } from '../api/interpret.js';
+import { relationProfile } from '../api/relation-lore.js';
 
-/**
- * The relationship lens — the same channel/kin mechanics mean different
- * things by relationship. An electromagnetic channel is charge for Lovers,
- * imprinting for a parent, creative friction at work. `vedic` gates how much
- * of the Ashtakuta (a marriage-matching score) is meaningful for the bond.
- */
-const RELATION_LENS = {
-    Lover:     { frame: 'A bond of charge and union — read for attraction, polarity, and the friction that keeps it alive.', em: 'electric attraction — the magnetism that pulls you together', comp: 'easy companionship — energy that flows without effort', vedic: 'full', directional: false },
-    Friend:    { frame: 'A chosen companionship — read for ease, loyalty, and shared rhythm.', em: 'a companionable charge — a spark that makes time together effortless', comp: 'natural rapport — you move at the same pace', vedic: 'partial', directional: false },
-    Colleague: { frame: 'A working bond — read for output, drive, and creative friction rather than intimacy.', em: 'creative friction — the charge that fuels the work, not romance', comp: 'an easy working rhythm — you cover each other’s gaps', vedic: 'minimal', directional: false },
-    Mother:    { frame: 'An imprinting bond — one shapes the other. Read it as lineage, not symmetry.', em: 'imprinting — the elder’s definition stamps the younger’s open centers', comp: 'a steady holding — presence that conditions and protects', vedic: 'minimal', directional: true },
-    Father:    { frame: 'An imprinting bond — one shapes the other. Read it as lineage, not symmetry.', em: 'imprinting — the elder’s definition stamps the younger’s open centers', comp: 'a steady holding — presence that conditions and protects', vedic: 'minimal', directional: true },
-    Sister:    { frame: 'A bond of shared origin — read for mirrored conditioning and parallel paths.', em: 'mirrored circuitry — the same wiring run side by side', comp: 'a shared rhythm from the same hearth', vedic: 'minimal', directional: false },
-    Brother:   { frame: 'A bond of shared origin — read for mirrored conditioning and parallel paths.', em: 'mirrored circuitry — the same wiring run side by side', comp: 'a shared rhythm from the same hearth', vedic: 'minimal', directional: false },
-    Self:      { frame: 'A reflection upon the self.', em: 'self-recognition', comp: 'self-recognition', vedic: 'minimal', directional: false },
-};
-const DEFAULT_LENS = { frame: 'An unspecified bond — name the relationship to read its meaning, not just its mechanics.', em: 'a charge between you', comp: 'an easy flow between you', vedic: 'full', directional: false };
-
-const relationLens = (relation) => RELATION_LENS[relation] || DEFAULT_LENS;
+// The relationship lens — the same channel/kin mechanics mean different things
+// by relationship — now lives in api/relation-lore.js (relationProfile). An
+// electromagnetic channel is charge for Lovers, imprinting for a parent,
+// creative friction at work; `vedic` gates how much of the Ashtakuta (a
+// marriage-matching score) is meaningful for the bond.
 
 /**
  * The bond as a third entity: the harmonic kin where the two combine
@@ -108,7 +95,8 @@ export function readingFromCoordinate(coord, { systems } = {}) {
  */
 export function readingFromPair(a, b, relation = null) {
     const s = synastry(a, b);
-    const lens = relationLens(relation);
+    const profile = relationProfile(relation);
+    const L = profile.lens;
     const findings = [];
 
     for (const ch of s.channels) {
@@ -118,7 +106,7 @@ export function readingFromPair(a, b, relation = null) {
                 axis: 'channel',
                 value: ch.channel,
                 mechanics: ch.kind,
-                relationVoice: ch.kind === 'electromagnetic' ? lens.em : lens.comp,
+                relationVoice: ch.kind === 'electromagnetic' ? L.em : L.comp,
                 claims: [`Gates ${ch.gates.join(' + ')} form the channel of ${ch.channel} (${ch.theme})`],
                 sources: ['human-design'],
                 strength: ch.kind === 'electromagnetic' ? 2 : 1,
@@ -127,14 +115,15 @@ export function readingFromPair(a, b, relation = null) {
             findings.push({
                 kind: 'dissonance',
                 axis: 'channel',
-                poles: [ch.kind === 'dominance' ? 'whole' : 'whole', 'open'],
+                poles: ['whole', 'open'],
                 value: ch.channel,
                 mechanics: ch.kind,
+                relationVoice: ch.kind === 'dominance' ? L.dominance : L.compromise,
                 claims: [`The channel of ${ch.channel} (${ch.theme}) runs ${ch.kind === 'dominance' ? 'entirely through one of you' : 'whole in one, half in the other'}`],
                 sources: ['human-design'],
-                medicine: ch.kind === 'dominance'
-                    ? 'One transmits, the other receives. The open one tastes a definition that is not theirs — visit it, don\'t move in.'
-                    : 'One carries the whole circuit, the other half of it. The half feels pulled into the whole\'s way of running it — name whose energy is whose.',
+                // The medicine reads through the relationship — imprinting for a
+                // parent, one-leads for a friend, ownership for a colleague.
+                medicine: ch.kind === 'dominance' ? L.dominance : L.compromise,
                 strength: 1,
             });
         }
@@ -145,6 +134,7 @@ export function readingFromPair(a, b, relation = null) {
         kind: kinQuality === 'Challenge' ? 'dissonance' : 'resonance',
         axis: 'kin',
         value: kinQuality,
+        relationVoice: L.kin,
         claims: [`Kins ${s.tzolkin.kins.join(' and ')} — ${s.tzolkin.nawals.join(' and ')}`],
         sources: ['cholqij'],
         ...(kinQuality === 'Challenge' ? { poles: s.tzolkin.nawals, medicine: s.tzolkin.resonance.effect } : {}),
@@ -156,6 +146,7 @@ export function readingFromPair(a, b, relation = null) {
             kind: 'resonance',
             axis: 'archetype',
             value: g.gate,
+            relationVoice: L.sharedGate,
             claims: [`Both carry Gate ${g.gate} (${g.name}) — the gift of ${g.gift}`],
             sources: ['spine'],
             strength: 0.5,
@@ -191,10 +182,15 @@ export function readingFromPair(a, b, relation = null) {
         findings,
         lens: {
             relation: relation || null,
-            frame: lens.frame,
-            vedicRelevance: lens.vedic,       // full | partial | minimal
-            directional: lens.directional,
-            channelVoice: { electromagnetic: lens.em, companionship: lens.comp },
+            archetype: profile.archetype,
+            group: profile.group,
+            frame: profile.frame,
+            reads: profile.reads,             // what this bond is read FOR
+            thriving: profile.thriving,
+            strained: profile.strained,
+            vedicRelevance: profile.vedic,    // full | partial | minimal
+            directional: profile.directional,
+            channelVoice: { electromagnetic: L.em, companionship: L.comp, dominance: L.dominance, compromise: L.compromise },
             governor: compositeGovernor(kinA, kinB),
         },
         top: {

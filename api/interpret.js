@@ -6,6 +6,7 @@ import { NUMEROLOGY_LORE } from './numerology-lore.js';
 import { KABBALAH_LORE } from './kabbalah-lore.js';
 import { MAYAN_AXIS_LORE } from './mayan-axis-lore.js';
 import { NAKSHATRA_LORE } from './vedic-lore.js';
+import { RELATION_LORE, RELATION_GROUPS, relationProfile } from './relation-lore.js';
 
 const NAWAL_LORE = {
     "Imox": { medicine: "Intuition", shadow: "Confusion", gift: "Vision", meaning: "Crocodile — the deep waters of the unconscious. Dreams, intuition, chaos before creation." },
@@ -241,21 +242,8 @@ function renderShort(coord, reading) {
 }
 
 // ── To All Our Relations ─────────────────────────────────────────────────────
-// Relations are relative to Self (the keeper). Grouped Blood / Heart / Road.
-const RELATION_LORE = {
-    Father: 'the first sky — the authority you learned, and then outgrew into your own',
-    Mother: 'the first earth — the holding that taught your body what safety feels like',
-    Sister: 'the parallel road — one origin, two weathers, walking within shouting distance',
-    Brother: 'the parallel road — one origin, two weathers, walking within shouting distance',
-    Lover: 'the mirror-fire — the bond that shows you what you cannot see alone',
-    Friend: 'chosen kin — the family the road gives you, owed nothing, given everything',
-    Colleague: 'the shared forge — bonded not by blood but by the work your hands make together',
-};
-const RELATION_GROUPS = [
-    ['Blood', ['Father', 'Mother', 'Sister', 'Brother']],
-    ['Heart', ['Lover']],
-    ['Road', ['Friend', 'Colleague']],
-];
+// Relations are relative to Self (the keeper), grouped Blood / Heart / Road.
+// RELATION_LORE and RELATION_GROUPS are sourced from api/relation-lore.js.
 
 /**
  * The To All Our Relations chapter, wrapped in markers so the relational
@@ -271,6 +259,16 @@ function renderRelationsChapter(data) {
     }
     const lunation = (r) => r.lunar ? ` · ${r.lunar.a.glyph}${r.lunar.b.glyph} ${r.lunar.kind} lunation` : '';
     const bondText = (r) => `**${r.name}** — ${r.quality} kin bond · ${r.em} electromagnetic channel${r.em === 1 ? '' : 's'} · ${r.shared} shared gate${r.shared === 1 ? '' : 's'}${lunation(r)}`;
+    // What the bond's same mechanics are read FOR, per relationship.
+    const readsFor = (rel) => {
+        const reads = relationProfile(rel).reads || [];
+        return reads.length ? ` Read for ${reads.join(', ')}.` : '';
+    };
+    const GROUP_GLOSS = {
+        Blood: 'the bonds you were born into — lineage, imprinting, shared origin',
+        Heart: 'the bond of union — charge, polarity, and the mirror',
+        Road: 'the bonds the road gives you — chosen, owed nothing, given everything',
+    };
 
     let body;
     if (data.isSelf) {
@@ -278,8 +276,8 @@ function renderRelationsChapter(data) {
         for (const [group, kinds] of RELATION_GROUPS) {
             const members = rows.filter(r => kinds.includes(r.relation));
             if (!members.length) continue;
-            sections.push(`### ${group}\n\n` + members.map(r =>
-                `${bondText(r)} (${r.relation})\n*${r.relation}: ${RELATION_LORE[r.relation]}.*`
+            sections.push(`### ${group}\n\n*${GROUP_GLOSS[group] || ''}.*\n\n` + members.map(r =>
+                `${bondText(r)} (${r.relation})\n*${r.relation} — ${RELATION_LORE[r.relation]}.${readsFor(r.relation)}*`
             ).join('\n\n'));
         }
         const unwoven = rows.filter(r => !r.relation || r.relation === 'Self');
@@ -290,7 +288,7 @@ function renderRelationsChapter(data) {
         }
         body = sections.join('\n\n');
     } else {
-        body = rows.map(r => `${bondText(r)}${r.relation ? ` *(the keeper's ${r.relation.toLowerCase()})*` : ''}`).join('\n\n');
+        body = rows.map(r => `${bondText(r)}${r.relation ? ` *(the keeper's ${r.relation.toLowerCase()} —${readsFor(r.relation)})*` : ''}`).join('\n\n');
     }
     return `${open}\n\n## 🫂 TO ALL OUR RELATIONS\n\nSister, brother, lover, friend, colleague — no coordinate exists alone. These are the bonds the codex has computed, ${data.isSelf ? 'named by you and held around you' : 'as they stand in the keeper\'s circle'}.\n\n${body}\n\n${close}`;
 }
