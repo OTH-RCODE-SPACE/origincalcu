@@ -5,6 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ORIGIN Codex | Dashboard</title>
     <script src="/assets/tailwind.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // Account session state + a fetch interceptor that attaches the signed-in
+        // user's token to same-origin /api/ calls. Installed before any app code
+        // runs; populated by bootAuth() once /api/config confirms Supabase is live.
+        window.__AUTH = { enabled: false, configured: false, session: null };
+        (function () {
+            const _fetch = window.fetch.bind(window);
+            window.fetch = (input, init) => {
+                try {
+                    const u = typeof input === 'string' ? input : input.url;
+                    const tok = window.__AUTH.session?.access_token;
+                    if (tok && typeof u === 'string' && u.startsWith('/api/')) {
+                        init = init || {};
+                        init.headers = { ...(init.headers || {}), Authorization: 'Bearer ' + tok };
+                    }
+                } catch (e) { /* never let auth wiring break a request */ }
+                return _fetch(input, init);
+            };
+        })();
+    </script>
     <style>
         :root {
             --font-serif: 'Cormorant Garamond', 'Hoefler Text', 'Baskerville', 'Didot', 'Georgia', serif;
@@ -88,6 +109,22 @@
     </style>
 </head>
 <body class="min-h-screen">
+    <!-- ═══ SIGN-IN OVERLAY (shown only when Supabase is configured and no session) ═══ -->
+    <div id="authOverlay" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-gray-950">
+        <div class="text-center max-w-sm w-full px-8 fade-in">
+            <div class="text-5xl mb-3">🌌</div>
+            <h1 class="text-3xl font-bold gradient-text mb-2">ORIGIN Codex</h1>
+            <p class="text-gray-500 mb-8">Sign in to open your vault — your Self, your people, the bonds between them.</p>
+            <div class="space-y-3">
+                <button onclick="signIn('google')" class="w-full py-3 rounded-xl bg-white text-gray-900 font-semibold hover:bg-gray-100 transition">Continue with Google</button>
+                <button onclick="signIn('apple')" class="w-full py-3 rounded-xl bg-black border border-gray-700 text-white font-semibold hover:bg-gray-900 transition">Continue with Apple</button>
+                <button onclick="signIn('facebook')" class="w-full py-3 rounded-xl text-white font-semibold transition hover:opacity-90" style="background:#1877F2">Continue with Facebook</button>
+            </div>
+            <p id="authError" class="hidden text-rose-400 text-sm mt-4"></p>
+            <p class="text-xs text-gray-700 mt-6">Your birth data stays private to your account.</p>
+        </div>
+    </div>
+
     <div class="flex">
         <!-- Sidebar -->
         <div class="sidebar w-64 min-h-screen bg-gray-950 border-r border-gray-800 p-6 flex flex-col fixed left-0 top-0 z-50">
@@ -129,6 +166,7 @@
             </nav>
 
             <div id="sidebarStatus" class="text-center text-xs text-gray-600 pt-6 border-t border-gray-800">
+                <div id="accountChip" class="hidden mb-3 text-gray-300"></div>
                 <div class="flex items-center justify-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-green-500 inline-block animate-pulse"></span>
                     Engine Online
@@ -3561,7 +3599,64 @@ async function journeyNorth(wove, bondsUpdated) {
 // ══════════════════════════════════════════════════
 // INIT
 // ══════════════════════════════════════════════════
-document.addEventListener('DOMContentLoaded', () => {
+// ── Account / social sign-in ─────────────────────────────────────────────────
+let __sb = null;
+
+async function bootAuth() {
+    let cfg;
+    try { cfg = await fetch('/api/config').then(r => r.json()); } catch (e) { return; }
+    window.__AUTH.configured = !!cfg.configured;
+    if (!cfg.configured) return;                         // legacy single-user mode
+    __sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+    const { data: { session } } = await __sb.auth.getSession();
+    window.__AUTH.session = session;
+    window.__AUTH.enabled = true;
+    __sb.auth.onAuthStateChange((_evt, s) => {
+        const was = window.__AUTH.session;
+        window.__AUTH.session = s;
+        if (!was && s) { hideSignIn(); renderAccountChip(); loadDashboard(); }
+        if (was && !s) showSignIn();
+    });
+    if (session) renderAccountChip(); else showSignIn();
+}
+
+async function signIn(provider) {
+    if (!__sb) return;
+    const { error } = await __sb.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin } });
+    if (error) {
+        const el = document.getElementById('authError');
+        if (el) { el.textContent = error.message; el.classList.remove('hidden'); }
+    }
+}
+
+async function signOut() {
+    if (__sb) await __sb.auth.signOut();
+    window.location.reload();
+}
+
+function showSignIn() { document.getElementById('authOverlay')?.classList.remove('hidden'); }
+function hideSignIn() { document.getElementById('authOverlay')?.classList.add('hidden'); }
+
+async function renderAccountChip() {
+    const host = document.getElementById('accountChip');
+    if (!host) return;
+    const me = await fetch('/api/me').then(r => r.json()).catch(() => null);
+    if (!me?.user) return;
+    const u = me.user;
+    const label = u.full_name || u.name || u.email || 'Weaver';
+    host.innerHTML = `<div class="flex items-center gap-2 justify-center">
+            ${u.avatar_url ? `<img src="${u.avatar_url}" class="w-6 h-6 rounded-full" alt="">` : '<span>👤</span>'}
+            <span class="truncate max-w-[8rem]" title="${label}">${label}</span>
+        </div>
+        <button onclick="signOut()" class="mt-2 text-[11px] text-gray-500 hover:text-rose-300 underline">sign out</button>`;
+    host.classList.remove('hidden');
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    await bootAuth();
+    // When sign-in is required and there's no session, the overlay is up and we
+    // hold off booting the app until the user authenticates.
+    if (window.__AUTH.configured && !window.__AUTH.session) return;
     loadDashboard();
 });
 </script>
