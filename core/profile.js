@@ -72,7 +72,7 @@ function threads(coord, reading) {
         lines.push(`- ${label}: ${spineLink(bd.spine)} in [[${bd.sign}]]`);
     }
     if (coord.moonPhase) {
-        lines.push(`- Moon phase: ${coord.moonPhase.glyph} [[${coord.moonPhase.name}]] (${coord.moonPhase.hemisphere} · ${coord.moonPhase.illumination}% lit) — the ${coord.moonPhase.archetype}`);
+        lines.push(`- Moon phase: ${coord.moonPhase.glyph} [[${coord.moonPhase.name}]] (${coord.moonPhase.hemisphere} · ${coord.moonPhase.illumination}% lit) — ${coord.moonPhase.archetype}`);
     }
     for (const ch of coord.humanDesign.channels || []) {
         lines.push(`- Channel: [[Channel ${ch.gates.join('-')} ${sanitize(ch.name)}]]`);
