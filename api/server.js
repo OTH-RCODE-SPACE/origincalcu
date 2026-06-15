@@ -1,26 +1,83 @@
 import { serve } from 'bun';
 import { calculateHD } from '../systems/human-design/logic.js';
 import { renderBodygraphSVG as generateBodygraph } from '../systems/human-design/bodygraph.js';
-import { calculateMayan, getCross, getCurrentTzolkinDate, calculateDailyResonance } from '../systems/mayan-cross/logic.js';
+import { calculateMayan, getCross, getCurrentTzolkinDate, calculateDailyResonance, calculateLongCount, calculateHaab } from '../systems/mayan-cross/logic.js';
+import { LONG_COUNT_LORE, HAAB_LORE, WAYEB_LORE } from './mayan-calendar-lore.js';
 import { calculateAstrology } from '../systems/astrology/logic.js';
 import { calculateIChing } from '../systems/iching/logic.js';
 import { getBirthdayLanguage } from '../systems/birthday-language/logic.js';
 import { getSabbat, calculateLunarPhase, getAnimisticTotem } from '../systems/natural-rhythm/logic.js';
+import { calculateChinese, chineseCompatibility, calculateBazi, baziCompatibility } from '../systems/chinese-zodiac/logic.js';
+import { ANIMAL_LORE as CHINESE_ANIMALS, ELEMENT_LORE as CHINESE_ELEMENTS } from './chinese-zodiac-lore.js';
 import { renderShort, renderOdyssey, LoreCodex, NAWAL_LORE, NUMBER_LORE, HD_STORIES } from './interpret.js';
+import { ZODIAC_SIGNS } from 'natalengine/astrology';
 import { cosmicCoordinate } from '../core/coordinate.js';
 import { coordinateNow, transits } from '../core/compare.js';
 import { readingFromCoordinate, readingFromPair } from '../core/reading.js';
 import { weaveBookOfOrigin } from '../core/weave.js';
 import { weaveProfile, reweaveAllBonds, listPeople, setRelation, RELATIONS, listBooks, readBook } from '../core/profile.js';
 import { keeperReport } from '../core/lore-engine/keeper.js';
+import { corpusStats, listExtraFolders, addExtraFolder, removeExtraFolder, booksDir } from '../core/lore-engine/corpus.js';
+import { loadUserTopics, addUserTopic, DEFAULT_TOPICS, DEFAULT_PAGES, harvestUrl } from '../core/lore-engine/harvesters.js';
+import { unifiedShelf, upsertShelf } from '../core/lore-engine/shelf.js';
 import { drawDay, circleToday, weaveDay, listDays, readDay } from '../core/tata-riri.js';
-import { listHabits, setHabits, readJournal, saveJournal, journalHistory, trecenaGrid } from '../core/journal.js';
+import { readJournal, saveJournal, journalHistory } from '../core/journal.js';
+import { geocodeCity, utcOffsetHours } from '../core/geocode.js';
+import { writeRoot } from '../core/vault.js';
 import { SPINE } from '../core/spine.js';
 import { readCommentary, commentarySet } from '../core/lore-engine/enrich.js';
 import { calculateVedic } from '../systems/vedic/logic.js';
 import { NAKSHATRA_LORE, TITHI_LORE } from './vedic-lore.js';
+import { TRECENA_LORE } from './trecena-lore.js';
+import { NAWAL_GLYPH, NAWAL_GLYPH_SOURCES } from './nawal-glyph-lore.js';
+import { ZODIAC_LORE } from './astrology-lore.js';
+import { PLANET_LORE } from './planet-lore.js';
+import { HOUSE_LORE, HOUSE_NOTE } from './house-lore.js';
+import { ASPECT_LORE, ASPECT_NOTE } from './aspect-lore.js';
 import fs from 'fs';
 import path from 'path';
+import os from 'os';
+
+// ── Lore enrichment jobs ────────────────────────────────────────────────────
+// Running the harvest→ingest→weave pipeline is long (network + ~150 file
+// writes), so it runs as a detached child of the existing CLI, logging to a
+// temp file the status endpoint tails. One job at a time — enrich writes
+// shared commentary files, so concurrent runs would clash.
+const PROJECT_ROOT = path.join(import.meta.dir, '..');
+const loreJobs = new Map();
+let activeLoreJob = null;
+
+function startLoreJob({ room = 'all', force = false } = {}) {
+    if (activeLoreJob && loreJobs.get(activeLoreJob)?.running) return activeLoreJob;
+    const id = `lore-${Date.now().toString(36)}`;
+    const logPath = path.join(os.tmpdir(), `origin-${id}.log`);
+    const cmd = room && room !== 'all' && room !== 'run'
+        ? ['enrich', room]
+        : ['run'];
+    if (force) cmd.push('--force');
+    const fd = fs.openSync(logPath, 'w');
+    const proc = Bun.spawn({
+        cmd: [process.execPath, path.join('scripts', 'lore-engine.js'), ...cmd],
+        cwd: PROJECT_ROOT,
+        stdout: fd,
+        stderr: fd,
+        env: process.env,
+    });
+    fs.closeSync(fd);
+    const job = { id, logPath, running: true, started: Date.now(), cmd: cmd.join(' '), exitCode: null };
+    loreJobs.set(id, job);
+    activeLoreJob = id;
+    proc.exited.then((code) => { job.running = false; job.exitCode = code; if (activeLoreJob === id) activeLoreJob = null; });
+    return id;
+}
+
+function loreJobStatus(id) {
+    const job = loreJobs.get(id);
+    if (!job) return null;
+    let log = '';
+    try { log = fs.readFileSync(job.logPath, 'utf-8'); } catch (e) {}
+    return { id: job.id, running: job.running, exitCode: job.exitCode, cmd: job.cmd, log: log.slice(-6000) };
+}
 
 // Books of Origin are woven into the ORIGIN-LORE vault, where their
 // wikilinks tie each person into the lore graph.
@@ -60,17 +117,16 @@ function serveStatic(urlPath) {
     return null;
 }
 
-console.log('🌌 ORIGIN Codex Server starting on port 8766...');
+const PREFERRED_PORT = Number(process.env.PORT || process.env.ORIGIN_PORT || 8766);
 
-serve({
-    port: 8766,
+const handler = {
     async fetch(req) {
         const url = new URL(req.url);
 
         if (req.method === 'POST' && url.pathname === '/api/calculate') {
             try {
                 const body = await req.json();
-                const { date, time, city, timezone, systems } = body;
+                const { date, time, city, timezone, systems, gender } = body;
 
                 const hd = calculateHD(date, time, city, timezone);
                 const mayan = calculateMayan(date, time, city, timezone);
@@ -81,6 +137,13 @@ serve({
                 const lunarPhase = calculateLunarPhase(date);
                 const totem = getAnimisticTotem(astro.dominantElement || 'Earth', mayan.cross.center.nawal);
                 const naturalRhythm = { sabbat, lunarPhase, totem };
+                const chinese = calculateChinese(date);
+                const bazi = calculateBazi(date, time, gender);
+                const longCount = calculateLongCount(date);
+                const haab = calculateHaab(date);
+                if (haab.isWayeb) haab.wayeb = WAYEB_LORE;
+                haab.monthLore = HAAB_LORE[haab.month] || '';
+                const vedic = calculateVedic(date, time, city, Number(timezone) || 0);
                 const cross = getCross(mayan);
 
                 // Synthesis is rendered from detected findings, not concatenation
@@ -97,6 +160,11 @@ serve({
                     iching,
                     bdayLang,
                     naturalRhythm,
+                    chinese,
+                    bazi,
+                    longCount,
+                    haab,
+                    vedic,
                     cross,
                     location: astro.location || null,
                     synthesis: synthesisText,
@@ -150,7 +218,41 @@ serve({
         }
 
         if (req.method === 'GET' && url.pathname === '/api/lore') {
-            return new Response(JSON.stringify({ ok: true, lore: LoreCodex }), { headers: { 'Content-Type': 'application/json' } });
+            // The browsable archetype data for the Lore Codex. (LoreCodex itself
+            // is accessor functions — they serialize away — so send the maps.)
+            // Merge the engine's sign data with the rich ZODIAC_LORE, plus the
+            // ruling-planet glyph and polarity (Fire/Air positive, Earth/Water negative).
+            const POLARITY = { Fire: 'Positive · Yang', Air: 'Positive · Yang', Earth: 'Negative · Yin', Water: 'Negative · Yin' };
+            const zodiac = Object.fromEntries(ZODIAC_SIGNS.map(s => {
+                const lore = ZODIAC_LORE[s.name] || {};
+                const rulerGlyph = PLANET_LORE[s.ruler]?.glyph || '';
+                return [s.name, {
+                    symbol: s.symbol, element: s.element, modality: s.modality, ruler: s.ruler, rulerGlyph,
+                    polarity: POLARITY[s.element] || '', traits: s.traits, shadow: lore.shadow || s.shadow,
+                    dates: `${s.startMonth}/${s.startDay} – ${s.endMonth}/${s.endDay}`,
+                    essence: lore.essence || '', energy: lore.energy || '', gift: lore.gift || '', meaning: lore.meaning || '',
+                }];
+            }));
+            // Merge the hieroglyph reading onto each nawal's divinatory lore.
+            const nawals = Object.fromEntries(Object.entries(NAWAL_LORE).map(([k, v]) => [k, { ...v, ...(NAWAL_GLYPH[k] || {}) }]));
+            return new Response(JSON.stringify({
+                ok: true,
+                glyphSources: NAWAL_GLYPH_SOURCES,
+                notes: { houses: HOUSE_NOTE, aspects: ASPECT_NOTE },
+                lore: {
+                    nawals,
+                    numbers: NUMBER_LORE,
+                    hdTypes: HD_STORIES.type,
+                    zodiac,
+                    planets: PLANET_LORE,
+                    houses: HOUSE_LORE,
+                    aspects: ASPECT_LORE,
+                    nakshatras: NAKSHATRA_LORE,
+                    trecenas: TRECENA_LORE,
+                    chinese: CHINESE_ANIMALS,
+                    chineseElements: CHINESE_ELEMENTS,
+                },
+            }), { headers: { 'Content-Type': 'application/json' } });
         }
 
         if (req.method === 'POST' && url.pathname === '/api/origin-card') {
@@ -215,11 +317,13 @@ serve({
 
         if (req.method === 'POST' && url.pathname === '/api/synastry') {
             try {
-                const { a, b } = await req.json();
+                const { a, b, relation } = await req.json();
                 const ca = cosmicCoordinate(a.date, a.time, a.city, a.timezone);
                 const cb = cosmicCoordinate(b.date, b.time, b.city, b.timezone);
-                const pair = readingFromPair(ca, cb);
-                return new Response(JSON.stringify({ ok: true, synastry: pair.synastry, vedic: pair.vedic, findings: pair.findings, top: pair.top }), { headers: { 'Content-Type': 'application/json' } });
+                const pair = readingFromPair(ca, cb, relation || null);
+                const chinese = chineseCompatibility(calculateChinese(a.date), calculateChinese(b.date));
+                const bazi = baziCompatibility(calculateBazi(a.date, a.time), calculateBazi(b.date, b.time));
+                return new Response(JSON.stringify({ ok: true, synastry: pair.synastry, vedic: pair.vedic, findings: pair.findings, lens: pair.lens, relation: pair.relation, chinese, bazi, top: pair.top }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Synastry error:', error);
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
@@ -292,7 +396,24 @@ serve({
             }
         }
 
-        // ── Journal & habit tracker (the authored half of day-keeping) ──
+        // ── Geocode a city → IANA timezone + historical UTC offset ──
+        if (req.method === 'GET' && url.pathname === '/api/geocode') {
+            try {
+                const city = url.searchParams.get('city');
+                const place = geocodeCity(city || '');
+                if (!place) {
+                    return new Response(JSON.stringify({ ok: true, resolved: false, query: city || null }), { headers: { 'Content-Type': 'application/json' } });
+                }
+                const date = url.searchParams.get('date');
+                const time = url.searchParams.get('time') || '12:00';
+                const offsetHours = date ? utcOffsetHours(place.timezone, date, time) : null;
+                return new Response(JSON.stringify({ ok: true, resolved: true, ...place, offsetHours }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        // ── Day journal (the authored half of day-keeping) ──
         if (url.pathname === '/api/journal') {
             try {
                 if (req.method === 'GET') {
@@ -300,14 +421,14 @@ serve({
                     return new Response(JSON.stringify({
                         ok: true,
                         entry: readJournal(date),
-                        trecena: trecenaGrid(date),
+                        prompt: drawDay(date).question,
                     }), { headers: { 'Content-Type': 'application/json' } });
                 }
                 if (req.method === 'POST') {
-                    const { date, text, habitsDone } = await req.json();
+                    const { date, text } = await req.json();
                     if (!date) throw new Error('A date (YYYY-MM-DD) is required.');
-                    const entry = saveJournal(date, { text, habitsDone });
-                    return new Response(JSON.stringify({ ok: true, entry, trecena: trecenaGrid(date) }), { headers: { 'Content-Type': 'application/json' } });
+                    const entry = saveJournal(date, { text });
+                    return new Response(JSON.stringify({ ok: true, entry }), { headers: { 'Content-Type': 'application/json' } });
                 }
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
@@ -322,23 +443,132 @@ serve({
             }
         }
 
-        if (url.pathname === '/api/habits') {
+        if (req.method === 'GET' && url.pathname === '/api/keeper') {
             try {
-                if (req.method === 'GET') {
-                    return new Response(JSON.stringify({ ok: true, habits: listHabits() }), { headers: { 'Content-Type': 'application/json' } });
-                }
-                if (req.method === 'POST') {
-                    const { habits } = await req.json();
-                    return new Response(JSON.stringify({ ok: true, habits: setHabits(habits || []) }), { headers: { 'Content-Type': 'application/json' } });
-                }
+                return new Response(JSON.stringify({ ok: true, report: keeperReport() }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
         }
 
-        if (req.method === 'GET' && url.pathname === '/api/keeper') {
+        // ── Lore Forge: coverage, sources, and the enrichment pipeline ──
+        if (req.method === 'GET' && url.pathname === '/api/lore/coverage') {
             try {
-                return new Response(JSON.stringify({ ok: true, report: keeperReport() }), { headers: { 'Content-Type': 'application/json' } });
+                const report = keeperReport();
+                return new Response(JSON.stringify({
+                    ok: true,
+                    coverage: report.symmetry?.commentaryCoverage || {},
+                    arcCompletePct: report.summary?.arcCompletePct ?? null,
+                    corpus: corpusStats().totals,
+                    job: activeLoreJob ? loreJobStatus(activeLoreJob) : null,
+                }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/lore/sources') {
+            try {
+                return new Response(JSON.stringify({ ok: true, ...corpusStats() }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'POST' && url.pathname === '/api/lore/enrich') {
+            try {
+                const { room, force } = await req.json().catch(() => ({}));
+                const id = startLoreJob({ room: room || 'all', force: !!force });
+                return new Response(JSON.stringify({ ok: true, id, status: loreJobStatus(id) }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        if (req.method === 'POST' && url.pathname === '/api/lore/fetch-url') {
+            try {
+                const { url: pageUrl } = await req.json();
+                const result = await harvestUrl(pageUrl);
+                return new Response(JSON.stringify({ ok: true, ...result }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
+            }
+        }
+
+        if (req.method === 'POST' && url.pathname === '/api/lore/upload') {
+            try {
+                const form = await req.formData();
+                const file = form.get('file');
+                if (!file || typeof file === 'string') throw new Error('No file uploaded.');
+                // Strip path parts, illegal chars, and any leading dots — a name
+                // beginning with '.' would be silently skipped by ingest().
+                const name = path.basename(String(file.name || '')).replace(/[\\/:*?"<>|]/g, '').replace(/^\.+/, '').trim();
+                const ext = path.extname(name).toLowerCase();
+                if (!name || !['.md', '.txt', '.epub', '.pdf'].includes(ext)) throw new Error('Use a named .md, .txt, .epub, or .pdf file.');
+                const dir = booksDir();
+                fs.mkdirSync(dir, { recursive: true });
+                fs.writeFileSync(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
+                return new Response(JSON.stringify({ ok: true, name }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
+            }
+        }
+
+        if (url.pathname === '/api/lore/folders') {
+            try {
+                if (req.method === 'GET') {
+                    return new Response(JSON.stringify({ ok: true, booksDir: booksDir(), folders: listExtraFolders() }), { headers: { 'Content-Type': 'application/json' } });
+                }
+                if (req.method === 'POST') {
+                    const { path: dir, remove } = await req.json();
+                    const folders = remove ? removeExtraFolder(dir) : addExtraFolder(dir);
+                    return new Response(JSON.stringify({ ok: true, folders }), { headers: { 'Content-Type': 'application/json' } });
+                }
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
+            }
+        }
+
+        if (url.pathname === '/api/lore/shelf') {
+            try {
+                if (req.method === 'GET') {
+                    return new Response(JSON.stringify({ ok: true, shelf: unifiedShelf() }), { headers: { 'Content-Type': 'application/json' } });
+                }
+                if (req.method === 'POST') {
+                    const body = await req.json();
+                    upsertShelf(body);
+                    return new Response(JSON.stringify({ ok: true, shelf: unifiedShelf() }), { headers: { 'Content-Type': 'application/json' } });
+                }
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
+            }
+        }
+
+        if (url.pathname === '/api/lore/topics') {
+            try {
+                if (req.method === 'GET') {
+                    return new Response(JSON.stringify({
+                        ok: true,
+                        defaults: { topics: DEFAULT_TOPICS, pages: DEFAULT_PAGES },
+                        user: loadUserTopics(),
+                    }), { headers: { 'Content-Type': 'application/json' } });
+                }
+                if (req.method === 'POST') {
+                    const { type, value } = await req.json();
+                    const user = addUserTopic({ type, value });
+                    return new Response(JSON.stringify({ ok: true, user }), { headers: { 'Content-Type': 'application/json' } });
+                }
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
+            }
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/lore/enrich/status') {
+            try {
+                const id = url.searchParams.get('id') || activeLoreJob;
+                const status = id ? loreJobStatus(id) : null;
+                if (!status) return new Response(JSON.stringify({ ok: true, status: null, idle: true }), { headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, status }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
@@ -354,6 +584,7 @@ serve({
                     { key: 'astrology', name: 'Western Astrology', glyph: '🌟', blurb: 'Sun, Moon, Rising — the archetypal mask.' },
                     { key: 'iching', name: 'I Ching', glyph: '☯️', blurb: 'The birth hexagram and its current flux.' },
                     { key: 'vedic', name: 'Vedic (Jyotish)', glyph: '🕉️', blurb: 'Nakshatra, rashi, and the Panchanga — the sidereal sky.' },
+                    { key: 'chinese', name: 'Chinese Zodiac', glyph: '🐉', blurb: 'The animal, element, and polarity of your sexagenary year.' },
                 ]
             }), { headers: { 'Content-Type': 'application/json' } });
         }
@@ -374,6 +605,38 @@ serve({
                 return new Response(JSON.stringify({ ok: true, name, markdown }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        // ── The main weaver (Self) — the owner profile the experience centres on ──
+        if (req.method === 'GET' && url.pathname === '/api/self') {
+            try {
+                const people = listPeople();
+                const self = people.find(p => p.relation === 'Self') || null;
+                if (!self) return new Response(JSON.stringify({ ok: true, self: null, candidates: people.map(p => p.name) }), { headers: { 'Content-Type': 'application/json' } });
+                const today = getCurrentTzolkinDate();
+                const resonance = Number.isInteger(self.kin) ? calculateDailyResonance(self.kin, today.kin) : null;
+                return new Response(JSON.stringify({
+                    ok: true,
+                    self,
+                    today: { kin: today.kin, tone: today.tone, nawal: today.nawal, english: today.english },
+                    resonance,
+                }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        // Set (or move) the main weaver — marks a woven person as Self.
+        if (req.method === 'POST' && url.pathname === '/api/self') {
+            try {
+                const { name } = await req.json();
+                if (!name) throw new Error('A name is required.');
+                const relations = setRelation(name, 'Self');
+                reweaveAllBonds();
+                return new Response(JSON.stringify({ ok: true, relations }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
             }
         }
 
@@ -414,6 +677,7 @@ serve({
                     ok: true,
                     status: 'online',
                     version: '1.0.0',
+                    vault: writeRoot(),
                     systems: systems.filter(s => !s.startsWith('.')),
                     loreEntries: {
                         nawals: Object.keys(NAWAL_LORE).length,
@@ -468,6 +732,8 @@ serve({
                         date: dateStr,
                         mayan,
                         cross,
+                        longCount: calculateLongCount(dateStr),
+                        haab: (() => { const h = calculateHaab(dateStr); h.monthLore = HAAB_LORE[h.month] || ''; if (h.isWayeb) h.wayeb = WAYEB_LORE; return h; })(),
                         hd: { type: hd.type, strategy: hd.strategy, authority: hd.authority }
                     },
                     trecena: {
@@ -475,7 +741,8 @@ serve({
                         nawal: NAWAL_LIST[trecenaNawalIndex],
                         day: dayInTrecena,
                         totalDays: 13,
-                        nawalMeaning: NAWAL_LORE[NAWAL_LIST[trecenaNawalIndex]]?.meaning || ''
+                        nawalMeaning: NAWAL_LORE[NAWAL_LIST[trecenaNawalIndex]]?.meaning || '',
+                        ...(TRECENA_LORE[NAWAL_LIST[trecenaNawalIndex]] || {}),
                     },
                     system: {
                         systems: systems.filter(s => !s.startsWith('.')),
@@ -499,4 +766,24 @@ serve({
 
         return new Response('Not Found', { status: 404 });
     }
-});
+};
+
+// Bind the preferred port; if it's taken, fall back to an OS-assigned free
+// port so the app never crashes on launch and two instances can coexist.
+function start(port, allowFallback = true) {
+    try {
+        const server = serve({ port, ...handler });
+        console.log(`🌌 ORIGIN Codex Server listening on http://localhost:${server.port}`);
+        console.log(`   vault: ${writeRoot()}`);
+        return server;
+    } catch (err) {
+        const busy = err?.code === 'EADDRINUSE' || /EADDRINUSE|in use/i.test(err?.message || '');
+        if (allowFallback && busy) {
+            console.warn(`⚠ Port ${port} is busy — retrying on an OS-assigned free port…`);
+            return start(0, false);
+        }
+        throw err;
+    }
+}
+
+start(PREFERRED_PORT);

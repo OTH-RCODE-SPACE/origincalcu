@@ -65,6 +65,27 @@ export function chunkText(text, meta) {
     return chunks;
 }
 
+/** Ingest every book file in one folder into chunks, skipping seen titles. */
+function ingestBooksFrom(dir, chunks, seen) {
+    if (!fs.existsSync(dir)) return;
+    for (const f of fs.readdirSync(dir)) {
+        if (f.startsWith('.') || f === 'README.md') continue;
+        const bookPath = path.join(dir, f);
+        let stat; try { stat = fs.statSync(bookPath); } catch { continue; }
+        if (!stat.isFile()) continue;
+        const title = path.basename(f, path.extname(f));
+        if (seen.has(title.toLowerCase())) continue;
+        // Prefer converted Markdown when a converter has produced it.
+        const converted = convertedMarkdownFor(bookPath);
+        const via = converted ? converterFor(bookPath) : 'native';
+        const text = converted ? fs.readFileSync(converted, 'utf-8') : extractBook(bookPath);
+        if (!text) continue;
+        seen.add(title.toLowerCase());
+        chunks.push(...chunkText(text, { source: title, license: 'provided by keeper', kind: 'book', via }));
+        console.log(`  📚 ${title}: ingested (${via})`);
+    }
+}
+
 /** Build the corpus from every cached web source and every provided book. */
 export function ingest() {
     const chunks = [];
@@ -74,25 +95,99 @@ export function ingest() {
             chunks.push(...chunkText(src.text, { source: src.title, url: src.url, license: src.license, kind: 'web' }));
         }
     }
-    if (fs.existsSync(booksDir())) {
-        for (const f of fs.readdirSync(booksDir())) {
-            if (f.startsWith('.') || f === 'README.md') continue;
-            const bookPath = path.join(booksDir(), f);
-            // Prefer converted Markdown when a converter has produced it.
-            const converted = convertedMarkdownFor(bookPath);
-            const via = converted ? converterFor(bookPath) : 'native';
-            const text = converted ? fs.readFileSync(converted, 'utf-8') : extractBook(bookPath);
-            if (!text) continue;
-            const title = path.basename(f, path.extname(f));
-            chunks.push(...chunkText(text, { source: title, license: 'provided by keeper', kind: 'book', via }));
-            console.log(`  📚 ${title}: ingested (${via})`);
-        }
-    }
+    // The default books folder, plus any extra folders the keeper has added.
+    const seen = new Set();
+    for (const dir of [booksDir(), ...loadExtraFolders()]) ingestBooksFrom(dir, chunks, seen);
     fs.mkdirSync(sourcesDir(), { recursive: true });
     fs.writeFileSync(corpusFile(), JSON.stringify(chunks));
     return chunks;
 }
 
+// ── Extra source folders ────────────────────────────────────────────────────
+// Beyond _sources/books/, the keeper can point the engine at their own
+// folders of books/documents. Persisted as absolute paths in folders.json.
+const foldersFile = () => path.join(sourcesDir(), 'folders.json');
+
+function readFoldersRaw() {
+    try {
+        const j = JSON.parse(fs.readFileSync(foldersFile(), 'utf-8'));
+        return Array.isArray(j.folders) ? j.folders : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveFoldersRaw(list) {
+    fs.mkdirSync(sourcesDir(), { recursive: true });
+    fs.writeFileSync(foldersFile(), JSON.stringify({ folders: list }, null, 1));
+}
+
+/** Extra folders that currently exist as directories (used by ingest). */
+export function loadExtraFolders() {
+    return readFoldersRaw().filter(p => { try { return fs.statSync(p).isDirectory(); } catch { return false; } });
+}
+
+/** Extra folders with metadata for the UI (path, exists, ingestable file count). */
+export function listExtraFolders() {
+    return readFoldersRaw().map(p => {
+        let exists = false, files = 0;
+        try {
+            if (fs.statSync(p).isDirectory()) {
+                exists = true;
+                files = fs.readdirSync(p).filter(f => !f.startsWith('.') && f !== 'README.md').length;
+            }
+        } catch (e) {}
+        return { path: p, exists, files };
+    });
+}
+
+export function addExtraFolder(dir) {
+    const p = path.resolve(String(dir || '').trim());
+    if (!p || p === '/') throw new Error('A folder path is required.');
+    let stat; try { stat = fs.statSync(p); } catch { throw new Error('No such folder: ' + p); }
+    if (!stat.isDirectory()) throw new Error('Not a folder: ' + p);
+    if (path.resolve(booksDir()) === p) throw new Error('That is already the default books folder.');
+    const raw = readFoldersRaw();
+    if (!raw.includes(p)) raw.push(p);
+    saveFoldersRaw(raw);
+    return listExtraFolders();
+}
+
+export function removeExtraFolder(dir) {
+    const p = path.resolve(String(dir || '').trim());
+    saveFoldersRaw(readFoldersRaw().filter(x => x !== p));
+    return listExtraFolders();
+}
+
 export function loadCorpus() {
     return fs.existsSync(corpusFile()) ? JSON.parse(fs.readFileSync(corpusFile(), 'utf-8')) : [];
+}
+
+/**
+ * Aggregate the corpus into one row per source plus overall totals — the
+ * provenance/audit view. Pure read over corpus.json; no side effects.
+ */
+export function corpusStats() {
+    const corpus = loadCorpus();
+    const bySource = new Map();
+    for (const c of corpus) {
+        const key = c.source || 'unknown';
+        if (!bySource.has(key)) {
+            bySource.set(key, { source: key, kind: c.kind || 'web', via: c.via || 'native', license: c.license || '', url: c.url || null, chunks: 0, chars: 0 });
+        }
+        const row = bySource.get(key);
+        row.chunks++;
+        row.chars += (c.text || '').length;
+    }
+    const sources = [...bySource.values()].sort((a, b) => b.chunks - a.chunks);
+    return {
+        totals: {
+            chunks: corpus.length,
+            sources: sources.length,
+            web: sources.filter(s => s.kind === 'web').length,
+            books: sources.filter(s => s.kind === 'book').length,
+            converted: corpus.filter(c => c.via && c.via !== 'native').length,
+        },
+        sources,
+    };
 }

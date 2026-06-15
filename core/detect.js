@@ -153,6 +153,28 @@ export function detectVedicMoon(coord, nakshatraLore = {}) {
 }
 
 /**
+ * The Chinese sexagenary year — animal, element, polarity — as an identity
+ * finding. Provenance is the birth year alone (a different measurement than
+ * the longitudes), so it stands as its own depth, not a cross-system clash.
+ */
+export function detectChinese(coord) {
+    const c = coord.chinese;
+    if (!c) return [];
+    return [{
+        kind: 'identity',
+        body: 'chinese-year',
+        archetype: c.animal,
+        hats: [
+            `Year — ${c.sexagenary} (${c.animalCn} ${c.elementCn})`,
+            `Nature — ${c.traits}`,
+            `Gift ${c.strength} · Shadow ${c.shadow}`,
+        ],
+        provenance: ['birth.year'],
+        strength: 0.6,
+    }];
+}
+
+/**
  * Polyphony: where the codex's own Gene Key voice and the engine's
  * built-in spectrum disagree about the same archetype. The divergence
  * is data, not an error to resolve.

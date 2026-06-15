@@ -1,0 +1,111 @@
+/**
+ * Planetary lore — the ten archetypal forces of Western astrology.
+ *
+ * Each planet is a living function of the psyche: the Sun your core self, the
+ * Moon your feeling-body, and so on outward to Pluto's deep transformation.
+ * Each entry carries its glyph, archetype, domain, the signs it rules, its
+ * exaltation, its orbital rhythm, and the gift/shadow it works through you.
+ */
+
+export const PLANET_LORE = {
+    Sun: {
+        glyph: '☉', archetype: 'The Self', title: 'Vitality & Purpose',
+        domain: 'Core identity, ego, will, life-force, the conscious self and its reason for shining.',
+        rules: ['Leo'], exaltation: 'Aries', detriment: ['Aquarius'], fall: 'Libra',
+        cycle: '~1 year (about a month per sign)', keywords: ['identity', 'vitality', 'purpose', 'will'],
+        gift: 'Radiant authenticity — the courage to be wholly yourself',
+        shadow: 'Pride, ego-inflation, demanding to be the centre',
+        myth: 'The solar hero — Ra, Apollo, Helios — the light that makes all things visible.',
+        meaning: 'The Sun is the gravitational centre of the chart: who you are becoming, the self you are here to express. Wherever it falls, you are asked to shine.',
+    },
+    Moon: {
+        glyph: '☽', archetype: 'The Soul', title: 'Emotion & Instinct',
+        domain: 'Feelings, instinct, memory, the inner child, the body, the mother, what makes you feel safe.',
+        rules: ['Cancer'], exaltation: 'Taurus', detriment: ['Capricorn'], fall: 'Scorpio',
+        cycle: '~28 days (about 2½ days per sign)', keywords: ['emotion', 'instinct', 'memory', 'nurture'],
+        gift: 'Deep feeling and the capacity to nurture and be nurtured',
+        shadow: 'Moodiness, clinging to the past, emotional reactivity',
+        myth: 'The triple goddess — Selene, Artemis, the tides — the waters that rise and fall.',
+        meaning: 'The Moon is your inner weather, the felt self beneath the solar mask. It governs how you soothe, attach, and remember.',
+    },
+    Mercury: {
+        glyph: '☿', archetype: 'The Messenger', title: 'Mind & Communication',
+        domain: 'Thought, language, learning, perception, commerce, travel, the wiring of the mind.',
+        rules: ['Gemini', 'Virgo'], exaltation: 'Virgo', detriment: ['Sagittarius', 'Pisces'], fall: 'Pisces',
+        cycle: '~88 days', keywords: ['mind', 'speech', 'logic', 'exchange'],
+        gift: 'Quick perception and the art of connecting ideas and people',
+        shadow: 'Anxiety, trickery, restlessness, scattered attention',
+        myth: 'Hermes/Mercury — the winged messenger who crosses every boundary, even into the underworld.',
+        meaning: 'Mercury is how you think and speak — the translator between inner and outer worlds. It rules the everyday mind and its restless curiosity.',
+    },
+    Venus: {
+        glyph: '♀', archetype: 'The Lover', title: 'Love & Value',
+        domain: 'Love, beauty, attraction, art, pleasure, money, values — what you find worthy and how you relate.',
+        rules: ['Taurus', 'Libra'], exaltation: 'Pisces', detriment: ['Scorpio', 'Aries'], fall: 'Virgo',
+        cycle: '~225 days', keywords: ['love', 'beauty', 'harmony', 'worth'],
+        gift: 'Magnetism, grace, and the capacity for pleasure and union',
+        shadow: 'Vanity, indulgence, dependence, conflict-avoidance',
+        myth: 'Aphrodite/Venus risen from the sea — desire and beauty as cosmic forces.',
+        meaning: 'Venus is how you love and what you value. She draws toward you what delights, and reveals your sense of beauty, harmony, and worth.',
+    },
+    Mars: {
+        glyph: '♂', archetype: 'The Warrior', title: 'Drive & Desire',
+        domain: 'Action, will, courage, anger, desire, sexuality, the cutting edge that initiates and defends.',
+        rules: ['Aries'], exaltation: 'Capricorn', detriment: ['Libra'], fall: 'Cancer',
+        cycle: '~2 years', keywords: ['drive', 'courage', 'desire', 'assertion'],
+        gift: 'Courage, vitality, and the will to act on what you want',
+        shadow: 'Aggression, impatience, violence, burnout',
+        myth: 'Ares/Mars — the god of war, the raw force of assertion and survival.',
+        meaning: 'Mars is your engine and your blade: how you pursue, fight, and desire. It shows where you spend your fire.',
+    },
+    Jupiter: {
+        glyph: '♃', archetype: 'The Sage', title: 'Expansion & Grace',
+        domain: 'Growth, abundance, wisdom, faith, philosophy, fortune, the generous urge to expand and believe.',
+        rules: ['Sagittarius'], exaltation: 'Cancer', detriment: ['Gemini'], fall: 'Capricorn',
+        cycle: '~12 years (about a year per sign)', keywords: ['growth', 'luck', 'wisdom', 'faith'],
+        gift: 'Optimism, generosity, vision, and the grace that opens doors',
+        shadow: 'Excess, overreach, dogma, empty promises',
+        myth: 'Zeus/Jupiter — king of the gods, the benevolent sky-father of plenty.',
+        meaning: 'Jupiter is the principle of expansion — where you grow, trust, and are blessed. It enlarges whatever it touches.',
+    },
+    Saturn: {
+        glyph: '♄', archetype: 'The Teacher', title: 'Structure & Mastery',
+        domain: 'Discipline, limits, time, responsibility, fear, mastery — the architect of form and consequence.',
+        rules: ['Capricorn'], exaltation: 'Libra', detriment: ['Cancer'], fall: 'Aries',
+        cycle: '~29½ years (the Saturn Return)', keywords: ['discipline', 'limits', 'time', 'mastery'],
+        gift: 'Maturity, endurance, integrity, and earned authority',
+        shadow: 'Fear, rigidity, harshness, chronic lack',
+        myth: 'Kronos/Saturn — keeper of time and the harvest, the stern father who sets the bounds.',
+        meaning: 'Saturn is the great teacher: where you meet limits, do the work, and slowly forge mastery. Its lessons are hard but lasting.',
+    },
+    Uranus: {
+        glyph: '♅', archetype: 'The Awakener', title: 'Revolution & Genius',
+        domain: 'Sudden change, freedom, innovation, rebellion, genius, awakening — the lightning that breaks the mold.',
+        rules: ['Aquarius'], exaltation: 'Scorpio', detriment: ['Leo'], fall: 'Taurus',
+        cycle: '~84 years', keywords: ['freedom', 'change', 'genius', 'rebellion'],
+        gift: 'Originality, liberation, and the spark of the future',
+        shadow: 'Disruption for its own sake, alienation, instability',
+        myth: 'Ouranos — the primordial sky, and the Promethean fire stolen for humanity.',
+        meaning: 'Uranus is the awakener — where you break free, innovate, and refuse the expected. It electrifies and liberates.',
+    },
+    Neptune: {
+        glyph: '♆', archetype: 'The Mystic', title: 'Dream & Dissolution',
+        domain: 'Dreams, imagination, spirituality, compassion, illusion, the unconscious, the longing to dissolve into the whole.',
+        rules: ['Pisces'], exaltation: 'Leo', detriment: ['Virgo'], fall: 'Aquarius',
+        cycle: '~165 years', keywords: ['dream', 'spirit', 'illusion', 'compassion'],
+        gift: 'Mystical vision, art, empathy, and surrender to the divine',
+        shadow: 'Illusion, escapism, addiction, deception',
+        myth: 'Poseidon/Neptune — lord of the boundless ocean, the dissolver of forms.',
+        meaning: 'Neptune is the sea of the unconscious — where boundaries dissolve into dream, compassion, and transcendence (or delusion).',
+    },
+    Pluto: {
+        glyph: '♇', archetype: 'The Transformer', title: 'Power & Rebirth',
+        domain: 'Death and rebirth, power, the underworld, the hidden, obsession, deep and irreversible transformation.',
+        rules: ['Scorpio'], exaltation: 'Aries', detriment: ['Taurus'], fall: 'Libra',
+        cycle: '~248 years', keywords: ['power', 'death-rebirth', 'depth', 'transformation'],
+        gift: 'Regeneration, depth, and the power to be utterly remade',
+        shadow: 'Obsession, control, destruction, the abuse of power',
+        myth: 'Hades/Pluto — lord of the underworld, the unseen riches beneath death.',
+        meaning: 'Pluto is the underworld force of transformation — where you are stripped, emptied, and reborn. It rules what must die for you to be remade.',
+    },
+};

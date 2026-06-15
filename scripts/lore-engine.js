@@ -4,7 +4,7 @@
  *   bun scripts/lore-engine.js harvest          # gather web sources -> _sources/web/
  *   bun scripts/lore-engine.js convert          # PDFs/EPUBs -> clean Markdown via MinerU
  *   bun scripts/lore-engine.js ingest           # books + web -> corpus
- *   bun scripts/lore-engine.js enrich [room]    # weave commentary notes (spine|nawals|zodiac|human-design|all)
+ *   bun scripts/lore-engine.js enrich [room]    # weave commentary notes (spine|nawals|zodiac|human-design|vedic|all)
  *   bun scripts/lore-engine.js run              # convert + harvest + ingest + enrich all
  *   bun scripts/lore-engine.js keeper           # audit the vault, weave a Keeper Report
  *   bun scripts/lore-engine.js status           # what the engine knows
@@ -16,7 +16,7 @@ import fs from 'fs';
 import { harvestAll } from '../core/lore-engine/harvesters.js';
 import { ingest, loadCorpus, booksDir, webDir } from '../core/lore-engine/corpus.js';
 import { convertBooks, converterName } from '../core/lore-engine/convert.js';
-import { enrichAll, enrichSpine, enrichNawals, enrichZodiac, enrichHumanDesign } from '../core/lore-engine/enrich.js';
+import { enrichAll, enrichSpine, enrichNawals, enrichZodiac, enrichHumanDesign, enrichVedic, enrichTrecenas, enrichPlanets } from '../core/lore-engine/enrich.js';
 import { keeperReport, writeReport } from '../core/lore-engine/keeper.js';
 
 const args = process.argv.slice(2);
@@ -98,6 +98,9 @@ async function main() {
             : room === 'nawals' ? { nawals: enrichNawals(opts) }
             : room === 'zodiac' ? { zodiac: enrichZodiac(opts) }
             : room === 'human-design' || room === 'hd' ? { humanDesign: enrichHumanDesign(opts) }
+            : room === 'vedic' ? { vedic: enrichVedic(opts) }
+            : room === 'trecenas' || room === 'trecena' ? { trecenas: enrichTrecenas(opts) }
+            : room === 'planets' || room === 'planet' ? { planets: enrichPlanets(opts) }
             : null;
         if (!result) { console.error(`Unknown room: ${room}`); process.exit(1); }
         for (const [r, rep] of Object.entries(result)) {

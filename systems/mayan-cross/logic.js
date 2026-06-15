@@ -48,6 +48,53 @@ export function tzolkinFromDate(dateStr) {
     return kinToTzolkin(days + 160);
 }
 
+/** Days since the Long Count creation date 0.0.0.0.0 (= JDN 584283, GMT). */
+function daysSinceCreation(dateStr) {
+    const [y, mo, d] = String(dateStr).split('-').map(Number);
+    return julianDayNumber(y, mo, d) - CORRELATION_JDN;
+}
+
+/**
+ * The Long Count — the linear day-count of the Maya, written
+ * baktun.katun.tun.winal.kin. Creation (13 Aug 3114 BCE) is 0.0.0.0.0; the
+ * famous 21 Dec 2012 completed 13 baktun (1,872,000 days) → 13.0.0.0.0.
+ */
+export function calculateLongCount(dateStr) {
+    const days = daysSinceCreation(dateStr);
+    const kin = ((days % 20) + 20) % 20;
+    const winal = ((Math.floor(days / 20) % 18) + 18) % 18;
+    const tun = ((Math.floor(days / 360) % 20) + 20) % 20;
+    const katun = ((Math.floor(days / 7200) % 20) + 20) % 20;
+    const baktun = Math.floor(days / 144000); // 0–13 across the current era
+    return {
+        baktun, katun, tun, winal, kin,
+        notation: `${baktun}.${katun}.${tun}.${winal}.${kin}`,
+        daysSinceCreation: days,
+        units: { kin: '1 day', winal: '20 days', tun: '360 days', katun: '7,200 days (~19.7 yr)', baktun: '144,000 days (~394 yr)' },
+    };
+}
+
+const HAAB_MONTHS = ['Pop', 'Wo', 'Sip', "Sotz'", 'Sek', 'Xul', "Yaxk'in", 'Mol', "Ch'en", 'Yax', 'Sak', 'Keh', 'Mak', "K'ank'in", 'Muwan', 'Pax', "K'ayab", "Kumk'u", 'Wayeb'];
+
+/**
+ * The Haab' — the 365-day vague solar year: 18 months of 20 days plus the
+ * Wayeb', the 5 "nameless days." Creation (0.0.0.0.0) fell on 8 Kumk'u
+ * (day-of-year 348), which anchors the count.
+ */
+export function calculateHaab(dateStr) {
+    const days = daysSinceCreation(dateStr);
+    const dayOfYear = (((days + 348) % 365) + 365) % 365;
+    const monthIndex = Math.floor(dayOfYear / 20);
+    const dayInMonth = dayOfYear % 20;
+    const month = HAAB_MONTHS[monthIndex];
+    const isWayeb = monthIndex === 18;
+    return {
+        month, monthIndex, dayInMonth, dayOfYear, isWayeb,
+        monthLength: isWayeb ? 5 : 20,
+        notation: `${dayInMonth} ${month}`,
+    };
+}
+
 // Cross arms follow the K'iche' counting used by the CLI and logic.py:
 // 9th sign back/forward inclusive (±8) for conception/destiny,
 // 7th sign back/forward inclusive (±6) for challenge/gift.

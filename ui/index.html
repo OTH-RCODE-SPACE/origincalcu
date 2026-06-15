@@ -6,32 +6,85 @@
     <title>ORIGIN Codex | Dashboard</title>
     <script src="/assets/tailwind.js"></script>
     <style>
-        body { background: #020617; color: #f8fafc; font-family: 'Inter', sans-serif; }
-        .gradient-text { background: linear-gradient(to right, #c084fc, #fb923c, #6366f1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-size: 200% auto; }
+        :root {
+            --font-serif: 'Cormorant Garamond', 'Hoefler Text', 'Baskerville', 'Didot', 'Georgia', serif;
+            --ink: #f4f2fb; --ink-soft: #cdc9e0; --ink-faint: #a49fbe;
+            --surface: rgba(40, 37, 60, .78); --surface-2: rgba(56, 52, 82, .75);
+            --hair: rgba(255,255,255,.11); --hair-lit: rgba(178,150,255,.42);
+            --violet: #a78bfa; --amber: #fbbf24;
+        }
+        /* A luminous deep-indigo night — lifted off black so cards can sit above it. */
+        body {
+            background:
+                radial-gradient(1200px 680px at 82% -12%, rgba(124,58,237,.14), transparent 58%),
+                radial-gradient(1000px 560px at -8% 112%, rgba(251,146,60,.07), transparent 60%),
+                #161526;
+            background-attachment: fixed;
+            color: var(--ink);
+            font-family: 'Inter', system-ui, sans-serif;
+            letter-spacing: .012em;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        /* Esoteric display type — elegant serif for every heading. */
+        h1, h2, h3, .font-display {
+            font-family: var(--font-serif);
+            font-weight: 600;
+            letter-spacing: .005em;
+        }
+        .gradient-text { background: linear-gradient(110deg, #c4b5fd, #fcd9a8, #a5b4fc); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; background-size: 200% auto; }
         .nav-btn { @apply px-5 py-2 rounded-full text-sm font-medium transition-all; }
-        .glow-card { @apply bg-gray-900/80 rounded-2xl border border-gray-800 p-6 hover:border-gray-700 transition-all duration-300; }
-        .stat-value { font-size: 2.5rem; font-weight: 800; line-height: 1; }
-        .fade-in { animation: fadeIn 0.6s ease-out forwards; opacity: 0; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-        .stagger > * { opacity: 0; animation: fadeIn 0.55s ease-out forwards; }
+        /* Glassy, spacious cards — translucent surface, soft luminous hairline. */
+        .glow-card {
+            background: var(--surface);
+            backdrop-filter: blur(14px) saturate(120%);
+            -webkit-backdrop-filter: blur(14px) saturate(120%);
+            border: 1px solid var(--hair);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 10px 44px rgba(0,0,0,.28);
+            @apply rounded-3xl p-7 transition-all duration-300;
+        }
+        .glow-card:hover { border-color: var(--hair-lit); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 16px 54px rgba(124,58,237,.22); }
+        .stat-value { font-size: 2.6rem; font-weight: 700; line-height: 1; font-family: var(--font-serif); }
+        .fade-in { animation: fadeIn 0.7s cubic-bezier(.2,.7,.2,1) forwards; opacity: 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        .stagger > * { opacity: 0; animation: fadeIn 0.6s cubic-bezier(.2,.7,.2,1) forwards; }
         .stagger > *:nth-child(1) { animation-delay: .05s } .stagger > *:nth-child(2) { animation-delay: .15s }
         .stagger > *:nth-child(3) { animation-delay: .25s } .stagger > *:nth-child(4) { animation-delay: .35s }
         .stagger > *:nth-child(5) { animation-delay: .45s } .stagger > *:nth-child(6) { animation-delay: .55s }
         .stagger > *:nth-child(7) { animation-delay: .65s } .stagger > *:nth-child(8) { animation-delay: .75s }
-        .rail-dot { width: 34px; height: 34px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 14px; border: 2px solid #374151; color: #6b7280; transition: all .4s; }
-        .rail-dot.active { border-color: #a78bfa; color: #fff; background: #7c3aed; box-shadow: 0 0 18px rgba(124,58,237,.5); transform: scale(1.1); }
-        .rail-dot.done { border-color: #34d399; color: #34d399; }
-        .rail-line { flex: 1; height: 2px; background: #374151; transition: background .4s; }
-        .rail-line.done { background: #34d399; }
+        .rail-dot { width: 34px; height: 34px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 14px; border: 1.5px solid rgba(255,255,255,.14); color: var(--ink-faint); transition: all .4s; }
+        .rail-dot.active { border-color: var(--violet); color: #fff; background: rgba(124,58,237,.85); box-shadow: 0 0 22px rgba(124,58,237,.45); transform: scale(1.1); }
+        .rail-dot.done { border-color: #6ee7b7; color: #6ee7b7; }
+        .rail-line { flex: 1; height: 1.5px; background: rgba(255,255,255,.12); transition: background .4s; }
+        .rail-line.done { background: #6ee7b7; }
         .journey-step { display: none; }
         .journey-step.active { display: block; animation: fadeIn .5s ease-out forwards; }
-        .nav-active { @apply bg-purple-600 text-white shadow-lg shadow-purple-500/20; }
-        .nav-inactive { @apply bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700; }
+        /* Softer, luminous navigation. */
+        .nav-active { @apply text-white; background: linear-gradient(135deg, rgba(139,92,246,.92), rgba(99,102,241,.78)); box-shadow: 0 8px 26px rgba(124,58,237,.28); }
+        .nav-inactive { color: var(--ink-soft); background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.06); }
+        .nav-inactive:hover { background: rgba(255,255,255,.07); color: var(--ink); }
         .sidebar { transition: all 0.3s ease; }
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #0f172a; }
-        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #4b5563; }
+        ::-webkit-scrollbar { width: 7px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(167,139,250,.22); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(167,139,250,.4); }
+
+        /* ── Raise every surface to a lighter slate-indigo so cards sit clearly
+              above the background, and brighten muted text for contrast. ── */
+        .bg-gray-950 { background-color: #1d1b30 !important; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+        .bg-gray-900 { background-color: rgba(40, 37, 60, .78) !important; }
+        .bg-gray-800 { background-color: rgba(56, 52, 82, .75) !important; }
+        .border-gray-800 { border-color: rgba(255,255,255,.10) !important; }
+        .border-gray-700 { border-color: rgba(255,255,255,.14) !important; }
+        /* Brighten the dim Tailwind label-grays used across the app. */
+        .text-gray-600 { color: #8b86a6 !important; }
+        .text-gray-500 { color: #a8a2c4 !important; }
+        .text-gray-400 { color: #c3bedb !important; }
+        /* Inputs read as clear soft glass, not invisible. */
+        input, select, textarea { background-color: rgba(255,255,255,.06) !important; border-color: rgba(255,255,255,.14) !important; color: var(--ink); }
+        input::placeholder, textarea::placeholder { color: rgba(196,191,219,.55); }
+        /* Roomier rhythm between stacked sections. */
+        .space-y-8 > * + * { margin-top: 2.75rem !important; }
     </style>
 </head>
 <body class="min-h-screen">
@@ -67,6 +120,9 @@
                 <button onclick="switchView('lore')" id="nav-lore" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
                     <span>📜</span> Lore Codex
                 </button>
+                <button onclick="switchView('forge')" id="nav-forge" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span>🔥</span> Lore Forge
+                </button>
                 <button onclick="switchView('profiles')" id="nav-profiles" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
                     <span>📖</span> Books of Origin
                 </button>
@@ -81,12 +137,15 @@
         </div>
 
         <!-- Main Content -->
-        <div class="ml-64 flex-1 p-8 max-w-7xl">
+        <div class="ml-64 flex-1 p-8 md:p-12 lg:p-16 max-w-7xl">
             <!-- ═══ DASHBOARD ═══ -->
             <div id="view-dashboard" class="space-y-8 fade-in">
+                <!-- The weaver's personal greeting + transit reading -->
+                <div id="weaverBanner"></div>
+                <div id="weaverTransit" class="hidden bg-gray-900 p-8 rounded-3xl border border-cyan-500/30 shadow-xl"></div>
                 <div class="flex items-center justify-between">
                     <div>
-                        <h2 class="text-3xl font-bold text-white">Dashboard</h2>
+                        <h2 class="text-3xl font-bold text-white" id="dashboardTitle">Dashboard</h2>
                         <p class="text-gray-500 mt-1" id="dashboardDate">Loading...</p>
                     </div>
                     <div class="flex gap-3">
@@ -162,6 +221,15 @@
                     <div id="tataPanel" class="text-center py-6 text-gray-600">Drawing the day's cross…</div>
                 </div>
 
+                <!-- Today's Reflection — the authored response to the day -->
+                <div class="glow-card" style="background:linear-gradient(135deg,rgba(30,58,46,.3),rgba(30,27,75,.4))">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs uppercase tracking-widest text-emerald-300/80">🌱 Today's Reflection</span>
+                        <button onclick="switchView('daybook')" class="text-xs text-emerald-300/70 hover:text-emerald-200 transition-colors">open the journal →</button>
+                    </div>
+                    <div id="todayPractice" class="text-center py-6 text-gray-600">Opening today…</div>
+                </div>
+
                 <!-- Panchanga — the Vedic day -->
                 <div class="glow-card" style="background:linear-gradient(135deg,rgba(127,29,29,.18),rgba(30,27,75,.4))">
                     <div class="flex items-center justify-between mb-4">
@@ -220,18 +288,33 @@
                                 <label class="block text-sm font-medium text-gray-400 mb-2">Birth Date</label>
                                 <input type="date" id="birthDate" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
                             </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-400 mb-2">Birth Time</label>
-                                <input type="time" id="birthTime" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-400 mb-2">Birth Time</label>
+                                    <input type="time" id="birthTime" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-400 mb-2">Gender <span class="text-xs text-red-400/60 font-normal">· for 大運</span></label>
+                                    <select id="calcGender" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
+                                        <option value="">—</option>
+                                        <option value="male">Male</option>
+                                        <option value="female">Female</option>
+                                    </select>
+                                </div>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-gray-400 mb-2">City of Birth</label>
                                 <input type="text" id="city" placeholder="e.g. New York" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-400 mb-2">Timezone</label>
-                                <select id="timezone" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all"></select>
-                                <p class="text-xs text-gray-600 mt-1" id="tzOffsetDisplay"></p>
+                                <label class="block text-sm font-medium text-gray-400 mb-2">Timezone <span class="text-xs text-emerald-400/70 font-normal">· auto from city</span></label>
+                                <div class="w-full p-3 rounded-xl bg-gray-800/60 border border-gray-700 flex items-center justify-between gap-2">
+                                    <span id="tzOffsetDisplay" class="text-sm text-gray-300 truncate">Type a city above…</span>
+                                    <button type="button" onclick="toggleManualTz('timezone')" class="text-xs text-purple-400 hover:text-purple-300 shrink-0 whitespace-nowrap">set manually</button>
+                                </div>
+                                <div id="timezoneManualWrap" class="hidden mt-2">
+                                    <select id="timezone" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all"></select>
+                                </div>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-gray-400 mb-2">System of Systems</label>
@@ -263,8 +346,15 @@
                 <div class="flex gap-2 flex-wrap mb-6">
                     <button onclick="loadLoreTab('spine')" id="lore-tab-spine" class="px-4 py-2 rounded-full text-sm font-medium nav-active transition-all">🧵 The Spine</button>
                     <button onclick="loadLoreTab('nawals')" id="lore-tab-nawals" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">☀️ Nawals</button>
+                    <button onclick="loadLoreTab('trecenas')" id="lore-tab-trecenas" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">🌀 Trecenas</button>
                     <button onclick="loadLoreTab('numbers')" id="lore-tab-numbers" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">🔢 Number Keys</button>
                     <button onclick="loadLoreTab('hdTypes')" id="lore-tab-hdTypes" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">✨ HD Types</button>
+                    <button onclick="loadLoreTab('zodiac')" id="lore-tab-zodiac" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">🌟 Zodiac</button>
+                    <button onclick="loadLoreTab('planets')" id="lore-tab-planets" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">🪐 Planets</button>
+                    <button onclick="loadLoreTab('houses')" id="lore-tab-houses" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">🏛️ Houses</button>
+                    <button onclick="loadLoreTab('aspects')" id="lore-tab-aspects" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">📐 Aspects</button>
+                    <button onclick="loadLoreTab('vedic')" id="lore-tab-vedic" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">🕉️ Nakshatras</button>
+                    <button onclick="loadLoreTab('chinese')" id="lore-tab-chinese" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">🐉 Chinese</button>
                 </div>
 
                 <div id="loreContainer" class="text-gray-600">Select a lore category above to explore.</div>
@@ -279,45 +369,48 @@
                 </div>
             </div>
 
-            <!-- ═══ DAY JOURNAL (Tata Riri's woven days) ═══ -->
-            <div id="view-daybook" class="hidden space-y-8 fade-in">
-                <div id="daybookIndex">
-                    <div class="flex items-center justify-between flex-wrap gap-3">
-                        <div>
-                            <h2 class="text-3xl font-bold text-white">🕯️ Day Journal</h2>
-                            <p class="text-gray-500 mt-1">Write into the day, keep your practices — and walk the trecena back.</p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button onclick="openToday()" class="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold hover:from-purple-500 hover:to-indigo-500 transition-all shadow-lg shadow-purple-500/20">✍️ Today's reflection</button>
-                            <button onclick="toggleHabitEditor()" class="px-4 py-2 bg-gray-800 text-gray-300 border border-gray-700 rounded-xl text-sm hover:bg-gray-700 transition-all">⚙️ Practices</button>
-                            <button onclick="weaveTodayFromJournal(this)" class="px-4 py-2 bg-amber-900/40 text-amber-200 border border-amber-500/30 rounded-xl text-sm hover:bg-amber-900/60 transition-all">🕯️ Weave today</button>
-                        </div>
+            <!-- ═══ LORE FORGE (enrich the sources) ═══ -->
+            <div id="view-forge" class="hidden space-y-8 fade-in">
+                <div class="flex items-start justify-between flex-wrap gap-3">
+                    <div>
+                        <h2 class="text-3xl font-bold text-white">🔥 Lore Forge</h2>
+                        <p class="text-gray-500 mt-1">Expand the sources each system draws on, then weave them into the archetypes.</p>
                     </div>
-
-                    <!-- Practices editor (the habit registry) -->
-                    <div id="habitEditor" class="hidden mt-6 bg-gray-900/60 rounded-2xl border border-gray-800 p-6">
-                        <div class="flex items-center justify-between mb-4">
-                            <h3 class="text-lg font-semibold text-white">⚙️ The practices you keep</h3>
-                            <p class="text-xs text-gray-500">Streaks run on the 13-day trecena, not the week.</p>
-                        </div>
-                        <div id="habitEditorRows" class="space-y-2"></div>
-                        <div class="flex items-center gap-2 mt-4">
-                            <button onclick="addHabitRow()" class="px-3 py-1.5 text-sm bg-gray-800 text-gray-300 border border-gray-700 rounded-lg hover:bg-gray-700 transition-all">+ Add a practice</button>
-                            <button onclick="saveHabits(this)" class="px-3 py-1.5 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-500 transition-all">Save practices</button>
-                        </div>
-                    </div>
-
-                    <div id="daybookContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
-                        <div class="text-gray-600 py-8">Opening the journal…</div>
+                    <div class="flex items-center gap-2">
+                        <label class="flex items-center gap-1.5 text-xs text-gray-400"><input type="checkbox" id="forgeForce" class="accent-amber-500"> re-weave (force)</label>
+                        <button id="forgeWeaveBtn" onclick="startWeave()" class="px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-xl text-sm font-semibold hover:from-amber-500 hover:to-orange-500 transition-all shadow-lg shadow-amber-500/20">🔥 Weave the lore</button>
                     </div>
                 </div>
-                <div id="dayReader" class="hidden max-w-3xl mx-auto">
-                    <button onclick="closeDay()" class="mb-6 text-sm text-amber-300 hover:text-amber-200 transition-colors">← back to the journal</button>
 
-                    <!-- The authored panel: trecena tracker, habits, reflection -->
-                    <section id="dayAuthored" class="bg-gray-900/60 rounded-3xl border border-gray-800 p-8 md:p-10 mb-6"></section>
+                <div class="flex gap-2 flex-wrap">
+                    <button onclick="switchForgeTab('coverage')" id="forge-tab-coverage" class="px-4 py-2 rounded-full text-sm font-medium nav-active transition-all">📊 Coverage</button>
+                    <button onclick="switchForgeTab('bookshelf')" id="forge-tab-bookshelf" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">📚 Bookshelf</button>
+                    <button onclick="switchForgeTab('sources')" id="forge-tab-sources" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">🗂️ All sources</button>
+                </div>
 
-                    <article id="dayContent" class="bg-gray-900/60 rounded-3xl border border-gray-800 p-8 md:p-12"></article>
+                <!-- Live weave status -->
+                <div id="forgeJob" class="hidden bg-gray-900/70 rounded-2xl border border-amber-500/30 p-4">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 inline-block animate-pulse"></span>
+                        <span id="forgeJobLabel" class="text-sm text-amber-200">Weaving…</span>
+                    </div>
+                    <pre id="forgeJobLog" class="text-xs text-gray-400 whitespace-pre-wrap max-h-48 overflow-y-auto font-mono"></pre>
+                </div>
+
+                <div id="forgeContainer" class="text-gray-600 py-8">Reading the forge…</div>
+            </div>
+
+            <!-- ═══ DAY JOURNAL (Tata Riri's woven days) ═══ -->
+            <div id="view-daybook" class="hidden fade-in">
+                <div class="max-w-2xl mx-auto">
+                    <div class="mb-8">
+                        <h2 class="text-3xl font-bold text-white">🕯️ Day Journal</h2>
+                        <p class="text-gray-500 mt-1">Write into the day, under its sky.</p>
+                    </div>
+                    <!-- The active day's page (today by default) -->
+                    <section id="dayPage" class="min-h-[16rem]"><div class="text-gray-600 py-8">Opening today…</div></section>
+                    <!-- Earlier entries -->
+                    <div id="journalEarlier" class="mt-12"></div>
                 </div>
             </div>
 
@@ -389,8 +482,14 @@
                             <input type="text" id="jCity" placeholder="e.g. Lagos" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
                         </div>
                         <div>
-                            <label class="block text-sm text-gray-400 mb-2">Timezone</label>
-                            <select id="jTimezone" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none"></select>
+                            <label class="block text-sm text-gray-400 mb-2">Timezone <span class="text-xs text-emerald-400/70">· auto from city</span></label>
+                            <div class="w-full p-3 rounded-xl bg-gray-800/60 border border-gray-700 flex items-center justify-between gap-2">
+                                <span id="jTzOffsetDisplay" class="text-sm text-gray-300 truncate">Type a city above…</span>
+                                <button type="button" onclick="toggleManualTz('jTimezone')" class="text-xs text-purple-400 hover:text-purple-300 shrink-0 whitespace-nowrap">set manually</button>
+                            </div>
+                            <div id="jTimezoneManualWrap" class="hidden mt-2">
+                                <select id="jTimezone" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none"></select>
+                            </div>
                         </div>
                         <button onclick="journeyNext(2)" class="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-bold transition-all transform hover:scale-[1.02]">Walk South →</button>
                     </div>
@@ -443,22 +542,43 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="glow-card space-y-4">
                         <h3 class="text-lg font-semibold text-purple-300">Person A</h3>
+                        <select id="synAPerson" onchange="pickSynastryPerson('a', this.value)" class="w-full p-3 rounded-xl bg-gray-800 border border-purple-700/40 text-white focus:ring-2 focus:ring-purple-500 outline-none">
+                            <option value="">— Choose from People, or enter below —</option>
+                        </select>
                         <input type="text" id="synAName" placeholder="Name (optional)" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none">
                         <div class="grid grid-cols-2 gap-3">
                             <input type="date" id="synADate" class="p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
                             <input type="time" id="synATime" class="p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
                         </div>
-                        <input type="text" id="synACity" placeholder="City of birth" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                        <input type="text" id="synACity" oninput="synTz.a=null" placeholder="City of birth" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
                     </div>
                     <div class="glow-card space-y-4">
                         <h3 class="text-lg font-semibold text-orange-300">Person B</h3>
+                        <select id="synBPerson" onchange="pickSynastryPerson('b', this.value)" class="w-full p-3 rounded-xl bg-gray-800 border border-orange-700/40 text-white focus:ring-2 focus:ring-orange-500 outline-none">
+                            <option value="">— Choose from People, or enter below —</option>
+                        </select>
                         <input type="text" id="synBName" placeholder="Name (optional)" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-orange-500 outline-none">
                         <div class="grid grid-cols-2 gap-3">
                             <input type="date" id="synBDate" class="p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
                             <input type="time" id="synBTime" class="p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
                         </div>
-                        <input type="text" id="synBCity" placeholder="City of birth" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                        <input type="text" id="synBCity" oninput="synTz.b=null" placeholder="City of birth" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
                     </div>
+                </div>
+                <div class="flex items-center justify-center gap-3 flex-wrap">
+                    <label class="text-sm text-gray-400">This bond is a</label>
+                    <select id="synRelation" class="p-2.5 rounded-xl bg-gray-800 border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-purple-500">
+                        <option value="">— unspecified —</option>
+                        <option>Lover</option>
+                        <option>Friend</option>
+                        <option>Colleague</option>
+                        <option>Mother</option>
+                        <option>Father</option>
+                        <option>Sister</option>
+                        <option>Brother</option>
+                        <option>Self</option>
+                    </select>
+                    <span class="text-xs text-gray-600">— this reframes the same mechanics by relationship</span>
                 </div>
                 <button id="synBtn" onclick="runSynastry()" class="w-full py-4 bg-gradient-to-r from-purple-600 to-orange-600 text-white rounded-2xl font-bold text-lg transition-all transform hover:scale-[1.01] active:scale-[0.99] shadow-xl">
                     Weave the Bond
@@ -493,7 +613,7 @@
 // ══════════════════════════════════════════════════
 // NAVIGATION
 // ══════════════════════════════════════════════════
-const views = ['dashboard', 'calculator', 'journey', 'synastry', 'people', 'daybook', 'lore', 'profiles'];
+const views = ['dashboard', 'calculator', 'journey', 'synastry', 'people', 'daybook', 'lore', 'forge', 'profiles'];
 
 function switchView(view) {
     views.forEach(v => {
@@ -507,8 +627,10 @@ function switchView(view) {
     if (view === 'dashboard') loadDashboard();
     if (view === 'profiles') loadBooks();
     if (view === 'people') loadPeople();
+    if (view === 'synastry') loadSynastryPeople();
     if (view === 'daybook') loadDaybook();
     if (view === 'lore') loadLoreTab(currentLoreTab || 'spine');
+    if (view === 'forge') loadForge();
     if (view === 'calculator') loadSystemSelector();
     if (view === 'dashboard' || view === 'calculator') populateTimezoneDropdown();
 }
@@ -546,44 +668,252 @@ function selectedSystems() {
 // ══════════════════════════════════════════════════
 // TIMEZONE DROPDOWN
 // ══════════════════════════════════════════════════
-function populateTimezoneDropdown(selectId = 'timezone', displayId = 'tzOffsetDisplay') {
+// ── Timezone helpers ───────────────────────────────────────────────────────
+// The full IANA zone list (every zone the engine knows), with a curated
+// fallback for older browsers that lack Intl.supportedValuesOf.
+const TZ_FALLBACK = ["Pacific/Pago_Pago","Pacific/Midway","Pacific/Honolulu","America/Anchorage","America/Los_Angeles","America/Phoenix","America/Denver","America/Chicago","America/New_York","America/Halifax","America/St_Johns","America/Sao_Paulo","Atlantic/Azores","Europe/London","Europe/Berlin","Europe/Paris","Europe/Stockholm","Europe/Helsinki","Europe/Moscow","Asia/Dubai","Asia/Kolkata","Asia/Bangkok","Asia/Shanghai","Asia/Tokyo","Australia/Sydney","Pacific/Auckland"];
+function allTimeZones() {
+    try {
+        if (typeof Intl.supportedValuesOf === 'function') {
+            const z = Intl.supportedValuesOf('timeZone');
+            if (z && z.length) return z;
+        }
+    } catch (e) {}
+    return TZ_FALLBACK;
+}
+
+// A noon-UTC instant on the given date, so the zone's *birth-date* DST state
+// is read (transitions happen near local dawn, never near noon UTC).
+function instantFor(dateStr) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(dateStr || '') ? new Date(dateStr + 'T12:00:00Z') : new Date();
+}
+
+// UTC offset in hours (may be fractional) for a zone AS OF a date — this is
+// the correctness fix: July in New York resolves to -4, January to -5.
+function tzOffsetFor(zone, dateStr) {
+    try {
+        const parts = new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(instantFor(dateStr));
+        const m = (parts.find(p => p.type === 'timeZoneName')?.value || '').match(/([+-])(\d{1,2})(?::(\d{2}))?/);
+        if (m) return (m[1] === '-' ? -1 : 1) * (parseInt(m[2]) + (m[3] ? parseInt(m[3]) / 60 : 0));
+    } catch (e) {}
+    return 0;
+}
+
+// Short abbreviation (EDT, GMT+1…) at a date, for the resolved-offset readout.
+function tzAbbrev(zone, dateStr) {
+    try {
+        const parts = new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'short' }).formatToParts(instantFor(dateStr));
+        return parts.find(p => p.type === 'timeZoneName')?.value || '';
+    } catch (e) { return ''; }
+}
+
+const fmtOffset = (off) => `UTC${off >= 0 ? '+' : '−'}${Number.isInteger(off) ? Math.abs(off) : Math.abs(off).toFixed(2).replace(/0+$/, '')}`;
+
+// The selected zone's numeric offset, resolved at the form's birth date.
+// All submit sites call this instead of reading a fixed number off the option.
+function selectedTzOffset(selectId, dateStr) {
+    const sel = document.getElementById(selectId);
+    if (!sel || !sel.value) return 0;
+    return tzOffsetFor(sel.value, dateStr);
+}
+
+// Reveal/hide the manual zone picker (the escape hatch for unknown cities).
+function toggleManualTz(selectId) {
+    const wrap = document.getElementById(selectId + 'ManualWrap');
+    if (wrap) wrap.classList.toggle('hidden');
+}
+
+function populateTimezoneDropdown(selectId = 'timezone', displayId = 'tzOffsetDisplay', dateInputId = 'birthDate', cityInputId = 'city') {
     const tzSelect = document.getElementById(selectId);
-    const tzOffsetDisplay = document.getElementById(displayId);
     if (!tzSelect || tzSelect.dataset.populated) return;
     tzSelect.dataset.populated = '1';
     const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const commonZones = ["Pacific/Pago_Pago","Pacific/Midway","Pacific/Honolulu","America/Anchorage","America/Los_Angeles","America/Phoenix","America/Denver","America/Chicago","America/New_York","America/Halifax","America/St_Johns","America/Sao_Paulo","Atlantic/Azores","Europe/London","Europe/Berlin","Europe/Paris","Europe/Stockholm","Europe/Helsinki","Europe/Moscow","Asia/Dubai","Asia/Kolkata","Asia/Bangkok","Asia/Shanghai","Asia/Tokyo","Australia/Sydney","Pacific/Auckland"];
-    const allZones = commonZones.includes(detected) ? commonZones : [detected, ...commonZones];
-    function getOffset(zone) {
-        const now = new Date();
-        const parts = new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(now);
-        const offsetPart = parts.find(p => p.type === 'timeZoneName');
-        if (offsetPart) {
-            const match = offsetPart.value.match(/([+-])(\d+):(\d+)/);
-            if (match) { const hrs = parseInt(match[2]), mins = parseInt(match[3]), sign = match[1] === '+' ? 1 : -1; return sign * (hrs + mins / 60); }
-        }
-        return 0;
+
+    // A live search box, injected above the select so any zone is findable.
+    const search = document.createElement('input');
+    search.type = 'text';
+    search.placeholder = '🔍 Search zones — city or region…';
+    search.className = 'w-full p-2 mb-2 rounded-lg bg-gray-800/70 border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-purple-500';
+    tzSelect.parentNode.insertBefore(search, tzSelect);
+
+    // Resolved-offset readout (reuse the page's element, or make one).
+    let display = displayId && document.getElementById(displayId);
+    if (!display) {
+        display = document.createElement('p');
+        display.className = 'text-xs text-gray-500 mt-1';
+        tzSelect.parentNode.insertBefore(display, tzSelect.nextSibling);
     }
-    allZones.forEach(zone => {
-        const offset = getOffset(zone);
-        const opt = document.createElement('option');
-        opt.value = offset;
-        const sign = offset >= 0 ? '+' : '';
-        opt.textContent = `${zone} (UTC${sign}${offset})`;
-        opt.dataset.zone = zone;
-        if (zone === detected) opt.selected = true;
-        tzSelect.appendChild(opt);
+
+    // Group zones by region into optgroups, value = IANA zone name.
+    const zones = allTimeZones();
+    const groups = {};
+    for (const z of zones) {
+        const region = z.includes('/') ? z.split('/')[0] : 'Other';
+        (groups[region] = groups[region] || []).push(z);
+    }
+    const nowDate = (document.getElementById(dateInputId)?.value) || '';
+    for (const region of Object.keys(groups).sort()) {
+        const og = document.createElement('optgroup');
+        og.label = region.replace(/_/g, ' ');
+        for (const zone of groups[region].sort()) {
+            const opt = document.createElement('option');
+            opt.value = zone;
+            const off = tzOffsetFor(zone, nowDate);
+            opt.textContent = `${zone.split('/').slice(1).join(' / ').replace(/_/g, ' ') || zone}  (${fmtOffset(off)})`;
+            opt.dataset.search = zone.toLowerCase().replace(/_/g, ' ');
+            if (zone === detected) opt.selected = true;
+            og.appendChild(opt);
+        }
+        tzSelect.appendChild(og);
+    }
+
+    const refresh = (note) => {
+        const zone = tzSelect.value;
+        const dateStr = document.getElementById(dateInputId)?.value || '';
+        const off = tzOffsetFor(zone, dateStr);
+        const abbr = tzAbbrev(zone, dateStr);
+        const when = note || (dateStr ? '— at birth date' : '— today');
+        display.innerHTML = `${zone} · ${fmtOffset(off)}${abbr ? ` (${abbr})` : ''} <span class="text-gray-600">${when}</span>`;
+    };
+
+    // Filter options live; hide emptied optgroups.
+    search.addEventListener('input', () => {
+        const q = search.value.trim().toLowerCase();
+        for (const og of tzSelect.querySelectorAll('optgroup')) {
+            let any = false;
+            for (const opt of og.children) {
+                const hit = !q || opt.dataset.search.includes(q);
+                opt.hidden = !hit;
+                if (hit) any = true;
+            }
+            og.hidden = !any;
+        }
     });
-    tzSelect.addEventListener('change', function() {
-        const val = this.value;
-        if (tzOffsetDisplay) tzOffsetDisplay.textContent = `UTC offset: ${val >= 0 ? '+' : ''}${val}`;
+
+    // ── Auto-resolve the zone from the typed city (the engine geocodes it) ──
+    const cityInput = document.getElementById(cityInputId);
+    const manualWrap = document.getElementById(selectId + 'ManualWrap');
+    let resolveTimer = null;
+    async function resolveFromCity() {
+        const city = cityInput?.value.trim();
+        if (!city) return;
+        const dateStr = document.getElementById(dateInputId)?.value || '';
+        try {
+            display.innerHTML = `<span class="text-gray-600">📍 locating ${city}…</span>`;
+            const res = await fetch(`/api/geocode?city=${encodeURIComponent(city)}${dateStr ? `&date=${dateStr}` : ''}`);
+            const data = await res.json();
+            if (data.ok && data.resolved && !tzSelect.dataset.manual) {
+                // Select the matching IANA zone if we carry it.
+                if ([...tzSelect.options].some(o => o.value === data.timezone)) {
+                    tzSelect.value = data.timezone;
+                }
+                const off = data.offsetHours != null ? data.offsetHours : tzOffsetFor(data.timezone, dateStr);
+                const abbr = tzAbbrev(data.timezone, dateStr);
+                display.innerHTML = `📍 <span class="text-emerald-300">${data.city}, ${data.country}</span> → ${data.timezone} · ${fmtOffset(off)}${abbr ? ` (${abbr})` : ''} <span class="text-gray-600">— auto from city</span>`;
+                if (manualWrap) manualWrap.classList.add('hidden');  // resolved → no need for the picker
+            } else if (data.ok && !data.resolved) {
+                refresh('— city not found, set manually');
+                if (manualWrap) manualWrap.classList.remove('hidden');  // reveal the escape hatch
+            }
+        } catch (e) {
+            refresh('');
+        }
+    }
+    if (cityInput) {
+        // Editing the city re-enables auto-resolve and debounces a lookup.
+        cityInput.addEventListener('input', () => {
+            tzSelect.dataset.manual = '';
+            clearTimeout(resolveTimer);
+            resolveTimer = setTimeout(resolveFromCity, 450);
+        });
+        cityInput.addEventListener('change', resolveFromCity);
+    }
+
+    // A deliberate manual pick stops the city from overriding it.
+    tzSelect.addEventListener('change', () => { tzSelect.dataset.manual = '1'; refresh('— manual'); });
+    // DST is birth-date dependent — recompute (or re-resolve) when it changes.
+    document.getElementById(dateInputId)?.addEventListener('change', () => {
+        if (!tzSelect.dataset.manual && cityInput?.value.trim()) resolveFromCity();
+        else refresh();
     });
-    tzSelect.dispatchEvent(new Event('change'));
+    refresh();
+    if (cityInput?.value.trim()) resolveFromCity();
 }
 
 // ══════════════════════════════════════════════════
 // DASHBOARD
 // ══════════════════════════════════════════════════
+// ── The main weaver — the owner profile the whole experience centres on ──
+let weaverSelf = null;
+function greetingFor() {
+    const h = new Date().getHours();
+    return h < 5 ? 'Still awake' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
+const RESO_STYLE = { Mirror: ['🪞', 'text-amber-300'], Gift: ['🎁', 'text-emerald-300'], 'Tonal Harmony': ['🎵', 'text-emerald-300'], 'Nawal Resonance': ['🌀', 'text-emerald-300'], Challenge: ['⚡', 'text-rose-300'] };
+
+async function loadWeaver() {
+    const host = document.getElementById('weaverBanner');
+    if (!host) return;
+    try {
+        const res = await fetch('/api/self');
+        const data = await res.json();
+        if (!data.ok) return;
+        weaverSelf = data.self;
+        const title = document.getElementById('dashboardTitle');
+        const transitEl = document.getElementById('weaverTransit');
+        if (!data.self) {
+            if (transitEl) transitEl.classList.add('hidden');
+            // No weaver set — invite the keeper to name themselves.
+            host.innerHTML = `<div class="glow-card flex items-center justify-between gap-3 flex-wrap" style="background:linear-gradient(135deg,rgba(76,29,149,.3),rgba(30,27,75,.4))">
+                <div><div class="text-sm font-semibold text-white">✺ Make this yours</div><p class="text-xs text-gray-400 mt-0.5">Mark your own ORIGIN Profile as <span class="text-purple-300">Self</span> to centre the circle on you.</p></div>
+                <div class="flex items-center gap-2">
+                    <select id="weaverPick" class="p-2 rounded-lg bg-gray-800 border border-gray-700 text-white text-sm outline-none">
+                        <option value="">— choose your profile —</option>
+                        ${(data.candidates || []).map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('')}
+                    </select>
+                    <button onclick="setWeaver()" class="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm hover:bg-purple-500 transition-all">This is me</button>
+                </div>
+            </div>`;
+            return;
+        }
+        const s = data.self, r = data.resonance, [glyph, color] = RESO_STYLE[r?.quality] || ['✦', 'text-gray-300'];
+        if (title) title.textContent = `${greetingFor()}, ${s.name.split(' ')[0]}`;
+        host.innerHTML = `<div class="glow-card" style="background:linear-gradient(135deg,rgba(76,29,149,.28),rgba(120,53,15,.2))">
+            <div class="flex items-center justify-between gap-4 flex-wrap">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-full bg-gradient-to-br from-purple-700/60 to-orange-700/50 border border-white/15 flex flex-col items-center justify-center shrink-0">
+                        <span class="text-lg font-bold text-white leading-none">${s.tone}</span>
+                        <span class="text-[9px] text-purple-200/80">${s.nawal}</span>
+                    </div>
+                    <div>
+                        <div class="text-lg font-bold text-white">${s.name} <span class="text-xs font-normal text-purple-300">✺ the weaver</span></div>
+                        <div class="text-xs text-gray-400">${s.tone} ${s.nawal} · ${s.hdType} · born ${s.date}</div>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div class="text-[10px] uppercase tracking-widest text-gray-500">Today holds you in</div>
+                    <div class="text-lg font-bold ${color}">${glyph} ${r ? r.quality : '—'}</div>
+                    ${r ? `<div class="text-[11px] text-gray-400 max-w-[16rem]">${r.effect}</div>` : ''}
+                </div>
+            </div>
+        </div>`;
+        // Today's sky against the weaver's own natal design.
+        if (s.date) loadTransits({ date: s.date, time: s.time, city: s.anchorCity || s.birthplace, timezone: s.anchorTz }, 'weaverTransit');
+    } catch (e) { /* personalization is optional */ }
+}
+
+async function setWeaver() {
+    const name = document.getElementById('weaverPick')?.value;
+    if (!name) return;
+    try {
+        const res = await fetch('/api/self', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        loadWeaver();
+        loadPeople && loadPeople();
+    } catch (e) { alert('Could not set the weaver: ' + e.message); }
+}
+
 async function loadDashboard() {
     document.getElementById('dashboardDate').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     try {
@@ -602,9 +932,59 @@ async function loadDashboard() {
     } catch (e) {
         console.error('Dashboard error:', e);
     }
+    loadWeaver();
     loadLoreHealth();
     loadTataRiri();
+    loadTodayPractice();
     loadPanchanga();
+}
+
+// A one-line reflection for today, inline on the dashboard. The full writing
+// page lives in the Day Journal view.
+let dashPractice = { date: null, text: '' };
+
+async function loadTodayPractice() {
+    const host = document.getElementById('todayPractice');
+    if (!host) return;
+    try {
+        const date = todayISO();
+        const res = await fetch('/api/journal?date=' + encodeURIComponent(date));
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        dashPractice = { date, text: data.entry.text || '' };
+        const prompt = data.prompt || '';
+        host.innerHTML = `
+            ${prompt ? `<p class="text-cyan-300/80 text-sm italic mb-3 max-w-xl mx-auto">Tata asks: ${prompt}</p>` : ''}
+            <div class="flex items-center gap-2 max-w-xl mx-auto">
+                <input id="dashReflect" value="${dashPractice.text.replace(/"/g, '&quot;')}" placeholder="A line for today…"
+                    onkeydown="if(event.key==='Enter')dashSaveReflection(this.nextElementSibling)"
+                    class="flex-1 bg-black/20 border border-white/10 rounded-xl px-4 py-2 text-sm text-gray-200 focus:border-emerald-500/50 focus:outline-none" />
+                <button onclick="dashSaveReflection(this)" class="px-4 py-2 bg-emerald-700/60 text-emerald-100 rounded-xl text-sm hover:bg-emerald-600/60 transition-all">Save</button>
+            </div>
+            <div id="dashPracticeMsg" class="text-xs text-gray-500 mt-2 h-4"></div>`;
+    } catch (e) {
+        host.innerHTML = `<div class="text-sm text-gray-600">The day rests — ${e.message}</div>`;
+    }
+}
+
+async function dashSaveReflection(btn) {
+    const input = document.getElementById('dashReflect');
+    if (input) dashPractice.text = input.value;
+    const msg = document.getElementById('dashPracticeMsg');
+    if (msg) msg.textContent = 'saving…';
+    try {
+        const res = await fetch('/api/journal', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date: dashPractice.date, text: dashPractice.text }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        dashPractice.text = data.entry.text;
+        if (msg) msg.textContent = data.entry.written ? 'woven into the vault ✓' : 'cleared';
+        setTimeout(() => { const m = document.getElementById('dashPracticeMsg'); if (m) m.textContent = ''; }, 2500);
+    } catch (e) {
+        if (msg) msg.textContent = 'save failed: ' + e.message;
+    }
 }
 
 async function loadPanchanga() {
@@ -629,8 +1009,9 @@ async function loadPanchanga() {
                 ${limb('Yoga', p.yoga.name, '')}
                 ${limb('Karana', p.karana.name, '')}
             </div>
-            ${data.nakshatraLore ? `<p class="text-gray-300 text-sm max-w-2xl mx-auto">The Moon rides <span class="text-rose-200">${p.nakshatra.name}</span> — ${data.nakshatraLore.deity}'s mansion (${data.nakshatraLore.symbol}). ${data.nakshatraLore.meaning}</p>` : ''}
-            ${data.tithiLore ? `<p class="text-rose-200/70 text-xs italic mt-2">${p.tithi.name}: ${data.tithiLore}</p>` : ''}`;
+            ${data.nakshatraLore ? `<p class="text-gray-300 text-sm max-w-2xl mx-auto">The Moon rides <button onclick="openCommentary('${p.nakshatra.name.replace(/'/g, "\\'")}')" class="text-rose-200 underline decoration-dotted decoration-rose-400/40 hover:text-rose-100 transition-colors">${p.nakshatra.name}</button> — ${data.nakshatraLore.deity}'s mansion (${data.nakshatraLore.symbol}). ${data.nakshatraLore.meaning} <span class="text-rose-300/60 text-xs">— tap the nakshatra for its woven sources</span></p>` : ''}
+            ${data.tithiLore ? `<p class="text-rose-200/70 text-xs italic mt-2">${p.tithi.name}: ${data.tithiLore}</p>` : ''}
+            ${renderKundali(data.vedic)}`;
     } catch (e) {
         host.innerHTML = `<div class="text-sm text-gray-600">Panchanga unavailable — ${e.message}</div>`;
     }
@@ -731,17 +1112,23 @@ function renderTodayEnergy(data) {
         <div class="text-sm text-gray-500 italic border-t border-gray-800 pt-3 mt-3">
             ${t.cross.center.nawal} — ${t.cross.center.english}
         </div>
+        ${t.longCount ? `<div class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-800 pt-3 mt-3 text-xs">
+            <span class="text-gray-400">Long Count <span class="text-amber-300 font-mono tracking-wider">${t.longCount.notation}</span></span>
+            <span class="text-gray-400">Haab' <span class="${t.haab && t.haab.isWayeb ? 'text-rose-300' : 'text-amber-300'}">${t.haab ? t.haab.notation : ''}${t.haab && t.haab.isWayeb ? ' ⚠ Wayeb\'' : ''}</span></span>
+        </div>` : ''}
     `;
 
     // Trecena
     document.getElementById('trecenaDay').textContent = `Day ${tr.day} of ${tr.totalDays}`;
     document.getElementById('trecenaContent').innerHTML = `
-        <div class="text-3xl font-bold text-indigo-400 mb-2">${tr.nawal}</div>
-        <div class="text-sm font-medium text-white mb-1">Trecena Day ${tr.day}</div>
-        <div class="w-full bg-gray-800 rounded-full h-2 mt-3 mb-3">
+        <div class="text-3xl font-bold text-indigo-400">${tr.nawal}</div>
+        ${tr.theme ? `<div class="text-sm text-indigo-200/80 mb-1">${tr.theme}</div>` : ''}
+        <div class="text-xs text-gray-500 mb-1">Day ${tr.day} of 13${tr.english ? ` · ${tr.english}` : ''}</div>
+        <div class="w-full bg-gray-800 rounded-full h-2 mt-2 mb-3">
             <div class="bg-indigo-500 h-2 rounded-full transition-all" style="width: ${(tr.day / tr.totalDays) * 100}%"></div>
         </div>
-        <p class="text-xs text-gray-400 leading-relaxed">${tr.nawalMeaning}</p>
+        <p class="text-xs text-gray-300 leading-relaxed text-left">${tr.reading || tr.nawalMeaning}</p>
+        ${tr.gift ? `<div class="flex flex-wrap gap-1.5 justify-center mt-3"><span class="px-2 py-0.5 rounded-full bg-emerald-900/40 text-emerald-300 text-[11px] border border-emerald-500/30">gift: ${tr.gift}</span><span class="px-2 py-0.5 rounded-full bg-rose-900/40 text-rose-300 text-[11px] border border-rose-500/30">shadow: ${tr.shadow}</span></div>` : ''}
     `;
 
     // Mayan Cross
@@ -820,7 +1207,7 @@ async function calculateOrigin() {
     const date = document.getElementById('birthDate').value;
     const time = document.getElementById('birthTime').value;
     const city = document.getElementById('city').value;
-    const timezone = document.getElementById('timezone').value;
+    const timezone = selectedTzOffset('timezone', date);
 
     if (!date || !time || !city) {
         alert('Please fill in all required fields');
@@ -833,7 +1220,8 @@ async function calculateOrigin() {
 
     try {
         const systems = selectedSystems();
-        const payload = JSON.stringify({ date, time, city, timezone: parseFloat(timezone), systems });
+        const gender = document.getElementById('calcGender')?.value || undefined;
+        const payload = JSON.stringify({ date, time, city, timezone: parseFloat(timezone), systems, gender });
         const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload };
         const [calcRes, coordRes] = await Promise.all([
             fetch('/api/calculate', opts),
@@ -961,8 +1349,261 @@ async function loadTransits(natal, panelId = 'transitPanel') {
     }
 }
 
+const CHINESE_GLYPH = { Rat: '🐀', Ox: '🐂', Tiger: '🐅', Rabbit: '🐇', Dragon: '🐉', Snake: '🐍', Horse: '🐎', Goat: '🐐', Monkey: '🐒', Rooster: '🐓', Dog: '🐕', Pig: '🐖' };
+const BAZI_ELEMENT_COLOR = { Wood: 'emerald', Fire: 'red', Earth: 'amber', Metal: 'slate', Water: 'sky' };
+
+// The Four Pillars (八字) chart: Year·Month·Day·Hour stem/branch columns, the
+// Day Master, and the five-element distribution across the eight characters.
+function renderBazi(b) {
+    const c = (el) => BAZI_ELEMENT_COLOR[el] || 'gray';
+    const pill = (el) => `<span class="px-2 py-0.5 rounded-full bg-${c(el)}-900/40 text-${c(el)}-300 text-xs border border-${c(el)}-500/30">${el}</span>`;
+    const col = (p, label, isDay) => `
+        <div class="flex-1 text-center p-2 ${isDay ? 'rounded-xl ring-1 ring-red-400/50 bg-red-900/10' : ''}">
+            <div class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">${label}${isDay ? ' · 日主' : ''}</div>
+            <div class="text-[10px] text-amber-300/70 h-3 leading-none">${isDay ? 'self' : (p.stemGod ? p.stemGod.cn : '')}</div>
+            <div class="text-3xl text-${c(p.stemElement)}-300 font-bold leading-none">${p.stemCn}</div>
+            <div class="text-[10px] text-gray-500 mb-1">${p.stem} · ${p.stemElement}</div>
+            <div class="text-3xl text-${c(p.branchElement)}-300/90 font-bold leading-none">${p.branchCn}</div>
+            <div class="text-[10px] text-gray-500">${p.branch} · ${p.animal}</div>
+            <div class="text-[10px] text-gray-600 h-3 leading-none">${p.branchGod ? p.branchGod.cn : ''}</div>
+        </div>`;
+    const counts = b.elementCounts;
+    const max = Math.max(...Object.values(counts), 1);
+    const bars = Object.entries(counts).map(([el, n]) => `
+        <div class="flex items-center gap-2">
+            <span class="w-12 text-xs text-${c(el)}-300">${el}</span>
+            <div class="flex-1 h-2 bg-gray-800 rounded-full overflow-hidden"><div class="h-full bg-${c(el)}-500" style="width:${(n / max) * 100}%"></div></div>
+            <span class="w-4 text-xs text-gray-500 text-right">${n}</span>
+        </div>`).join('');
+    const dm = b.dayMaster;
+    const strColor = { Strong: 'text-orange-300', Balanced: 'text-emerald-300', Weak: 'text-sky-300' }[dm.strength] || 'text-gray-300';
+    // The named Ten Gods present across the chart's stems (the day stem is self).
+    const gods = [b.year.stemGod, b.month.stemGod, b.hasTime ? b.hour.stemGod : null]
+        .filter(Boolean).map(g => `<span class="text-xs text-gray-400">${g.en} <span class="text-gray-600">${g.cn}</span></span>`).join('<span class="text-gray-700 mx-1">·</span>');
+    return `
+        <div class="mt-6 pt-6 border-t border-gray-800">
+            <div class="flex items-baseline justify-between mb-3 flex-wrap gap-1">
+                <h4 class="text-sm uppercase tracking-widest text-red-300/80">Four Pillars · 八字</h4>
+                <span class="text-xs text-gray-500">Day Master: <span class="text-white font-medium">${dm.label}</span> ${dm.stemCn} · <span class="${strColor} font-medium">${dm.strength}</span> <span class="text-gray-600">(${dm.ratio}% support)</span></span>
+            </div>
+            <div class="flex gap-1 bg-gray-800/40 rounded-2xl p-2 mb-4">
+                ${col(b.year, 'Year')}${col(b.month, 'Month')}${col(b.day, 'Day', true)}${b.hasTime ? col(b.hour, 'Hour') : '<div class="flex-1 self-center text-center p-2 text-[10px] text-gray-600">Hour<br>(needs birth time)</div>'}
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <div class="text-[10px] uppercase tracking-widest text-gray-500 mb-2">Five elements</div>
+                    <div class="space-y-1.5">${bars}</div>
+                </div>
+                <div>
+                    <div class="text-[10px] uppercase tracking-widest text-gray-500 mb-2">Balance · 用神</div>
+                    <p class="text-sm ${strColor} mb-2">${dm.label} is <span class="font-semibold">${dm.strength.toLowerCase()}</span>${dm.strength === 'Strong' ? ' — it can spend itself; lean into what drains it.' : dm.strength === 'Weak' ? ' — it needs feeding; lean into what supports it.' : ' — fairly even; nudge toward what it lacks.'}</p>
+                    <div class="flex flex-wrap items-center gap-1.5 mb-1.5"><span class="text-xs text-emerald-400/80 w-14">favor</span>${dm.favorable.map(pill).join(' ')}</div>
+                    <div class="flex flex-wrap items-center gap-1.5"><span class="text-xs text-rose-400/80 w-14">temper</span>${dm.unfavorable.map(pill).join(' ')}</div>
+                    ${gods ? `<div class="text-[10px] uppercase tracking-widest text-gray-500 mt-3 mb-1">Ten Gods · 十神</div><div class="flex flex-wrap gap-x-1 gap-y-0.5">${gods}</div>` : ''}
+                </div>
+            </div>
+            <p class="text-xs text-gray-500 mt-3">Strongest <span class="text-${c(b.dominant)}-300">${b.dominant}</span>${b.missing.length ? ` · missing <span class="text-gray-400">${b.missing.join(', ')}</span>` : ' · all five present'}. <span class="text-gray-600">扶抑 support-or-restrain method; month uses fixed solar-term dates (±1–2 days).</span></p>
+            ${renderLuck(b.luck, c)}
+        </div>`;
+}
+
+// The Luck Pillars (大運) timeline — decade cycles, each tinted by whether it
+// feeds (favor) or drains (temper) the Day Master.
+function renderLuck(L, c) {
+    if (!L) return '';
+    const tint = { favor: 'border-emerald-500/40 bg-emerald-900/15', temper: 'border-rose-500/40 bg-rose-900/15', neutral: 'border-gray-700 bg-gray-800/40' };
+    const dot = { favor: '<span class="text-emerald-400">▲ favor</span>', temper: '<span class="text-rose-400">▼ temper</span>', neutral: '<span class="text-gray-600">○</span>' };
+    const cells = L.pillars.map(p => `
+        <div class="shrink-0 w-[4.5rem] text-center p-2 rounded-xl border ${tint[p.favor]}">
+            <div class="text-[10px] text-gray-500">${p.fromAge}–${p.toAge}</div>
+            <div class="text-2xl text-${c(p.stemElement)}-300 font-bold leading-tight">${p.stemCn}</div>
+            <div class="text-2xl text-${c(p.branchElement)}-300/90 font-bold leading-tight">${p.branchCn}</div>
+            <div class="text-[9px] text-gray-500 mt-0.5">${p.animal}</div>
+            <div class="text-[9px] text-amber-300/70">${p.stemGod.cn}</div>
+        </div>`).join('');
+    return `
+        <div class="mt-5 pt-5 border-t border-gray-800">
+            <div class="flex items-baseline justify-between mb-3 flex-wrap gap-1">
+                <h4 class="text-sm uppercase tracking-widest text-red-300/80">Luck Pillars · 大運</h4>
+                <span class="text-xs text-gray-500">${L.direction} · starts age ${L.startAge}${L.assumedGender ? ' · <span class="text-amber-400/80">set gender for accuracy</span>' : ` · ${L.gender}`}</span>
+            </div>
+            <div class="flex gap-2 overflow-x-auto pb-2">${cells}</div>
+            <p class="text-xs text-gray-600 mt-2">Each ${'≈'}10-year cycle, stepping from the Month pillar. Green decades feed your Day Master; red ones tax it.</p>
+        </div>`;
+}
+
+// ── The natal chart wheel (SVG) ─────────────────────────────────────────────
+// A zodiac-fixed wheel: 0° Aries at the left, signs counterclockwise. Planets
+// are placed by ecliptic longitude; the engine's pre-computed aspects are drawn
+// as lines across the centre, coloured by harmony/tension.
+const PLANET_GLYPH = { sun: '☉', moon: '☽', mercury: '☿', venus: '♀', mars: '♂', jupiter: '♃', saturn: '♄', uranus: '♅', neptune: '♆', pluto: '♇', ascendant: 'Asc', midheaven: 'MC', northnode: '☊', southnode: '☋', chiron: '⚷' };
+const SIGN_GLYPHS = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'];
+const ELEMENT_HUE = ['#f87171', '#a3a3a3', '#fbbf24', '#a3a3a3', '#f87171', '#a3a3a3', '#fbbf24', '#38bdf8', '#f87171', '#a3a3a3', '#fbbf24', '#38bdf8']; // by sign, fire/air/earth/water-ish
+const ASPECT_COLOR = { trine: '#34d399', sextile: '#34d399', square: '#f43f5e', opposition: '#f43f5e', conjunction: '#fbbf24', quincunx: '#9ca3af', semisextile: '#9ca3af' };
+
+function renderNatalWheel(astro) {
+    if (!astro) return '';
+    const C = 180, Router = 172, Rsign = 142, Rplanet = 118, Rhub = 104;
+    const pos = (lon, r) => { const a = (180 - lon) * Math.PI / 180; return [C + r * Math.cos(a), C - r * Math.sin(a)]; };
+    const num = (b) => (b && typeof b.longitude === 'number') ? b.longitude : null;
+
+    // Gather every body with a longitude.
+    const points = {};
+    if (num(astro.sun) != null) points.sun = astro.sun.longitude;
+    if (num(astro.moon) != null) points.moon = astro.moon.longitude;
+    if (num(astro.rising) != null) points.ascendant = astro.rising.longitude;
+    if (num(astro.midheaven) != null) points.midheaven = astro.midheaven.longitude;
+    for (const [k, v] of Object.entries(astro.planets || {})) if (num(v) != null) points[k] = v.longitude;
+
+    // Outer ring + 12 sign sectors.
+    let svg = `<circle cx="${C}" cy="${C}" r="${Router}" fill="none" stroke="#374151" stroke-width="1"/>`;
+    svg += `<circle cx="${C}" cy="${C}" r="${Rsign}" fill="none" stroke="#374151" stroke-width="1"/>`;
+    svg += `<circle cx="${C}" cy="${C}" r="${Rhub}" fill="none" stroke="#1f2937" stroke-width="1"/>`;
+    for (let i = 0; i < 12; i++) {
+        const [x1, y1] = pos(i * 30, Rsign), [x2, y2] = pos(i * 30, Router);
+        svg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#374151" stroke-width="1"/>`;
+        const [gx, gy] = pos(i * 30 + 15, (Rsign + Router) / 2);
+        svg += `<text x="${gx.toFixed(1)}" y="${(gy + 5).toFixed(1)}" text-anchor="middle" font-size="15" fill="${ELEMENT_HUE[i]}">${SIGN_GLYPHS[i]}</text>`;
+    }
+
+    // Aspect lines across the hub.
+    for (const a of (astro.aspects || [])) {
+        const l1 = points[a.planet1], l2 = points[a.planet2];
+        if (l1 == null || l2 == null) continue;
+        const [x1, y1] = pos(l1, Rhub), [x2, y2] = pos(l2, Rhub);
+        const col = ASPECT_COLOR[a.aspect] || '#6b7280';
+        svg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="1" opacity="0.5"/>`;
+    }
+
+    // Planet markers.
+    for (const [name, lon] of Object.entries(points)) {
+        const [dx, dy] = pos(lon, Rsign - 8);                 // tick on the ring
+        const [px, py] = pos(lon, Rplanet);                   // glyph
+        svg += `<line x1="${dx.toFixed(1)}" y1="${dy.toFixed(1)}" x2="${pos(lon, Rhub)[0].toFixed(1)}" y2="${pos(lon, Rhub)[1].toFixed(1)}" stroke="#4b5563" stroke-width="0.5" opacity="0.4"/>`;
+        svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="11" fill="#0b1120" stroke="#475569" stroke-width="1"/>`;
+        const isAngle = name === 'ascendant' || name === 'midheaven';
+        svg += `<text x="${px.toFixed(1)}" y="${(py + (isAngle ? 3 : 5)).toFixed(1)}" text-anchor="middle" font-size="${isAngle ? 8 : 13}" fill="${isAngle ? '#fbbf24' : '#e0e7ff'}">${PLANET_GLYPH[name] || name[0].toUpperCase()}</text>`;
+    }
+    return `<svg viewBox="0 0 360 360" class="w-full max-w-md mx-auto" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
+}
+
+// ── I Ching hexagram — the Unicode hexagram is the King Wen 6-line figure.
+function renderHexagram(iching) {
+    if (!iching || !iching.number) return '';
+    const glyph = String.fromCodePoint(0x4DC0 + (iching.number - 1));
+    return `<div class="flex flex-col items-center mt-2">
+        <div class="leading-none text-emerald-200" style="font-size:96px">${glyph}</div>
+        <div class="text-xs text-gray-500 mt-1">Hexagram ${iching.number} · read bottom to top</div>
+    </div>`;
+}
+
+// ── Mayan Cross — the five directions rendered with the carved glyph images.
+const NAWAL_IMG = { Imox: 'D01-Imix', "Iq'": 'D02-Ik', "Aq'ab'al": 'D03-Akbal', "K'at": 'D04-Kan', Kan: 'D05-Chikchan', Kame: 'D06-Kimi', Kej: 'D07-Manik', "Q'anil": 'D08-Lamat', Toj: 'D09-Muluk', "Tz'i'": 'D10-Ok', "B'atz'": 'D11-Chuwen', E: 'D12-Eb', Aj: 'D13-Ben', Ix: 'D14-Ix', "Tz'ikin": 'D15-Men', Ajmaq: 'D16-Kib', "No'j": 'D17-Kaban', Tijax: 'D18-Etznab', Kawoq: 'D19-Kawak', Ajpu: 'D20-Ajaw' };
+function crossCell(p, label, color) {
+    if (!p) return '<div></div>';
+    const img = NAWAL_IMG[p.nawal];
+    const face = img
+        ? `<img src="/assets/glyphs/${img}.png" alt="${p.nawal}" class="w-12 h-12 object-contain rounded-lg bg-amber-50/90 p-1" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'text-3xl',textContent:'${(NAWAL_GLYPH[p.nawal] || '✦')}'}))">`
+        : `<span class="text-3xl">${NAWAL_GLYPH[p.nawal] || '✦'}</span>`;
+    return `<div class="flex flex-col items-center gap-1 p-2">
+        ${face}
+        <div class="text-[10px] uppercase tracking-widest ${color}">${label}</div>
+        <div class="text-xs text-white font-medium">${p.number} ${p.nawal}</div>
+    </div>`;
+}
+function renderMayanCross(cross) {
+    if (!cross) return '';
+    return `<div class="grid grid-cols-3 gap-1 max-w-xs mx-auto items-center mt-2">
+        <div></div>${crossCell(cross.north, 'North · Conception', 'text-gray-400')}<div></div>
+        ${crossCell(cross.west, 'West · Challenge', 'text-rose-400')}
+        ${crossCell(cross.center, 'Center', 'text-amber-300')}
+        ${crossCell(cross.east, 'East · Gift', 'text-emerald-400')}
+        <div></div>${crossCell(cross.south, 'South · Destiny', 'text-gray-400')}<div></div>
+    </div>`;
+}
+
+// ── Vedic — a South-Indian rashi chart (fixed signs; planets dropped in cells).
+const RASHI_CELL = { Pisces: [0, 0], Aries: [0, 1], Taurus: [0, 2], Gemini: [0, 3], Aquarius: [1, 0], Cancer: [1, 3], Capricorn: [2, 0], Leo: [2, 3], Sagittarius: [3, 0], Scorpio: [3, 1], Libra: [3, 2], Virgo: [3, 3] };
+function renderKundali(vedic) {
+    if (!vedic) return '';
+    const moonSign = vedic.moonRashi?.english;
+    const sunSign = vedic.sun?.rashi?.english;
+    const placed = {};
+    if (moonSign) (placed[moonSign] = placed[moonSign] || []).push('☽');
+    if (sunSign) (placed[sunSign] = placed[sunSign] || []).push('☉');
+    const cells = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+        const sign = Object.keys(RASHI_CELL).find(s => RASHI_CELL[s][0] === r && RASHI_CELL[s][1] === c);
+        if (!sign) { cells.push('<div></div>'); continue; }
+        const here = placed[sign] || [];
+        const isJanma = sign === moonSign;
+        cells.push(`<div class="aspect-square border border-rose-500/20 ${isJanma ? 'bg-rose-900/20' : 'bg-black/20'} rounded p-1 flex flex-col">
+            <span class="text-[8px] text-rose-300/60">${sign.slice(0, 3)}</span>
+            <span class="flex-1 flex items-center justify-center text-lg text-rose-100">${here.join(' ')}</span>
+        </div>`);
+    }
+    // Fill the central 2×2 (indices 5,6,9,10) with the chart label.
+    cells[5] = '<div class="aspect-square flex items-center justify-center text-[9px] uppercase tracking-widest text-rose-300/70">Rāśi</div>';
+    cells[6] = '<div class="aspect-square flex items-center justify-center text-[9px] text-gray-500">D-1</div>';
+    cells[9] = '<div class="aspect-square flex items-center justify-center text-[9px] text-gray-500">Janma</div>';
+    cells[10] = `<div class="aspect-square flex items-center justify-center text-[10px] text-rose-200">${moonSign || '—'}</div>`;
+    return `<div class="grid grid-cols-4 gap-1 max-w-xs mx-auto mt-2">${cells.join('')}</div>
+        <p class="text-[10px] text-gray-600 text-center mt-2">South-Indian rāśi chart · ☽ Moon (Janma Rāśi) &amp; ☉ Sun placed; full graha chart needs more ephemeris.</p>`;
+}
+
+// A compact Four-Pillars tile for the Origin Circle (stem/branch columns only).
+function renderBaziTile(b) {
+    if (!b) return '';
+    const c = (el) => BAZI_ELEMENT_COLOR[el] || 'gray';
+    const col = (p, label) => p ? `<div class="flex-1 text-center">
+        <div class="text-[8px] uppercase tracking-widest text-gray-500">${label}</div>
+        <div class="text-2xl text-${c(p.stemElement)}-300 leading-none">${p.stemCn}</div>
+        <div class="text-2xl text-${c(p.branchElement)}-300/90 leading-none">${p.branchCn}</div>
+        <div class="text-[8px] text-gray-500">${p.animal}</div>
+    </div>` : '';
+    return `<div class="flex gap-1 justify-center mt-2">${col(b.year, 'Yr')}${col(b.month, 'Mo')}${col(b.day, 'Dy·日')}${b.hasTime ? col(b.hour, 'Hr') : ''}</div>
+        <div class="text-[10px] text-center text-gray-500 mt-1">Day Master: ${b.dayMaster.label}</div>`;
+}
+
+// ✺ The Origin Circle — the whole self gathered into one mandala of charts,
+// with the cross-system coordinate at its heart.
+function renderOriginCircle(data) {
+    const { astro, mayan, iching, bazi, chinese, vedic, bodygraphSvg } = data;
+    const sign = (b) => b?.sign?.name || '—';
+    const tile = (title, glyph, body) => body ? `
+        <div class="bg-gray-900/60 rounded-2xl border border-gray-800 p-4 flex flex-col">
+            <div class="text-[10px] uppercase tracking-widest text-gray-500 mb-1 text-center">${glyph} ${title}</div>
+            <div class="flex-1 flex items-center justify-center">${body}</div>
+        </div>` : '';
+
+    // The heart — the cross-system coordinate.
+    const heart = `
+        <div class="relative rounded-full mx-auto mb-6 w-44 h-44 flex flex-col items-center justify-center text-center bg-gradient-to-br from-indigo-900/60 via-purple-900/50 to-orange-900/50 border border-white/15 shadow-2xl">
+            <div class="text-[9px] uppercase tracking-[0.25em] text-purple-300/70">Origin</div>
+            <div class="text-2xl font-bold text-white leading-tight">${mayan ? mayan.tone + ' ' + mayan.nawal : ''}</div>
+            <div class="text-[11px] text-gray-300 mt-1">${astro ? '☉ ' + sign(astro.sun) : ''}</div>
+            <div class="text-[11px] text-gray-400">${astro ? '☽ ' + sign(astro.moon) + ' · ' + sign(astro.rising) + ' ↑' : ''}</div>
+            <div class="text-[10px] text-amber-300/80 mt-1">${bazi ? bazi.dayMaster.label : ''}${chinese ? ' · ' + (CHINESE_GLYPH[chinese.animal] || '') : ''}</div>
+        </div>`;
+
+    return `
+        <div class="bg-gradient-to-br from-gray-900 to-gray-950 p-6 md:p-8 rounded-3xl border border-purple-500/20 shadow-2xl">
+            <h3 class="text-sm uppercase tracking-[0.3em] text-purple-300 mb-6 text-center">✺ The Origin Circle</h3>
+            ${heart}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${tile('Natal Wheel', '🌟', astro && astro.planets ? renderNatalWheel(astro) : '')}
+                ${tile('BodyGraph', '✨', bodygraphSvg ? `<div class="max-w-[200px]">${bodygraphSvg}</div>` : '')}
+                ${tile('Mayan Cross', '☀️', mayan && mayan.cross ? renderMayanCross(mayan.cross) : '')}
+                ${tile('I Ching', '☯️', iching ? renderHexagram(iching) : '')}
+                ${tile('Vedic Kundali', '🕉️', vedic ? renderKundali(vedic) : '')}
+                ${tile('Four Pillars', '☷', bazi ? renderBaziTile(bazi) : '')}
+            </div>
+            <p class="text-xs text-gray-600 text-center mt-5">Six traditions, one circle. Full readings of each follow below.</p>
+        </div>`;
+}
+
 function buildBlueprintHTML(data, coordinate, transitPanelId = 'transitPanel') {
-    const { hd, mayan, astro, synthesis, bodygraphSvg, iching, findings, location } = data;
+    const { hd, mayan, astro, synthesis, bodygraphSvg, iching, findings, location, chinese, bazi, longCount, haab } = data;
     const cross = mayan.cross;
     const signOf = (b) => b?.sign?.name || (typeof b?.sign === 'string' ? b.sign : '—');
 
@@ -1004,6 +1645,8 @@ function buildBlueprintHTML(data, coordinate, transitPanelId = 'transitPanel') {
             ${synthesisParas}
             ${locationLine}
         </div>
+
+        ${renderOriginCircle(data)}
 
         ${renderFindings(findings)}
 
@@ -1049,32 +1692,30 @@ function buildBlueprintHTML(data, coordinate, transitPanelId = 'transitPanel') {
                         <div class="text-3xl font-bold text-white">${mayan.kin} ${mayan.nawal}</div>
                         <div class="text-orange-300">${cross.center.english}</div>
                     </div>
-                    <div class="grid grid-cols-2 gap-3 text-sm">
-                        <div class="p-3 bg-gray-800 rounded-xl border border-gray-700">
-                            <span class="text-orange-400 font-bold block text-xs">North (Conception)</span>
-                            <span class="text-white">${cross.north.number} ${cross.north.nawal}</span>
+                    ${longCount ? `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2">
+                        <div class="p-4 bg-gray-800 rounded-2xl border border-amber-500/20">
+                            <div class="text-[10px] uppercase tracking-widest text-amber-400/80 mb-1">Long Count · the day-count</div>
+                            <div class="text-2xl font-bold text-white tracking-wider">${longCount.notation}</div>
+                            <div class="text-[11px] text-gray-500 mt-1">b'ak'tun · k'atun · tun · winal · k'in — ${longCount.daysSinceCreation.toLocaleString()} days since creation</div>
                         </div>
-                        <div class="p-3 bg-gray-800 rounded-xl border border-gray-700">
-                            <span class="text-orange-400 font-bold block text-xs">South (Destiny)</span>
-                            <span class="text-white">${cross.south.number} ${cross.south.nawal}</span>
-                        </div>
-                        <div class="p-3 bg-gray-800 rounded-xl border border-gray-700">
-                            <span class="text-orange-400 font-bold block text-xs">West (Challenge)</span>
-                            <span class="text-white">${cross.west.number} ${cross.west.nawal}</span>
-                        </div>
-                        <div class="p-3 bg-gray-800 rounded-xl border border-gray-700">
-                            <span class="text-orange-400 font-bold block text-xs">East (Gift)</span>
-                            <span class="text-white">${cross.east.number} ${cross.east.nawal}</span>
+                        <div class="p-4 bg-gray-800 rounded-2xl border ${haab && haab.isWayeb ? 'border-rose-500/40' : 'border-gray-700'}">
+                            <div class="text-[10px] uppercase tracking-widest text-amber-400/80 mb-1">Haab' · the solar year</div>
+                            <div class="text-2xl font-bold text-white">${haab ? haab.notation : ''}${haab && haab.isWayeb ? ' <span class="text-rose-400 text-sm">⚠ Wayeb\'</span>' : ''}</div>
+                            <div class="text-[11px] text-gray-500 mt-1">${haab && haab.isWayeb ? 'one of the 5 nameless days' : (haab ? haab.monthLore : '')}</div>
                         </div>
                     </div>
+                    ${haab && haab.isWayeb ? `<div class="p-3 mb-2 rounded-xl bg-rose-900/20 border border-rose-500/30 text-xs text-rose-200/80"><strong>⚠ Born in the Wayeb'.</strong> ${haab.wayeb.character}</div>` : ''}` : ''}
+                    <div class="text-[10px] uppercase tracking-widest text-orange-300/70 text-center">The Daily Cross</div>
+                    ${renderMayanCross(cross)}
                 </div>
 
                 ${iching ? `
                 <div class="bg-gray-900 p-8 rounded-3xl border border-emerald-500/30 shadow-xl">
                     <h3 class="text-2xl font-bold text-emerald-400 flex items-center gap-2 mb-4"><span>☯️</span> I Ching</h3>
-                    <div class="text-center">
-                        <div class="text-4xl font-bold text-white mb-2">${iching.hexagram}</div>
-                        <div class="text-lg text-emerald-300">${iching.name || '—'}</div>
+                    ${renderHexagram(iching)}
+                    <div class="text-center mt-3">
+                        <div class="text-lg text-emerald-300">${iching.number} — ${iching.name || '—'}</div>
                         ${iching.meaning ? `<p class="text-gray-400 text-sm mt-2">${iching.meaning}</p>` : ''}
                     </div>
                 </div>` : ''}
@@ -1089,9 +1730,41 @@ function buildBlueprintHTML(data, coordinate, transitPanelId = 'transitPanel') {
                         <div class="flex justify-between"><span class="text-gray-400">Balance</span><span class="text-white font-medium">${astro.balance?.dominantElement?.name || '—'} · ${astro.balance?.dominantModality?.name || '—'}</span></div>
                     </div>
                     ${astro.bigThree ? `<p class="text-xs text-gray-500 mt-4">${astro.bigThree}</p>` : ''}
+                    ${astro.planets ? `
+                    <div class="mt-5 pt-5 border-t border-gray-800">
+                        <div class="text-[10px] uppercase tracking-widest text-blue-300/70 mb-2 text-center">Natal Wheel</div>
+                        ${renderNatalWheel(astro)}
+                        <div class="flex flex-wrap gap-x-4 gap-y-1 justify-center mt-2 text-[10px] text-gray-500">
+                            <span><span class="text-emerald-400">—</span> harmonious (△ ⚹)</span>
+                            <span><span class="text-rose-400">—</span> tension (□ ☍)</span>
+                            <span><span class="text-amber-400">—</span> conjunction (☌)</span>
+                        </div>
+                    </div>` : ''}
                 </div>` : ''}
             </div>
         </div>
+
+        ${chinese ? `
+        <div class="bg-gray-900 p-8 rounded-3xl border border-red-500/30 shadow-xl">
+            <h3 class="text-2xl font-bold text-red-400 flex items-center gap-2 mb-4"><span>🐉</span> Chinese Zodiac</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="md:col-span-1 text-center p-5 bg-gradient-to-br from-red-900/40 to-amber-900/30 rounded-2xl border border-red-500/20">
+                    <div class="text-5xl mb-1">${CHINESE_GLYPH[chinese.animal] || '🐾'}</div>
+                    <div class="text-2xl font-bold text-white">${chinese.sexagenary}</div>
+                    <div class="text-sm text-red-200/80">${chinese.animalCn} · ${chinese.elementCn} · year ${chinese.year}</div>
+                </div>
+                <div class="md:col-span-2 space-y-2 text-sm">
+                    <p class="text-gray-300">${chinese.traits}.</p>
+                    <p class="text-xs text-gray-500">Element — ${chinese.elementQuality}</p>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-900/40 text-emerald-300 text-xs border border-emerald-500/30">gift: ${chinese.strength}</span>
+                        <span class="px-2.5 py-1 rounded-full bg-rose-900/40 text-rose-300 text-xs border border-rose-500/30">shadow: ${chinese.shadow}</span>
+                    </div>
+                    <p class="text-xs text-gray-500 pt-1">${chinese.trine} trine (with ${chinese.trineMates.join(' & ')}) · secret friend ${CHINESE_GLYPH[chinese.secretFriend] || ''} ${chinese.secretFriend} · clashes with ${CHINESE_GLYPH[chinese.clash] || ''} ${chinese.clash}</p>
+                </div>
+            </div>
+            ${bazi ? renderBazi(bazi) : ''}
+        </div>` : ''}
 
         <div id="${transitPanelId}" class="bg-gray-900 p-8 rounded-3xl border border-cyan-500/30 shadow-xl">
             <div class="text-gray-600 text-sm">Reading today's sky against this design…</div>
@@ -1128,7 +1801,7 @@ function displayBlueprint(data, coordinate) {
             const response = await fetch('/api/profile', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, relation: document.getElementById('calcRelation').value || undefined, date: document.getElementById('birthDate').value, time: document.getElementById('birthTime').value, city: document.getElementById('city').value, timezone: parseFloat(document.getElementById('timezone').value) || 0, systems: window._lastSystems })
+                body: JSON.stringify({ name, relation: document.getElementById('calcRelation').value || undefined, date: document.getElementById('birthDate').value, time: document.getElementById('birthTime').value, city: document.getElementById('city').value, timezone: selectedTzOffset('timezone', document.getElementById('birthDate').value), systems: window._lastSystems })
             });
             const result = await response.json();
             if (result.ok) alert(`🕸️ ${name} is woven into ORIGIN-LORE — profile + Book of Origin created, ${result.bondsUpdated} bond${result.bondsUpdated === 1 ? '' : 's'} rewoven.`);
@@ -1148,28 +1821,85 @@ const BOND_STYLES = {
     dominance:       { cls: 'border-rose-500/40 text-rose-300', label: 'Dominance', desc: 'one transmits, the other receives' },
 };
 
+// Per-side timezone carried from a picked person (null → backend geocodes city).
+let synTz = { a: null, b: null };
+let synPeopleCache = [];
+
+// Populate both Void Bond pickers from the woven People in the vault.
+async function loadSynastryPeople() {
+    try {
+        const res = await fetch('/api/people');
+        const data = await res.json();
+        if (!data.ok) return;
+        synPeopleCache = data.people || [];
+        const opts = '<option value="">— Choose from People, or enter below —</option>' +
+            synPeopleCache.map(p => `<option value="${p.name.replace(/"/g, '&quot;')}">${p.name}${p.relation ? ` · ${p.relation}` : ''} — ${p.tone} ${p.nawal}</option>`).join('');
+        for (const id of ['synAPerson', 'synBPerson']) {
+            const sel = document.getElementById(id);
+            if (sel) { const keep = sel.value; sel.innerHTML = opts; sel.value = keep; }
+        }
+        // Centre the bond on the weaver — default Person A to Self if unset.
+        const self = synPeopleCache.find(p => p.relation === 'Self');
+        const aSel = document.getElementById('synAPerson');
+        if (self && aSel && !aSel.value) { aSel.value = self.name; pickSynastryPerson('a', self.name); }
+    } catch (e) { /* people are optional — manual entry still works */ }
+}
+
+// A picked person fills that side's fields and carries their birth-date offset.
+function pickSynastryPerson(side, name) {
+    const S = side.toUpperCase();
+    if (!name) { synTz[side] = null; return; }
+    const p = synPeopleCache.find(x => x.name === name);
+    if (!p) return;
+    document.getElementById(`syn${S}Name`).value = p.name;
+    document.getElementById(`syn${S}Date`).value = p.date || '';
+    document.getElementById(`syn${S}Time`).value = p.time || '';
+    document.getElementById(`syn${S}City`).value = p.anchorCity || p.birthplace || '';
+    synTz[side] = Number.isFinite(p.anchorTz) ? p.anchorTz : null;
+    // If a non-Self person carries a relation and the bond's is unset, suggest it.
+    const rel = document.getElementById('synRelation');
+    if (rel && !rel.value && p.relation && p.relation !== 'Self') rel.value = p.relation;
+}
+
+// Jump from a person card straight into a Void Bond with them as side A.
+async function bondWith(name) {
+    switchView('synastry');
+    await loadSynastryPeople();
+    const a = document.getElementById('synAPerson');
+    if (a) { a.value = name; pickSynastryPerson('a', name); }
+    const b = document.getElementById('synBPerson');
+    if (b) b.value = '';
+    document.getElementById('synResults')?.classList.add('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 async function runSynastry() {
-    const a = { date: document.getElementById('synADate').value, time: document.getElementById('synATime').value, city: document.getElementById('synACity').value, timezone: 0 };
-    const b = { date: document.getElementById('synBDate').value, time: document.getElementById('synBTime').value, city: document.getElementById('synBCity').value, timezone: 0 };
+    const a = { date: document.getElementById('synADate').value, time: document.getElementById('synATime').value, city: document.getElementById('synACity').value, timezone: synTz.a ?? 0 };
+    const b = { date: document.getElementById('synBDate').value, time: document.getElementById('synBTime').value, city: document.getElementById('synBCity').value, timezone: synTz.b ?? 0 };
     if (!a.date || !b.date) { alert('Both birth dates are required.'); return; }
     const nameA = document.getElementById('synAName').value.trim() || 'A';
     const nameB = document.getElementById('synBName').value.trim() || 'B';
     const btn = document.getElementById('synBtn');
     btn.disabled = true; btn.innerText = 'Weaving the bond…';
     try {
+        const relation = document.getElementById('synRelation').value || null;
         const res = await fetch('/api/synastry', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ a, b })
+            body: JSON.stringify({ a, b, relation })
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
         const s = data.synastry;
+        const lens = data.lens || {};
+        const relLabel = lens.relation ? `A ${lens.relation} bond` : 'This bond';
         const channels = (s.channels || []).map(c => {
             const st = BOND_STYLES[c.kind] || BOND_STYLES.companionship;
+            const voice = lens.channelVoice && lens.channelVoice[c.kind];
             return `<div class="p-4 bg-gray-900 rounded-2xl border ${st.cls.split(' ')[0]}">
                 <div class="text-xs uppercase tracking-widest ${st.cls.split(' ')[1]} mb-1">${st.label}</div>
                 <div class="text-white font-semibold">Channel of ${c.channel} <span class="text-gray-500 text-sm">(${c.gates.join('–')})</span></div>
                 <div class="text-xs text-gray-500">${c.theme} · ${st.desc}</div>
+                ${voice ? `<div class="text-xs text-purple-300/80 mt-1.5 italic">${relLabel} reads this as ${voice}.</div>` : ''}
             </div>`;
         }).join('');
         const shared = (s.sharedGates || []).map(g =>
@@ -1179,12 +1909,26 @@ async function runSynastry() {
         const v = data.vedic;
         const KUTA_LABEL = { varna: 'Varna · spirit', vashya: 'Vashya · control', tara: 'Tara · wellbeing', yoni: 'Yoni · instinct', grahaMaitri: 'Maitri · mind', gana: 'Gana · temperament', bhakoot: 'Bhakoot · emotion', nadi: 'Nadi · health' };
         const VERDICT_COLOR = { excellent: 'text-emerald-300', good: 'text-emerald-300', acceptable: 'text-amber-300', challenging: 'text-rose-300' };
-        let vedicBlock = '';
-        if (v) {
-            const bars = Object.entries(v.kutas).map(([k, kv]) => `
+        // Ashtakuta is a marriage-matching score — gate it by the relationship.
+        // Lover → full 36; Friend → full score but doshas de-emphasized;
+        // family/work/self → only the kutas that transfer (mind, temperament).
+        const relevance = lens.vedicRelevance || 'full';
+        const kutaCard = (k, kv) => `
                 <div class="p-2 rounded-lg bg-gray-900 border border-gray-800">
                     <div class="flex justify-between text-xs"><span class="text-gray-400">${KUTA_LABEL[k]}</span><span class="${kv.points === 0 ? 'text-rose-400' : 'text-rose-200'}">${kv.points}/${kv.max}</span></div>
-                </div>`).join('');
+                </div>`;
+        let vedicBlock = '';
+        if (v && relevance === 'minimal') {
+            const transfer = ['grahaMaitri', 'gana'].filter(k => v.kutas[k]);
+            vedicBlock = `<div>
+                <h4 class="text-lg font-bold text-white mb-1">🕉️ Vedic resonance</h4>
+                <p class="text-xs text-gray-500 mb-3">${v.nakshatras.join(' & ')} · ${v.rashis.join(' & ')}</p>
+                <div class="grid grid-cols-2 gap-2">${transfer.map(k => kutaCard(k, v.kutas[k])).join('')}</div>
+                <p class="text-[11px] text-gray-600 mt-2 italic">The full Ashtakuta is marriage-matching — for ${relLabel.toLowerCase()}, only mind (Maitri) and temperament (Gana) carry over. The 36-point score and its marriage doshas are set aside.</p>
+            </div>`;
+        } else if (v) {
+            const bars = Object.entries(v.kutas).map(([k, kv]) => kutaCard(k, kv)).join('');
+            const partial = relevance === 'partial';
             vedicBlock = `<div>
                 <h4 class="text-lg font-bold text-white mb-1">🕉️ Ashtakuta — Vedic compatibility</h4>
                 <p class="text-xs text-gray-500 mb-3">${v.nakshatras.join(' & ')} · ${v.rashis.join(' & ')}</p>
@@ -1193,10 +1937,66 @@ async function runSynastry() {
                     <div class="text-sm ${VERDICT_COLOR[v.verdict]} capitalize">${v.verdict}</div>
                 </div>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-2">${bars}</div>
-                ${v.doshas.length ? `<div class="mt-3 space-y-1">${v.doshas.map(d => `<p class="text-xs text-rose-300/80">⚠ ${d}</p>`).join('')}</div>` : '<p class="text-xs text-emerald-300/70 mt-3">No major doshas — the pulses and the rashi distance are clear.</p>'}
+                ${partial
+                    ? '<p class="text-xs text-amber-300/70 mt-3 italic">Shown in full, but the marriage-specific doshas (Nadi · health, Bhakoot · emotion) weigh lightly on a peer bond.</p>'
+                    : (v.doshas.length ? `<div class="mt-3 space-y-1">${v.doshas.map(d => `<p class="text-xs text-rose-300/80">⚠ ${d}</p>`).join('')}</div>` : '<p class="text-xs text-emerald-300/70 mt-3">No major doshas — the pulses and the rashi distance are clear.</p>')}
                 <p class="text-[11px] text-gray-600 mt-2 italic">North-Indian Ashtakuta; schools weight the Nadi and Bhakoot doshas differently — the codex names them rather than choose for you.</p>
             </div>`;
         }
+
+        const frameLine = lens.frame
+            ? `<p class="text-purple-200/80 text-sm italic mt-4 max-w-xl mx-auto">${lens.relation ? `<span class="text-purple-300 font-semibold not-italic">${lens.relation}.</span> ` : ''}${lens.frame}${lens.directional ? ' <span class="text-amber-300/70 not-italic">(directional — read it from elder to younger)</span>' : ''}</p>`
+            : '';
+        const g = lens.governor;
+        const governorBlock = g ? `<div class="bg-gray-900/60 rounded-2xl border border-amber-500/20 p-5 text-center">
+                <div class="text-xs uppercase tracking-widest text-amber-300/80 mb-2">The bond itself is governed by</div>
+                <div class="text-2xl font-bold text-white">${g.tone} ${g.nawal} <span class="text-gray-500 text-base">(${g.english}) · kin ${g.kin}</span></div>
+                ${g.meaning ? `<p class="text-sm text-gray-400 mt-1">${g.meaning}</p>` : ''}
+                ${g.gift ? `<p class="text-xs text-emerald-300/70 mt-1">its medicine: ${g.gift}</p>` : ''}
+            </div>` : '';
+
+        const ch = data.chinese;
+        const chQ = { Harmonious: 'text-emerald-300', Workable: 'text-amber-300', Tensile: 'text-amber-300', Challenging: 'text-rose-300' };
+        const chineseBlock = ch ? `<div class="bg-gray-900/60 rounded-2xl border border-red-500/20 p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h4 class="text-lg font-bold text-white flex items-center gap-2"><span>🐉</span> Chinese Zodiac</h4>
+                    <span class="text-sm font-semibold ${chQ[ch.quality] || 'text-gray-300'}">${ch.quality}</span>
+                </div>
+                <div class="flex items-center justify-center gap-5 mb-4">
+                    <span class="text-center"><span class="text-3xl block">${CHINESE_GLYPH[ch.a.animal] || '🐾'}</span><span class="text-xs text-gray-400">${ch.a.sexagenary}</span></span>
+                    <span class="text-gray-600">⛓️</span>
+                    <span class="text-center"><span class="text-3xl block">${CHINESE_GLYPH[ch.b.animal] || '🐾'}</span><span class="text-xs text-gray-400">${ch.b.sexagenary}</span></span>
+                </div>
+                <div class="space-y-1.5 text-sm">
+                    <p class="text-gray-300"><span class="text-red-300 font-medium">${ch.animal.kind}</span> — ${ch.animal.note}</p>
+                    <p class="text-gray-300"><span class="text-red-300 font-medium">${ch.element.kind}</span> — ${ch.element.note}</p>
+                </div>
+            </div>` : '';
+
+        const bz = data.bazi;
+        const bzColor = { Harmonious: 'text-emerald-300', Workable: 'text-amber-300', Tensile: 'text-amber-300', Challenging: 'text-rose-300' };
+        const helpLine = (h, who) => h > 0
+            ? `<span class="text-emerald-300">+${h}</span> ${who} brings ${h === 1 ? 'an element' : 'elements'} they need`
+            : (h < 0 ? `<span class="text-rose-300">${h}</span> ${who} brings what taxes them` : `<span class="text-gray-500">0</span> ${who} is element-neutral for them`);
+        const baziBlock = bz ? `<div class="bg-gray-900/60 rounded-2xl border border-red-500/20 p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h4 class="text-lg font-bold text-white flex items-center gap-2"><span>☯️</span> BaZi · Day Masters</h4>
+                    <span class="text-sm font-semibold ${bzColor[bz.quality] || 'text-gray-300'}">${bz.quality}${bz.mutual ? ' · mutual' : ''}</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div class="p-3 rounded-xl bg-black/20">
+                        <div class="text-white font-medium mb-1">${nameA} — ${bz.a.dayMaster}</div>
+                        <p class="text-xs text-gray-400">Their Day Master is your <span class="text-red-300">${bz.a.theirGod.en} ${bz.a.theirGod.cn}</span> — ${bz.a.theirGod.gloss}.</p>
+                        <p class="text-xs text-gray-500 mt-1">${helpLine(bz.a.helpFromOther, nameB)}.</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-black/20">
+                        <div class="text-white font-medium mb-1">${nameB} — ${bz.b.dayMaster}</div>
+                        <p class="text-xs text-gray-400">Their Day Master is your <span class="text-red-300">${bz.b.theirGod.en} ${bz.b.theirGod.cn}</span> — ${bz.b.theirGod.gloss}.</p>
+                        <p class="text-xs text-gray-500 mt-1">${helpLine(bz.b.helpFromOther, nameA)}.</p>
+                    </div>
+                </div>
+                <p class="text-sm text-gray-300 mt-3"><span class="text-red-300 font-medium">${bz.branch.kind}</span> — ${bz.branch.note}</p>
+            </div>` : '';
 
         document.getElementById('synResults').classList.remove('hidden');
         document.getElementById('synResults').innerHTML = `
@@ -1206,7 +2006,11 @@ async function runSynastry() {
                 <p class="text-gray-300 text-sm">${s.tzolkin.resonance.effect}</p>
                 <p class="text-xs text-gray-500 mt-3">Kins ${s.tzolkin.kins.join(' · ')} — ${s.tzolkin.nawals.join(' · ')}${s.tzolkin.sameNawal ? ' · same nawal' : ''}${s.tzolkin.sameTone ? ' · same tone' : ''}</p>
                 <p class="text-xs text-gray-500 mt-1">${s.humanDesign.types.join(' ⛓️ ')}</p>
+                ${frameLine}
             </div>
+            ${governorBlock}
+            ${chineseBlock}
+            ${baziBlock}
             ${vedicBlock}
             ${channels ? `<div><h4 class="text-lg font-bold text-white mb-3">Channel mechanics</h4><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${channels}</div></div>` : '<p class="text-gray-600">No composite channels — the bond lives elsewhere.</p>'}
             ${shared ? `<div><h4 class="text-lg font-bold text-white mb-3">Shared gates</h4><div class="flex flex-wrap gap-2">${shared}</div></div>` : ''}`;
@@ -1257,6 +2061,7 @@ async function loadPeople() {
                     <div class="text-xs uppercase tracking-widest text-gray-500 mb-2">Bonds</div>
                     ${p.bonds.map(b => `<div class="text-sm text-gray-300 mb-1">⛓️ <span class="text-purple-300 font-medium">${b.with}</span> — ${b.summary}</div>`).join('')}
                 </div>` : ''}
+                <button onclick="bondWith('${p.name.replace(/'/g, "\\'")}')" class="mt-3 w-full py-2 text-sm bg-purple-900/30 text-purple-200 border border-purple-500/30 rounded-xl hover:bg-purple-900/50 transition-all">⛓️ Weave a Void Bond</button>
             </div>
         `).join('');
     } catch (e) {
@@ -1268,10 +2073,12 @@ async function loadPeople() {
 // LORE CODEX
 // ══════════════════════════════════════════════════
 let loreData = null;
+let loreGlyphSources = null;
+let loreNotes = null;
 let currentLoreTab = 'spine';
 
 function switchLoreTab(tab) {
-    const tabs = ['spine', 'nawals', 'numbers', 'hdTypes'];
+    const tabs = ['spine', 'nawals', 'trecenas', 'numbers', 'hdTypes', 'zodiac', 'planets', 'houses', 'aspects', 'vedic', 'chinese'];
     tabs.forEach(t => {
         const el = document.getElementById(`lore-tab-${t}`);
         if (el) {
@@ -1322,7 +2129,7 @@ async function loadLoreTab(tab) {
         try {
             const res = await fetch('/api/lore');
             const data = await res.json();
-            if (data.ok) loreData = data.lore;
+            if (data.ok) { loreData = data.lore; loreGlyphSources = data.glyphSources || null; loreNotes = data.notes || null; }
             else throw new Error(data.error);
         } catch (e) {
             container.innerHTML = `<div class="text-center py-12 text-red-400">Error: ${e.message}</div>`;
@@ -1333,15 +2140,45 @@ async function loadLoreTab(tab) {
     let html = '';
     switch (tab) {
         case 'nawals':
-            html = `<section><h3 class="text-2xl font-bold text-orange-400 mb-2">☀️ The Nawal Archive</h3><p class="text-gray-500 text-sm mb-6">Click a nawal to read its woven commentary.</p><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">`;
+            html = `<section><h3 class="text-2xl font-bold text-orange-400 mb-2">☀️ The Nawal Archive</h3><p class="text-gray-500 text-sm mb-6">The 20 day-signs — each with its Maya hieroglyph reading. Click a nawal for its woven commentary.</p><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">`;
             html += Object.entries(loreData.nawals).map(([k, v]) => `
                 <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-orange-500/50 cursor-pointer transition-all group" onclick="openCommentary('${esc(k)}')">
-                    <div class="flex justify-between items-center mb-2">
-                        <span class="text-xl font-bold text-white">${k}</span>
-                        <span class="text-xs text-orange-300 uppercase tracking-widest">${v.medicine}</span>
+                    <div class="flex items-center gap-3 mb-2">
+                        ${v.img ? `<img src="${v.img}" alt="${k} glyph" loading="lazy" class="w-12 h-12 object-contain shrink-0 rounded-lg bg-amber-50/90 p-1" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'text-3xl',textContent:'${v.glyph || '✦'}'}))">` : `<span class="text-3xl">${v.glyph || '✦'}</span>`}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-baseline">
+                                <span class="text-lg font-bold text-white">${k}</span>
+                                <span class="text-xs text-orange-300 uppercase tracking-widest">${v.medicine}</span>
+                            </div>
+                            ${v.yucatec ? `<div class="text-xs text-gray-500">${v.glyph || ''} ${v.yucatec}</div>` : ''}
+                        </div>
                     </div>
                     <p class="text-gray-400 text-sm leading-relaxed">${v.meaning}</p>
+                    ${v.glyphReading ? `<div class="mt-3 pt-3 border-t border-gray-700/60"><div class="text-[10px] uppercase tracking-widest text-amber-400/70 mb-1">𓂀 Glyph reading</div><p class="text-xs text-gray-400 leading-relaxed italic">${v.glyphReading}</p></div>` : ''}
                     <div class="text-xs text-orange-400/70 mt-2">📜 commentary →</div>
+                </div>
+            `).join('');
+            html += `</div>`;
+            if (loreGlyphSources && loreGlyphSources.length) {
+                html += `<div class="mt-6 pt-4 border-t border-gray-800"><div class="text-[10px] uppercase tracking-widest text-gray-500 mb-2">Glyph-reading sources</div><div class="flex flex-wrap gap-x-4 gap-y-1 text-xs">${loreGlyphSources.map(s => `<span class="text-gray-500">${s.url ? `<a href="${s.url}" target="_blank" class="text-amber-400/70 hover:text-amber-300 underline decoration-dotted">${s.title}</a>` : `<span class="text-gray-400">${s.title}</span>`} — ${s.author}</span>`).join('')}</div></div>`;
+            }
+            html += `</section>`;
+            break;
+
+        case 'trecenas':
+            html = `<section><h3 class="text-2xl font-bold text-indigo-400 mb-2">🌀 The Twenty Trecenas</h3><p class="text-gray-500 text-sm mb-6">The 13-day waves of the Chol Q'ij, each led by the day-sign that opens it. The energy is planted on day 1, crests near day 7–9, and completes by day 13.</p><div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
+            html += Object.entries(loreData.trecenas || {}).map(([k, v]) => `
+                <div class="p-5 bg-gray-800 rounded-2xl border border-gray-700 hover:border-indigo-500/40 cursor-pointer transition-all" onclick="openCommentary('Trecena of ${esc(k)}')">
+                    <div class="flex justify-between items-baseline mb-1">
+                        <span class="text-lg font-bold text-white">${NAWAL_GLYPH[k] || '✦'} ${k} <span class="text-gray-500 text-sm">${v.english}</span></span>
+                        <span class="text-xs text-indigo-300 uppercase tracking-widest">${v.theme}</span>
+                    </div>
+                    <p class="text-gray-300 text-sm leading-relaxed mt-2">${v.reading}</p>
+                    <div class="flex flex-wrap gap-1.5 mt-3">
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-900/40 text-emerald-300 text-xs border border-emerald-500/30">gift: ${v.gift}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-rose-900/40 text-rose-300 text-xs border border-rose-500/30">shadow: ${v.shadow}</span>
+                    </div>
+                    <div class="text-xs text-indigo-400/70 mt-2">📜 commentary →</div>
                 </div>
             `).join('');
             html += `</div></section>`;
@@ -1361,9 +2198,126 @@ async function loadLoreTab(tab) {
         case 'hdTypes':
             html = `<section><h3 class="text-2xl font-bold text-purple-400 mb-6">✨ The Design Archetypes</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
             html += Object.entries(loreData.hdTypes).map(([t, v]) => `
-                <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-purple-500/50 transition-all">
+                <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-purple-500/50 transition-all cursor-pointer" onclick="openCommentary('${esc(t)}')">
                     <div class="text-xl font-bold text-white mb-2">${t}</div>
                     <p class="text-gray-400 text-sm leading-relaxed">${v}</p>
+                    <div class="text-xs text-purple-400/70 mt-2">📜 commentary →</div>
+                </div>
+            `).join('');
+            html += `</div></section>`;
+            break;
+
+        case 'zodiac':
+            html = `<section><h3 class="text-2xl font-bold text-yellow-400 mb-2">🌟 The Zodiac</h3><p class="text-gray-500 text-sm mb-6">The twelve signs — element, modality, ruling planet, and the gift within each. Click one for its woven commentary.</p><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">`;
+            html += Object.entries(loreData.zodiac || {}).map(([k, v]) => `
+                <div class="p-5 bg-gray-800 rounded-2xl border border-gray-700 hover:border-yellow-500/50 cursor-pointer transition-all" onclick="openCommentary('${esc(k)}')">
+                    <div class="flex justify-between items-baseline mb-1">
+                        <span class="text-2xl font-bold text-white">${v.symbol || ''} ${k}</span>
+                        <span class="text-xs text-yellow-300 uppercase tracking-widest">${v.element} · ${v.modality}</span>
+                    </div>
+                    <div class="text-xs text-gray-500 mb-2">${v.dates || ''} · ruled by ${v.rulerGlyph || ''} ${v.ruler} · ${v.polarity || ''}</div>
+                    ${v.essence ? `<p class="text-sm text-yellow-200/80 italic mb-1">${v.essence}</p>` : ''}
+                    <p class="text-gray-400 text-sm leading-relaxed">${v.meaning || v.traits}</p>
+                    <div class="flex flex-wrap gap-1.5 mt-3">
+                        ${v.gift ? `<span class="px-2 py-0.5 rounded-full bg-emerald-900/40 text-emerald-300 text-xs border border-emerald-500/30">gift: ${v.gift}</span>` : ''}
+                        ${v.shadow ? `<span class="px-2 py-0.5 rounded-full bg-rose-900/40 text-rose-300 text-xs border border-rose-500/30">shadow: ${v.shadow}</span>` : ''}
+                    </div>
+                    <div class="text-xs text-yellow-400/70 mt-2">📜 commentary →</div>
+                </div>
+            `).join('');
+            html += `</div></section>`;
+            break;
+
+        case 'planets':
+            html = `<section><h3 class="text-2xl font-bold text-sky-400 mb-2">🪐 The Planets</h3><p class="text-gray-500 text-sm mb-6">The ten archetypal forces — each a function of the psyche, the signs it rules, and the gift &amp; shadow it works through you.</p><div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
+            html += Object.entries(loreData.planets || {}).map(([k, v]) => `
+                <div class="p-5 bg-gray-800 rounded-2xl border border-gray-700 hover:border-sky-500/40 cursor-pointer transition-all" onclick="openCommentary('Planet ${esc(k)}')">
+                    <div class="flex items-center gap-3 mb-1">
+                        <span class="text-4xl text-sky-200 w-10 text-center">${v.glyph}</span>
+                        <div class="flex-1">
+                            <div class="flex justify-between items-baseline">
+                                <span class="text-xl font-bold text-white">${k}</span>
+                                <span class="text-xs text-sky-300 uppercase tracking-widest">${v.archetype}</span>
+                            </div>
+                            <div class="text-xs text-gray-500">${v.title} · ${v.cycle}</div>
+                        </div>
+                    </div>
+                    <p class="text-gray-300 text-sm leading-relaxed mt-2">${v.meaning}</p>
+                    <p class="text-xs text-gray-500 mt-2">Rules <span class="text-sky-200">${(v.rules || []).join(', ')}</span> · exalted in ${v.exaltation}</p>
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-900/40 text-emerald-300 text-xs border border-emerald-500/30">gift: ${v.gift}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-rose-900/40 text-rose-300 text-xs border border-rose-500/30">shadow: ${v.shadow}</span>
+                    </div>
+                    <p class="text-[11px] text-gray-600 italic mt-2">${v.myth}</p>
+                </div>
+            `).join('');
+            html += `</div></section>`;
+            break;
+
+        case 'houses':
+            html = `<section><h3 class="text-2xl font-bold text-teal-400 mb-2">🏛️ The Twelve Houses</h3><p class="text-gray-500 text-sm mb-2">The life-arenas — the stage on which the planets play. ${loreNotes && loreNotes.houses ? `<span class="text-gray-600">${loreNotes.houses}</span>` : ''}</p><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">`;
+            html += Object.entries(loreData.houses || {}).map(([k, v]) => `
+                <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-teal-500/40 transition-all">
+                    <div class="flex justify-between items-baseline mb-1">
+                        <span class="text-lg font-bold text-white">${k}. ${v.name}</span>
+                        <span class="text-xs text-teal-300">${v.sign}</span>
+                    </div>
+                    <div class="text-[10px] uppercase tracking-widest text-teal-400/70 mb-2">${v.angularity} · ruled by ${v.ruler}</div>
+                    <p class="text-gray-300 text-sm leading-relaxed">${v.meaning}</p>
+                    <p class="text-xs text-gray-500 mt-2">${v.domain}</p>
+                </div>
+            `).join('');
+            html += `</div></section>`;
+            break;
+
+        case 'aspects':
+            html = `<section><h3 class="text-2xl font-bold text-fuchsia-400 mb-2">📐 The Aspects</h3><p class="text-gray-500 text-sm mb-2">The geometry between planets — how two archetypes speak. ${loreNotes && loreNotes.aspects ? `<span class="text-gray-600">${loreNotes.aspects}</span>` : ''}</p><div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">`;
+            const aspectTone = { harmonious: 'text-emerald-300 border-emerald-500/30', challenging: 'text-rose-300 border-rose-500/30', neutral: 'text-amber-300 border-amber-500/30', minor: 'text-gray-400 border-gray-600' };
+            html += Object.entries(loreData.aspects || {}).map(([k, v]) => `
+                <div class="p-5 bg-gray-800 rounded-2xl border border-gray-700 hover:border-fuchsia-500/40 transition-all">
+                    <div class="flex items-center gap-3 mb-1">
+                        <span class="text-3xl text-fuchsia-200 w-9 text-center">${v.symbol}</span>
+                        <div class="flex-1">
+                            <div class="flex justify-between items-baseline">
+                                <span class="text-lg font-bold text-white">${v.name} <span class="text-gray-500 text-sm font-normal">${v.angle}°</span></span>
+                                <span class="text-xs px-2 py-0.5 rounded-full border ${aspectTone[v.tone] || 'text-gray-400 border-gray-600'}">${v.nature}</span>
+                            </div>
+                            <div class="text-[10px] text-gray-500">orb ±${v.orb}°</div>
+                        </div>
+                    </div>
+                    <p class="text-gray-300 text-sm leading-relaxed mt-2">${v.meaning}</p>
+                </div>
+            `).join('');
+            html += `</div></section>`;
+            break;
+
+        case 'vedic':
+            html = `<section><h3 class="text-2xl font-bold text-rose-400 mb-2">🕉️ The Nakshatras</h3><p class="text-gray-500 text-sm mb-6">The 27 lunar mansions of Jyotish — click one for its woven commentary.</p><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">`;
+            html += Object.entries(loreData.nakshatras || {}).map(([k, v]) => `
+                <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-rose-500/50 cursor-pointer transition-all" onclick="openCommentary('${esc(k)}')">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-xl font-bold text-white">${k}</span>
+                        <span class="text-xs text-rose-300 uppercase tracking-widest">${v.lord}</span>
+                    </div>
+                    <p class="text-gray-400 text-sm leading-relaxed">${v.meaning}</p>
+                    <div class="text-xs text-gray-500 mt-1">${v.deity} · ${v.symbol} · ${v.shadow} → <span class="text-emerald-400">${v.gift}</span></div>
+                    <div class="text-xs text-rose-400/70 mt-2">📜 commentary →</div>
+                </div>
+            `).join('');
+            html += `</div></section>`;
+            break;
+
+        case 'chinese':
+            html = `<section><h3 class="text-2xl font-bold text-red-400 mb-2">🐉 The Chinese Zodiac</h3><p class="text-gray-500 text-sm mb-6">The twelve animals of the Earthly Branches, each with its fixed element and polarity.</p><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">`;
+            html += Object.entries(loreData.chinese || {}).map(([k, v]) => `
+                <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-red-500/50 transition-all">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xl font-bold text-white">${CHINESE_GLYPH[k] || '🐾'} ${k} <span class="text-gray-500 text-base">${v.cn}</span></span>
+                        <span class="text-xs text-red-300 uppercase tracking-widest">${v.element} · ${v.polarity}</span>
+                    </div>
+                    <p class="text-gray-400 text-sm leading-relaxed">${v.traits}</p>
+                    <div class="text-xs text-gray-500 mt-2">${v.strength} · shadow: ${v.shadow}</div>
+                    <div class="text-xs text-gray-600 mt-1">secret friend ${v.secretFriend} · clashes with ${v.clash}</div>
                 </div>
             `).join('');
             html += `</div></section>`;
@@ -1375,6 +2329,9 @@ async function loadLoreTab(tab) {
 async function openCommentary(about) {
     const overlay = document.getElementById('commentaryOverlay');
     const content = document.getElementById('commentaryContent');
+    // The overlay markup lives inside the lore view; lift it to <body> so it
+    // shows over any view (e.g. a nakshatra opened from the dashboard).
+    if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
     overlay.classList.remove('hidden');
     content.innerHTML = '<div class="text-gray-600 text-center py-12">Gathering the sources…</div>';
     try {
@@ -1389,6 +2346,456 @@ async function openCommentary(about) {
 
 function closeCommentary() {
     document.getElementById('commentaryOverlay').classList.add('hidden');
+}
+
+// ══════════════════════════════════════════════════
+// LORE FORGE — see coverage, expand sources, weave
+// ══════════════════════════════════════════════════
+let currentForgeTab = 'coverage';
+let forgePollTimer = null;
+
+function switchForgeTab(tab) {
+    currentForgeTab = tab;
+    ['coverage', 'bookshelf', 'sources'].forEach(t => {
+        const el = document.getElementById(`forge-tab-${t}`);
+        if (el) { el.classList.toggle('nav-active', t === tab); el.classList.toggle('nav-inactive', t !== tab); }
+    });
+    renderForgeTab();
+}
+
+function renderForgeTab() {
+    if (currentForgeTab === 'bookshelf') renderBookshelf();
+    else if (currentForgeTab === 'sources') renderSources();
+    else renderCoverage();
+}
+
+async function loadForge() {
+    switchForgeTab(currentForgeTab || 'coverage');
+    // If a weave is already running (e.g. navigated away and back), resume polling.
+    try {
+        const res = await fetch('/api/lore/enrich/status');
+        const data = await res.json();
+        if (data.ok && data.status && data.status.running) pollWeave(data.status.id);
+    } catch (e) {}
+}
+
+const ROOM_LABEL = { spine: '🧵 Spine (I Ching · Gene Keys)', nawals: '☀️ Nawals (Mayan)', trecenas: '🌀 Trecenas (Mayan)', zodiac: '🌟 Zodiac (Astrology)', planets: '🪐 Planets (Astrology)', vedic: '🕉️ Nakshatras (Vedic)', 'human-design': '✨ Human Design', humanDesign: '✨ Human Design' };
+
+async function renderCoverage() {
+    const host = document.getElementById('forgeContainer');
+    host.innerHTML = '<div class="text-gray-600 py-8">Reading coverage…</div>';
+    try {
+        const res = await fetch('/api/lore/coverage');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        const c = data.corpus;
+        const rooms = Object.entries(data.coverage).map(([room, v]) => {
+            const pct = v.total ? Math.round((v.covered / v.total) * 100) : 0;
+            const thin = pct < 100;
+            return `<div class="glow-card">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm font-medium text-white">${ROOM_LABEL[room] || room}</span>
+                    <span class="text-xs ${thin ? 'text-amber-300' : 'text-emerald-300'}">${v.covered}/${v.total}</span>
+                </div>
+                <div class="h-2 rounded-full bg-gray-800 overflow-hidden">
+                    <div class="h-full ${thin ? 'bg-amber-500' : 'bg-emerald-500'}" style="width:${pct}%"></div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">${thin ? `${v.total - v.covered} archetype${v.total - v.covered === 1 ? '' : 's'} unwoven — weave to fill` : 'fully woven'}</p>
+            </div>`;
+        }).join('');
+        host.innerHTML = `
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="glow-card text-center"><div class="stat-value text-amber-400">${c.chunks}</div><div class="text-xs text-gray-500 mt-1">corpus chunks</div></div>
+                <div class="glow-card text-center"><div class="stat-value text-purple-400">${c.sources}</div><div class="text-xs text-gray-500 mt-1">sources</div></div>
+                <div class="glow-card text-center"><div class="stat-value text-indigo-400">${c.books}</div><div class="text-xs text-gray-500 mt-1">books</div></div>
+                <div class="glow-card text-center"><div class="stat-value text-emerald-400">${c.web}</div><div class="text-xs text-gray-500 mt-1">web sources</div></div>
+            </div>
+            <h3 class="text-sm uppercase tracking-widest text-gray-500 mt-8 mb-3">Commentary coverage by system</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${rooms}</div>
+
+            <h3 class="text-sm uppercase tracking-widest text-gray-500 mt-8 mb-3">Expand the sources</h3>
+            <div class="glow-card">
+                <p class="text-xs text-gray-500 mb-3">Add a Wikipedia source to the harvest set, then <strong class="text-amber-300">Weave the lore</strong> to gather and weave it. (Books: drop files into <code class="text-gray-600">ORIGIN-LORE/_sources/books/</code>.)</p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input id="forgeTopicInput" placeholder="e.g. Decan, Yoni (Hindu astrology)…" class="flex-1 min-w-[12rem] p-2.5 rounded-lg bg-gray-800 border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-amber-500" onkeydown="if(event.key==='Enter')addLoreSource(this)">
+                    <select id="forgeTopicType" class="p-2.5 rounded-lg bg-gray-800 border border-gray-700 text-white text-sm outline-none">
+                        <option value="topic">summary (short)</option>
+                        <option value="page">full page</option>
+                    </select>
+                    <button onclick="addLoreSource()" class="px-4 py-2.5 bg-gray-700 text-gray-100 rounded-lg text-sm hover:bg-gray-600 transition-all">+ Add</button>
+                </div>
+                <div id="forgeUserTopics" class="mt-3 flex flex-wrap gap-1.5"></div>
+                <div id="forgeAddMsg" class="text-xs text-gray-500 mt-2 h-4"></div>
+            </div>
+
+            <h3 class="text-sm uppercase tracking-widest text-gray-500 mt-8 mb-3">Source folders</h3>
+            <div class="glow-card">
+                <p class="text-xs text-gray-500 mb-3">Point the engine at your own folders of books/documents (.md · .txt · .epub · .pdf) to ingest beyond <code class="text-gray-600">_sources/books/</code>. Paste an absolute path, then <strong class="text-amber-300">Weave the lore</strong>.</p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input id="forgeFolderInput" placeholder="/Users/you/Documents/My Lore Books" class="flex-1 min-w-[14rem] p-2.5 rounded-lg bg-gray-800 border border-gray-700 text-white text-sm font-mono outline-none focus:ring-2 focus:ring-amber-500" onkeydown="if(event.key==='Enter')addLoreFolder()">
+                    <button onclick="addLoreFolder()" class="px-4 py-2.5 bg-gray-700 text-gray-100 rounded-lg text-sm hover:bg-gray-600 transition-all">+ Add folder</button>
+                </div>
+                <div id="forgeFolders" class="mt-3 space-y-1.5"></div>
+                <div id="forgeFolderMsg" class="text-xs text-gray-500 mt-2 h-4"></div>
+            </div>
+
+            <h3 class="text-sm uppercase tracking-widest text-gray-500 mt-8 mb-3">Upload sources</h3>
+            <div class="glow-card">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <label class="text-xs font-medium text-gray-300">🌐 From the web</label>
+                        <p class="text-xs text-gray-500 mb-2">Pull any page's text into the corpus.</p>
+                        <div class="flex items-center gap-2">
+                            <input id="forgeUrlInput" placeholder="https://…" class="flex-1 min-w-0 p-2.5 rounded-lg bg-gray-800 border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-amber-500" onkeydown="if(event.key==='Enter')fetchLoreUrl()">
+                            <button onclick="fetchLoreUrl()" class="px-4 py-2.5 bg-gray-700 text-gray-100 rounded-lg text-sm hover:bg-gray-600 transition-all shrink-0">Fetch</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-300">💾 From your system</label>
+                        <p class="text-xs text-gray-500 mb-2">Upload a book/document (.md · .txt · .epub · .pdf).</p>
+                        <div class="flex items-center gap-2">
+                            <input type="file" id="forgeFileInput" accept=".md,.txt,.epub,.pdf" class="flex-1 min-w-0 text-xs text-gray-400 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-gray-700 file:text-gray-100 file:text-sm file:cursor-pointer">
+                            <button onclick="uploadLoreFile()" class="px-4 py-2.5 bg-gray-700 text-gray-100 rounded-lg text-sm hover:bg-gray-600 transition-all shrink-0">Upload</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="forgeUploadMsg" class="text-xs text-gray-500 mt-3 h-4"></div>
+            </div>
+            <p class="text-xs text-gray-600 mt-4">Weaving is incremental — existing commentary is kept unless you check <em>re-weave</em>.</p>`;
+        renderUserTopics();
+        renderLoreFolders();
+    } catch (e) {
+        host.innerHTML = `<div class="text-red-400 py-8">Could not read coverage: ${e.message}</div>`;
+    }
+}
+
+async function renderUserTopics() {
+    const host = document.getElementById('forgeUserTopics');
+    if (!host) return;
+    try {
+        const res = await fetch('/api/lore/topics');
+        const data = await res.json();
+        if (!data.ok) return;
+        const chip = (v, kind) => `<span class="px-2 py-0.5 rounded-full bg-amber-900/30 text-amber-200 text-xs border border-amber-500/20">${v}${kind === 'page' ? ' <span class="text-gray-500">·page</span>' : ''}</span>`;
+        const added = [...data.user.topics.map(v => chip(v, 'topic')), ...data.user.pages.map(v => chip(v, 'page'))].join(' ');
+        host.innerHTML = added
+            ? `<span class="text-xs text-gray-500 mr-1">added:</span>${added}`
+            : `<span class="text-xs text-gray-600">${data.defaults.topics.length + data.defaults.pages.length} default sources · none added yet</span>`;
+    } catch (e) {}
+}
+
+async function renderLoreFolders() {
+    const host = document.getElementById('forgeFolders');
+    if (!host) return;
+    try {
+        const res = await fetch('/api/lore/folders');
+        const data = await res.json();
+        if (!data.ok) return;
+        if (!data.folders.length) { host.innerHTML = '<p class="text-xs text-gray-600">No extra folders — the default <code class="text-gray-600">_sources/books/</code> is always ingested.</p>'; return; }
+        host.innerHTML = data.folders.map(f => `
+            <div class="flex items-center justify-between gap-2 text-xs bg-gray-800/60 rounded-lg px-3 py-2">
+                <span class="font-mono truncate ${f.exists ? 'text-gray-300' : 'text-rose-400'}">${f.path}</span>
+                <span class="shrink-0 flex items-center gap-2">
+                    <span class="${f.exists ? 'text-gray-500' : 'text-rose-400'}">${f.exists ? `${f.files} file${f.files === 1 ? '' : 's'}` : 'missing'}</span>
+                    <button onclick="removeLoreFolder('${f.path.replace(/'/g, "\\'")}')" class="text-gray-500 hover:text-rose-400">✕</button>
+                </span>
+            </div>`).join('');
+    } catch (e) {}
+}
+
+async function addLoreFolder() {
+    const input = document.getElementById('forgeFolderInput');
+    const msg = document.getElementById('forgeFolderMsg');
+    const value = input.value.trim();
+    if (!value) return;
+    msg.textContent = 'adding…';
+    try {
+        const res = await fetch('/api/lore/folders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: value }) });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        input.value = '';
+        msg.innerHTML = '✓ added — <strong class="text-amber-300">Weave the lore</strong> to ingest it';
+        renderLoreFolders();
+        setTimeout(() => { const m = document.getElementById('forgeFolderMsg'); if (m) m.textContent = ''; }, 4000);
+    } catch (e) {
+        msg.textContent = 'failed: ' + e.message;
+    }
+}
+
+async function removeLoreFolder(path) {
+    try {
+        await fetch('/api/lore/folders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, remove: true }) });
+        renderLoreFolders();
+    } catch (e) {}
+}
+
+async function fetchLoreUrl() {
+    const input = document.getElementById('forgeUrlInput');
+    const msg = document.getElementById('forgeUploadMsg');
+    const url = input.value.trim();
+    if (!url) return;
+    msg.textContent = 'fetching…';
+    try {
+        const res = await fetch('/api/lore/fetch-url', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        input.value = '';
+        const what = data.status === 'cached' ? 'already cached' : `“${data.title}” (${(data.chars / 1000).toFixed(0)}k)`;
+        msg.innerHTML = `✓ ${what} — <strong class="text-amber-300">Weave the lore</strong> to ingest it`;
+    } catch (e) {
+        msg.textContent = 'failed: ' + e.message;
+    }
+}
+
+async function uploadLoreFile() {
+    const input = document.getElementById('forgeFileInput');
+    const msg = document.getElementById('forgeUploadMsg');
+    const file = input.files && input.files[0];
+    if (!file) { msg.textContent = 'choose a file first'; return; }
+    msg.textContent = 'uploading…';
+    try {
+        const form = new FormData();
+        form.append('file', file);
+        const res = await fetch('/api/lore/upload', { method: 'POST', body: form });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        input.value = '';
+        msg.innerHTML = `✓ uploaded ${data.name} — <strong class="text-amber-300">Weave the lore</strong> to ingest it`;
+    } catch (e) {
+        msg.textContent = 'failed: ' + e.message;
+    }
+}
+
+async function addLoreSource() {
+    const input = document.getElementById('forgeTopicInput');
+    const type = document.getElementById('forgeTopicType').value;
+    const msg = document.getElementById('forgeAddMsg');
+    const value = input.value.trim();
+    if (!value) return;
+    msg.textContent = 'adding…';
+    try {
+        const res = await fetch('/api/lore/topics', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type, value }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        input.value = '';
+        msg.innerHTML = '✓ added — <strong class="text-amber-300">Weave the lore</strong> to harvest it';
+        renderUserTopics();
+        setTimeout(() => { const m = document.getElementById('forgeAddMsg'); if (m) m.textContent = ''; }, 4000);
+    } catch (e) {
+        msg.textContent = 'failed: ' + e.message;
+    }
+}
+
+async function renderSources() {
+    const host = document.getElementById('forgeContainer');
+    host.innerHTML = '<div class="text-gray-600 py-8">Loading sources…</div>';
+    try {
+        const res = await fetch('/api/lore/sources');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        const rows = data.sources.map(s => `
+            <tr class="border-b border-gray-800/60 hover:bg-gray-800/30">
+                <td class="py-2 pr-3 text-sm text-gray-200">${s.source}</td>
+                <td class="py-2 px-3 text-xs"><span class="px-2 py-0.5 rounded-full ${s.kind === 'book' ? 'bg-indigo-900/40 text-indigo-300' : 'bg-emerald-900/40 text-emerald-300'}">${s.kind}</span></td>
+                <td class="py-2 px-3 text-sm text-right text-gray-300">${s.chunks}</td>
+                <td class="py-2 px-3 text-sm text-right text-gray-500">${(s.chars / 1000).toFixed(0)}k</td>
+                <td class="py-2 px-3 text-xs text-gray-500">${s.via}</td>
+                <td class="py-2 pl-3 text-xs text-gray-600">${s.license}</td>
+            </tr>`).join('');
+        host.innerHTML = `
+            <div class="text-sm text-gray-500 mb-3">${data.totals.sources} sources · ${data.totals.chunks} chunks${data.totals.converted ? ` · ${data.totals.converted} via converted Markdown` : ''}</div>
+            <div class="glow-card overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead><tr class="border-b border-gray-700 text-xs uppercase tracking-wider text-gray-500">
+                        <th class="py-2 pr-3">Source</th><th class="py-2 px-3">Kind</th><th class="py-2 px-3 text-right">Chunks</th><th class="py-2 px-3 text-right">Size</th><th class="py-2 px-3">Via</th><th class="py-2 pl-3">License</th>
+                    </tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>`;
+    } catch (e) {
+        host.innerHTML = `<div class="text-red-400 py-8">Could not load sources: ${e.message}</div>`;
+    }
+}
+
+// A deterministic spine colour per title, so each book keeps its hue.
+function bookSpineColor(title) {
+    let h = 0;
+    for (let i = 0; i < title.length; i++) h = (h * 31 + title.charCodeAt(i)) >>> 0;
+    const palettes = [
+        'from-amber-700 to-amber-950', 'from-rose-800 to-rose-950', 'from-indigo-700 to-indigo-950',
+        'from-emerald-800 to-emerald-950', 'from-purple-800 to-purple-950', 'from-teal-800 to-teal-950',
+        'from-orange-800 to-red-950', 'from-sky-800 to-blue-950',
+    ];
+    return palettes[h % palettes.length];
+}
+
+// The Bookshelf — your library and the corpus as one shelf. "Ingested" is a
+// state, not a category: woven (live in the corpus), ready (file dropped, not
+// yet woven), shelved (a book you love, no file yet — the on-ramp).
+const VIA_LABEL = { native: 'native text', mineru: 'MinerU', pymupdf4llm: 'PyMuPDF' };
+const STATE_BADGE = {
+    woven: '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200">woven in</span>',
+    ready: '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200">ready to weave</span>',
+    shelved: '<span class="text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-white/70">on the shelf</span>',
+};
+const esc1 = (s) => String(s).replace(/'/g, "\\'");
+
+function shelfCard(b) {
+    const dim = b.state === 'shelved' ? 'opacity-80' : '';
+    const statusOpts = ['', 'want', 'reading', 'read'].map(s =>
+        `<option value="${s}" ${b.status === s || (!b.status && s === '') ? 'selected' : ''}>${s || 'status…'}</option>`).join('');
+    const footer = b.state === 'woven'
+        ? `<div class="flex items-center justify-between text-[11px] text-white/55 border-t border-white/10 pt-2">
+               <span>${b.chunks} passage${b.chunks === 1 ? '' : 's'}</span><span>${(b.chars / 1000).toFixed(0)}k</span>
+           </div>`
+        : b.state === 'ready'
+            ? `<button onclick="weaveItIn()" class="w-full mt-1 py-1.5 text-xs bg-amber-500/30 text-amber-100 rounded-lg hover:bg-amber-500/45 transition-all border border-amber-400/30">Weave it in →</button>`
+            : `<button onclick="removeFromShelf('${esc1(b.title)}')" class="w-full mt-1 py-1.5 text-xs bg-white/10 text-white/60 rounded-lg hover:bg-white/20 transition-all">✕ remove</button>`;
+    return `<div class="group relative overflow-hidden rounded-r-lg rounded-l-sm bg-gradient-to-br ${bookSpineColor(b.source)} ${dim} border border-white/10 shadow-xl shadow-black/50 p-5 min-h-[230px] flex flex-col justify-between hover:-translate-y-1.5 transition-transform duration-200" style="border-left:7px solid rgba(0,0,0,.4)">
+        <div class="absolute inset-y-0 left-0 w-px bg-white/10"></div>
+        <div>
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[10px] uppercase tracking-widest text-white/45">📖 ${b.via ? (VIA_LABEL[b.via] || b.via) : (b.state === 'ready' ? b.file?.split('.').pop() : 'wishlist')}</span>
+                ${STATE_BADGE[b.state] || ''}
+            </div>
+            <h3 class="text-lg font-bold text-white leading-tight" style="font-family:var(--font-serif,serif)">${b.title}</h3>
+            ${b.subtitle ? `<p class="text-xs text-white/65 mt-1.5 italic leading-snug">${b.subtitle}</p>` : ''}
+            ${b.note ? `<p class="text-xs text-white/70 mt-2 border-l-2 border-white/25 pl-2">${b.note}</p>` : ''}
+        </div>
+        <div>
+            ${b.author ? `<p class="text-sm text-white/85 mb-2">${b.author}</p>` : ''}
+            <select onchange="setBookStatus('${esc1(b.title)}', this.value)" class="w-full mb-2 text-[11px] bg-black/30 border border-white/15 rounded-lg px-2 py-1 text-white/80 outline-none cursor-pointer">${statusOpts}</select>
+            ${footer}
+        </div>
+    </div>`;
+}
+
+async function renderBookshelf() {
+    const host = document.getElementById('forgeContainer');
+    host.innerHTML = '<div class="text-gray-600 py-8">Opening the shelf…</div>';
+    try {
+        const res = await fetch('/api/lore/shelf');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        const shelf = data.shelf;
+        const counts = shelf.reduce((m, b) => (m[b.state] = (m[b.state] || 0) + 1, m), {});
+        const addForm = `
+            <div class="glow-card mb-5">
+                <h3 class="text-sm font-semibold text-white mb-1">Add a book to the shelf</h3>
+                <p class="text-xs text-gray-500 mb-3">Track a book you love. Drop its file into <code class="text-gray-600">ORIGIN-LORE/_sources/books/</code> and weave to make it a live source.</p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input id="shelfTitle" placeholder="Title" class="flex-1 min-w-[10rem] p-2.5 rounded-lg bg-gray-800 border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                    <input id="shelfAuthor" placeholder="Author" class="w-40 p-2.5 rounded-lg bg-gray-800 border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                    <select id="shelfStatus" class="p-2.5 rounded-lg bg-gray-800 border border-gray-700 text-white text-sm outline-none"><option value="want">want to read</option><option value="reading">reading</option><option value="read">read</option></select>
+                    <button onclick="addToShelf()" class="px-4 py-2.5 bg-gray-700 text-gray-100 rounded-lg text-sm hover:bg-gray-600 transition-all">+ Shelve</button>
+                </div>
+                <div id="shelfAddMsg" class="text-xs text-gray-500 mt-2 h-4"></div>
+            </div>`;
+        if (!shelf.length) {
+            host.innerHTML = addForm + `<div class="text-center py-12"><div class="text-6xl mb-4">📚</div>
+                <h3 class="text-xl text-gray-400 mb-2">The shelf is empty</h3>
+                <p class="text-gray-600 text-sm">Add a book above, or drop files into <code class="text-gray-500">ORIGIN-LORE/_sources/books/</code> and <strong class="text-amber-300">Weave the lore</strong>.</p></div>`;
+            return;
+        }
+        host.innerHTML = addForm + `
+            <div class="flex items-baseline justify-between mb-4 flex-wrap gap-2">
+                <h3 class="text-sm uppercase tracking-widest text-gray-500">📚 ${shelf.length} on the shelf</h3>
+                <span class="text-xs text-gray-600">${counts.woven || 0} woven · ${counts.ready || 0} ready · ${counts.shelved || 0} wishlist</span>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">${shelf.map(shelfCard).join('')}</div>
+            <div class="mt-5 h-3 rounded bg-gradient-to-b from-amber-900/70 to-amber-950/90 shadow-inner shadow-black/60"></div>
+            <p class="text-xs text-gray-600 mt-4">Woven books feed your readings. A <span class="text-amber-300">ready</span> book has its file in place — weave to ingest it. A <span class="text-white/70">shelved</span> book is a wish: drop its file in <code class="text-gray-500">_sources/books/</code> to weave it in.</p>`;
+    } catch (e) {
+        host.innerHTML = `<div class="text-red-400 py-8">Could not open the shelf: ${e.message}</div>`;
+    }
+}
+
+async function shelfPost(body) {
+    const res = await fetch('/api/lore/shelf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error);
+    return data;
+}
+
+async function addToShelf() {
+    const title = document.getElementById('shelfTitle').value.trim();
+    const author = document.getElementById('shelfAuthor').value.trim();
+    const status = document.getElementById('shelfStatus').value;
+    const msg = document.getElementById('shelfAddMsg');
+    if (!title) { msg.textContent = 'a title is required'; return; }
+    try { await shelfPost({ title, author, status }); renderBookshelf(); }
+    catch (e) { msg.textContent = 'failed: ' + e.message; }
+}
+
+async function setBookStatus(title, status) {
+    try { await shelfPost({ title, status: status || 'want', remove: false }); renderBookshelf(); }
+    catch (e) { alert('Could not set status: ' + e.message); }
+}
+
+async function removeFromShelf(title) {
+    try { await shelfPost({ title, remove: true }); renderBookshelf(); }
+    catch (e) { alert('Could not remove: ' + e.message); }
+}
+
+// A ready book is ingested by the standard weave (it ingests every file in
+// the books folder), so "weave it in" just runs the pipeline.
+function weaveItIn() {
+    switchForgeTab('coverage');
+    startWeave();
+}
+
+async function startWeave() {
+    const btn = document.getElementById('forgeWeaveBtn');
+    const force = document.getElementById('forgeForce').checked;
+    btn.disabled = true;
+    try {
+        const res = await fetch('/api/lore/enrich', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ room: 'all', force }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        document.getElementById('forgeJob').classList.remove('hidden');
+        pollWeave(data.id);
+    } catch (e) {
+        btn.disabled = false;
+        alert('Could not start weave: ' + e.message);
+    }
+}
+
+function pollWeave(id) {
+    const panel = document.getElementById('forgeJob');
+    const label = document.getElementById('forgeJobLabel');
+    const logEl = document.getElementById('forgeJobLog');
+    const btn = document.getElementById('forgeWeaveBtn');
+    panel.classList.remove('hidden');
+    btn.disabled = true;
+    clearTimeout(forgePollTimer);
+    const tick = async () => {
+        try {
+            const res = await fetch('/api/lore/enrich/status?id=' + encodeURIComponent(id));
+            const data = await res.json();
+            const s = data.status;
+            if (!s) { label.textContent = 'Done.'; btn.disabled = false; return; }
+            logEl.textContent = s.log || '';
+            logEl.scrollTop = logEl.scrollHeight;
+            if (s.running) {
+                label.textContent = `Weaving… (${s.cmd})`;
+                forgePollTimer = setTimeout(tick, 1500);
+            } else {
+                label.innerHTML = s.exitCode === 0 ? '✓ Woven into the vault' : `⚠ Finished with code ${s.exitCode}`;
+                btn.disabled = false;
+                renderForgeTab();
+            }
+        } catch (e) {
+            label.textContent = 'Status unavailable: ' + e.message;
+            btn.disabled = false;
+        }
+    };
+    tick();
 }
 
 // ══════════════════════════════════════════════════
@@ -1452,241 +2859,134 @@ function closeBook() {
 // ── Day Journal — Tata Riri's woven days ──
 const NAWAL_GLYPH = { Imox:'🐊', "Iq'":'🌬️', "Aq'ab'al":'🌅', "K'at":'🕸️', Kan:'🐍', Kame:'💀', Kej:'🦌', "Q'anil":'🐇', Toj:'🔥', "Tz'i'":'🐕', "B'atz'":'🐒', E:'🛤️', Aj:'🎋', Ix:'🐆', "Tz'ikin":'🦅', Ajmaq:'🦉', "No'j":'🧠', Tijax:'🔪', Kawoq:'⛈️', Ajpu:'☀️' };
 
-async function loadDaybook() {
-    document.getElementById('dayReader').classList.add('hidden');
-    document.getElementById('daybookIndex').classList.remove('hidden');
-    const container = document.getElementById('daybookContainer');
-    try {
-        const res = await fetch('/api/days');
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error);
-        if (!data.days.length) {
-            container.innerHTML = '<div class="col-span-3 text-center py-16"><div class="text-6xl mb-4">🕯️</div><h3 class="text-xl text-gray-400 mb-2">The journal is unwritten</h3><p class="text-gray-600 text-sm">Weave today to begin the trecena thread.</p></div>';
-            return;
-        }
-        container.innerHTML = data.days.map(d => `
-            <div class="glow-card hover:border-amber-500/40 cursor-pointer group" onclick="openDay('${d.date}')">
-                <div class="flex items-start justify-between mb-2">
-                    <span class="text-3xl">${NAWAL_GLYPH[d.nawal] || '✦'}</span>
-                    <span class="text-xs text-gray-500">${d.date}</span>
-                </div>
-                <h3 class="text-lg font-bold text-white group-hover:text-amber-200 transition-colors">${d.tone} ${d.nawal}</h3>
-                <p class="text-xs text-gray-500 mt-1">trecena of ${d.trecenaNawal} · day ${d.trecenaDay}/13 · kin ${d.kin}</p>
-            </div>`).join('');
-    } catch (e) {
-        container.innerHTML = `<div class="col-span-3 text-center py-12 text-red-400">Error opening the journal: ${e.message}</div>`;
-    }
-}
-
+// ── Day Journal — writing-first ─────────────────────────────────────────────
 function todayISO() {
     const n = new Date();
     return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
 }
 
-function openToday() { openDay(todayISO()); }
+const _WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const _MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function prettyDate(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return `${_WD[dt.getUTCDay()]}, ${_MO[m - 1]} ${d}`;
+}
 
-// Local edit state for the open day's authored panel.
-let journalState = { date: null, text: '', habitsDone: [], habits: [], trecena: null };
+let activeDay = { date: null, text: '' };
 
+function loadDaybook() {
+    renderDayPage(todayISO());
+    renderEarlier();
+}
+
+// Open a day's page — today by default, or any past entry.
 async function openDay(date) {
-    document.getElementById('daybookIndex').classList.add('hidden');
-    const reader = document.getElementById('dayReader');
-    reader.classList.remove('hidden');
-    const authored = document.getElementById('dayAuthored');
-    const content = document.getElementById('dayContent');
-    authored.innerHTML = '<div class="text-gray-600 text-center py-8">Opening the day…</div>';
-    content.innerHTML = '';
+    await renderDayPage(date);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
-    // The authored half: reflection + habits + trecena tracker.
+async function renderDayPage(date) {
+    const host = document.getElementById('dayPage');
+    host.innerHTML = '<div class="text-gray-600 py-8">Opening…</div>';
     try {
         const res = await fetch('/api/journal?date=' + encodeURIComponent(date));
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
-        journalState = {
-            date,
-            text: data.entry.text || '',
-            habitsDone: [...data.entry.habitsDone],
-            habits: data.trecena.habits,
-            trecena: data.trecena,
-        };
-        renderAuthored();
-    } catch (e) {
-        authored.innerHTML = `<div class="text-red-400 text-center py-8">Could not open the day: ${e.message}</div>`;
+        const e = data.entry;
+        const isToday = date === todayISO();
+        activeDay = { date, text: e.text || '' };
+        host.innerHTML = `
+            <div class="flex items-baseline justify-between mb-1">
+                <h3 class="text-2xl font-bold text-white">${isToday ? 'Today' : prettyDate(date)} <span class="text-gray-500 font-normal text-lg">· ${e.tone} ${e.nawal}</span></h3>
+                ${isToday ? '' : `<button onclick="openDay('${todayISO()}')" class="text-xs text-amber-300 hover:text-amber-200">← today</button>`}
+            </div>
+            <p class="text-xs text-gray-600 mb-1">${e.english} · day ${e.trecenaDay}/13 of the trecena of ${e.trecenaNawal}${e.trecenaTheme ? ` — ${e.trecenaTheme}` : ''}</p>
+            ${e.trecenaReading ? `<p class="text-xs text-indigo-300/70 italic mb-5 leading-relaxed">${e.trecenaReading}</p>` : '<div class="mb-5"></div>'}
+            ${data.prompt ? `<p class="text-cyan-300/90 text-sm italic mb-4 border-l-2 border-cyan-500/40 pl-3">Tata asks: ${data.prompt}</p>` : ''}
+            <textarea id="journalText" rows="10" placeholder="${data.prompt ? 'Write toward it…' : `Write into ${isToday ? 'today' : 'this day'}…`}"
+                class="w-full bg-gray-900/50 border border-gray-800 rounded-2xl p-5 text-gray-100 leading-relaxed focus:border-purple-500/40 focus:outline-none resize-y"
+                style="font-family:var(--font-serif,serif)" oninput="activeDay.text = this.value">${(e.text || '').replace(/</g, '&lt;')}</textarea>
+            <div class="flex items-center justify-between mt-3">
+                <button onclick="toggleDayCross(this)" data-date="${date}" class="text-xs text-gray-500 hover:text-amber-300 transition-colors">▸ the day's cosmic reading</button>
+                <div class="flex items-center gap-3">
+                    <span id="journalSaveMsg" class="text-xs text-gray-500"></span>
+                    <button onclick="saveJournalEntry(this)" class="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold hover:from-purple-500 hover:to-indigo-500 transition-all">Save</button>
+                </div>
+            </div>
+            <div id="dayCross" class="hidden mt-4 bg-gray-900/60 rounded-2xl border border-gray-800 p-6 md:p-8"></div>`;
+    } catch (err) {
+        host.innerHTML = `<div class="text-red-400 py-8">${err.message}</div>`;
     }
-
-    // The woven half: Tata's reading, if it exists for this date.
-    try {
-        const res = await fetch('/api/day?date=' + encodeURIComponent(date));
-        const data = await res.json();
-        if (data.ok) {
-            content.classList.remove('hidden');
-            content.innerHTML = renderMarkdown(data.markdown);
-        } else {
-            content.classList.add('hidden');
-        }
-    } catch (e) {
-        content.classList.add('hidden');
-    }
-}
-
-function renderAuthored() {
-    const { date, text, habitsDone, habits, trecena } = journalState;
-    const isToday = date === todayISO();
-
-    // Trecena tracker strip — 13 days of the current cycle.
-    const dots = trecena.days.map(d => {
-        const total = habits.length || 1;
-        const kept = d.habitsDone.length;
-        const ratio = kept / total;
-        const fill = d.isFuture ? 'bg-gray-800 text-gray-700'
-            : ratio >= 1 ? 'bg-emerald-500 text-emerald-950'
-            : ratio > 0 ? 'bg-amber-500/70 text-amber-950'
-            : 'bg-gray-700 text-gray-400';
-        const ring = d.date === date ? 'ring-2 ring-purple-400' : (d.isToday ? 'ring-1 ring-amber-300/60' : '');
-        const mark = d.hasText ? '✎' : (d.isFuture ? '' : kept);
-        return `<button onclick="openDay('${d.date}')" title="${d.date} · ${d.tone} ${d.nawal} · ${kept}/${habits.length} kept${d.hasText ? ' · has reflection' : ''}"
-            class="flex flex-col items-center gap-1 group">
-            <span class="w-9 h-9 rounded-xl ${fill} ${ring} flex items-center justify-center text-xs font-bold transition-all group-hover:scale-110">${mark}</span>
-            <span class="text-[10px] text-gray-600">${d.trecenaDay}</span>
-        </button>`;
-    }).join('');
-
-    // Habit checkboxes for this day, with current streaks.
-    const habitRows = habits.length ? habits.map(h => {
-        const on = habitsDone.includes(h.id);
-        const streak = trecena.streaks[h.id] || 0;
-        return `<button onclick="toggleHabit('${h.id}')"
-            class="flex items-center gap-3 w-full px-4 py-3 rounded-xl border transition-all ${on ? 'bg-emerald-900/30 border-emerald-500/40' : 'bg-gray-800/60 border-gray-700 hover:border-gray-600'}">
-            <span class="w-6 h-6 rounded-md flex items-center justify-center text-sm ${on ? 'bg-emerald-500 text-emerald-950' : 'bg-gray-700 text-gray-500'}">${on ? '✓' : ''}</span>
-            <span class="text-xl">${h.glyph}</span>
-            <span class="flex-1 text-left text-sm ${on ? 'text-white' : 'text-gray-300'}">${h.label}</span>
-            ${streak > 0 ? `<span class="text-xs text-amber-300 font-medium">🔥 ${streak}</span>` : ''}
-        </button>`;
-    }).join('') : '<p class="text-sm text-gray-600">No practices yet — add some under ⚙️ Practices.</p>';
-
-    document.getElementById('dayAuthored').innerHTML = `
-        <div class="flex items-baseline justify-between mb-1">
-            <h2 class="text-2xl font-bold text-white">${isToday ? 'Today' : date}</h2>
-            <span class="text-sm text-gray-500">trecena of ${trecena.trecenaNawal}</span>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <div class="flex items-center gap-2 overflow-x-auto py-2">${dots}</div>
-        </div>
-
-        <h3 class="text-sm uppercase tracking-wider text-gray-500 mb-3">Practices kept</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-8">${habitRows}</div>
-
-        <h3 class="text-sm uppercase tracking-wider text-gray-500 mb-3">Reflection</h3>
-        <textarea id="journalText" rows="6" placeholder="Write into ${isToday ? 'today' : 'this day'}…"
-            class="w-full bg-gray-800/60 border border-gray-700 rounded-2xl p-4 text-gray-200 text-sm leading-relaxed focus:border-purple-500/50 focus:outline-none resize-y"
-            oninput="journalState.text = this.value">${text.replace(/</g, '&lt;')}</textarea>
-        <div class="flex items-center justify-end gap-3 mt-4">
-            <span id="journalSaveMsg" class="text-xs text-gray-500"></span>
-            <button onclick="saveJournalEntry(this)" class="px-5 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold hover:from-purple-500 hover:to-indigo-500 transition-all">Save the day</button>
-        </div>`;
-}
-
-function toggleHabit(id) {
-    const i = journalState.habitsDone.indexOf(id);
-    if (i >= 0) journalState.habitsDone.splice(i, 1);
-    else journalState.habitsDone.push(id);
-    renderAuthored();
 }
 
 async function saveJournalEntry(btn) {
     btn.disabled = true;
     const msg = document.getElementById('journalSaveMsg');
-    msg.textContent = 'saving…';
+    if (msg) msg.textContent = 'saving…';
     try {
         const res = await fetch('/api/journal', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ date: journalState.date, text: journalState.text, habitsDone: journalState.habitsDone }),
+            body: JSON.stringify({ date: activeDay.date, text: activeDay.text }),
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
-        journalState.trecena = data.trecena;
-        journalState.text = data.entry.text;
-        journalState.habitsDone = [...data.entry.habitsDone];
-        renderAuthored();
-        document.getElementById('journalSaveMsg').textContent = 'woven into the vault ✓';
+        if (msg) msg.textContent = data.entry.written ? 'woven into the vault ✓' : 'cleared';
+        renderEarlier();
         setTimeout(() => { const m = document.getElementById('journalSaveMsg'); if (m) m.textContent = ''; }, 2500);
     } catch (e) {
-        msg.textContent = 'failed: ' + e.message;
+        if (msg) msg.textContent = 'failed: ' + e.message;
     } finally {
         btn.disabled = false;
     }
 }
 
-function closeDay() {
-    document.getElementById('dayReader').classList.add('hidden');
-    document.getElementById('daybookIndex').classList.remove('hidden');
-    loadDaybook();
-}
-
-// ── Practices editor (the habit registry) ──────────────────────────────────
-let habitDraft = [];
-async function toggleHabitEditor() {
-    const panel = document.getElementById('habitEditor');
-    const show = panel.classList.contains('hidden');
-    panel.classList.toggle('hidden');
-    if (show) {
-        try {
-            const res = await fetch('/api/habits');
-            const data = await res.json();
-            habitDraft = data.ok ? data.habits.map(h => ({ ...h })) : [];
-        } catch { habitDraft = []; }
-        renderHabitEditor();
-    }
-}
-
-function renderHabitEditor() {
-    document.getElementById('habitEditorRows').innerHTML = habitDraft.map((h, i) => `
-        <div class="flex items-center gap-2">
-            <input value="${(h.glyph || '').replace(/"/g, '&quot;')}" oninput="habitDraft[${i}].glyph = this.value"
-                class="w-12 text-center bg-gray-800 border border-gray-700 rounded-lg px-2 py-2 text-lg" maxlength="2" />
-            <input value="${(h.label || '').replace(/"/g, '&quot;')}" oninput="habitDraft[${i}].label = this.value" placeholder="Practice name"
-                class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200" />
-            <button onclick="habitDraft.splice(${i},1); renderHabitEditor()" class="px-2 py-2 text-gray-500 hover:text-red-400 transition-colors">✕</button>
-        </div>`).join('') || '<p class="text-sm text-gray-600">No practices yet — add one below.</p>';
-}
-
-function addHabitRow() {
-    habitDraft.push({ id: '', label: '', glyph: '✦' });
-    renderHabitEditor();
-}
-
-async function saveHabits(btn) {
-    btn.disabled = true;
-    const original = btn.textContent;
-    btn.textContent = 'saving…';
+// The cosmic reading: TATA's woven day-note, lazily loaded; offer to weave it.
+async function toggleDayCross(btn) {
+    const box = document.getElementById('dayCross');
+    if (!box.classList.contains('hidden')) { box.classList.add('hidden'); btn.textContent = "▸ the day's cosmic reading"; return; }
+    box.classList.remove('hidden');
+    btn.textContent = "▾ the day's cosmic reading";
+    box.innerHTML = '<div class="text-gray-600 text-sm">Reading the day…</div>';
     try {
-        const habits = habitDraft.filter(h => (h.label || '').trim());
-        const res = await fetch('/api/habits', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ habits }),
-        });
+        const res = await fetch('/api/day?date=' + encodeURIComponent(btn.dataset.date));
         const data = await res.json();
-        if (!data.ok) throw new Error(data.error);
-        habitDraft = data.habits.map(h => ({ ...h }));
-        renderHabitEditor();
-        btn.textContent = 'saved ✓';
+        if (data.ok) { box.innerHTML = renderMarkdown(data.markdown); return; }
+        box.innerHTML = `<p class="text-sm text-gray-500 mb-3">Tata hasn't woven this day yet.</p>
+            <button onclick="weaveDayCross('${btn.dataset.date}', this)" class="px-3 py-1.5 text-sm bg-amber-900/40 text-amber-200 border border-amber-500/30 rounded-lg hover:bg-amber-900/60 transition-all">🕯️ Weave it</button>`;
     } catch (e) {
-        btn.textContent = 'failed';
-    } finally {
-        setTimeout(() => { btn.textContent = original; btn.disabled = false; }, 1800);
+        box.innerHTML = `<div class="text-red-400 text-sm">${e.message}</div>`;
     }
 }
 
-async function weaveTodayFromJournal(btn) {
+async function weaveDayCross(date, btn) {
     btn.textContent = 'weaving…';
     try {
-        const res = await fetch('/api/tata/weave', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ force: true }) });
+        await fetch('/api/tata/weave', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date, force: true }) });
+        const d = await (await fetch('/api/day?date=' + encodeURIComponent(date))).json();
+        document.getElementById('dayCross').innerHTML = d.ok && d.markdown
+            ? renderMarkdown(d.markdown)
+            : '<p class="text-sm text-rose-400">Could not weave this day.</p>';
+    } catch (e) {
+        document.getElementById('dayCross').innerHTML = `<p class="text-sm text-rose-400">${e.message}</p>`;
+    }
+}
+
+async function renderEarlier() {
+    const host = document.getElementById('journalEarlier');
+    try {
+        const res = await fetch('/api/journal/history');
         const data = await res.json();
-        btn.textContent = data.ok ? '🕯️ woven ✓' : 'failed';
-        if (data.ok) loadDaybook();
-    } catch (e) { btn.textContent = 'failed'; }
-    setTimeout(() => { btn.textContent = '🕯️ Weave today'; }, 2500);
+        if (!data.ok) throw new Error(data.error);
+        const past = data.history.filter(d => d.date !== todayISO());
+        if (!past.length) { host.innerHTML = ''; return; }
+        host.innerHTML = `<div class="text-xs uppercase tracking-widest text-gray-600 mb-3">— earlier —</div>
+            <div class="space-y-1">${past.map(d => `
+                <button onclick="openDay('${d.date}')" class="w-full text-left flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800/40 transition-colors group">
+                    <span class="text-sm text-gray-400 group-hover:text-gray-200">${prettyDate(d.date)}</span>
+                    <span class="text-xs text-gray-600">${d.tone} ${d.nawal}</span>
+                </button>`).join('')}</div>`;
+    } catch (e) { host.innerHTML = ''; }
 }
 
 // Minimal markdown → HTML for the book reader (headings, bold, italic,
@@ -1865,7 +3165,7 @@ let jState = {};
 function startJourney() {
     jState = {};
     switchView('journey');
-    populateTimezoneDropdown('jTimezone', null);
+    populateTimezoneDropdown('jTimezone', 'jTzOffsetDisplay', 'jDate', 'jCity');
     loadJourneySystems();
     showJourneyStep(1);
 }
@@ -1892,7 +3192,7 @@ function journeyNext(n) {
         jState.date = date;
         jState.time = document.getElementById('jTime').value || '12:00';
         jState.city = document.getElementById('jCity').value.trim();
-        jState.timezone = parseFloat(document.getElementById('jTimezone').value) || 0;
+        jState.timezone = selectedTzOffset('jTimezone', jState.date);
     }
     showJourneyStep(n);
 }

@@ -7,11 +7,30 @@
 
 import fs from 'fs';
 import path from 'path';
+import os from 'os';
 
-export const VAULT_DIR = path.join(import.meta.dir, '..', '..', 'ORIGIN-LORE');
+/**
+ * Resolve where the lore vault lives. In a dev checkout it's the in-repo
+ * ORIGIN-LORE beside the calculator. In a packaged .app (read-only bundle)
+ * that path doesn't exist, so fall back to a per-user writable location.
+ * ORIGIN_LORE_DIR overrides writes (see writeRoot) but not where authored
+ * lore is read from, so tests can redirect writes to a temp vault.
+ */
+function resolveVaultDir() {
+    const inRepo = path.join(import.meta.dir, '..', '..', 'ORIGIN-LORE');
+    if (fs.existsSync(inRepo)) return inRepo;
+    const base = process.platform === 'darwin'
+        ? path.join(os.homedir(), 'Library', 'Application Support', 'ORIGIN-CODEX')
+        : path.join(os.homedir(), '.origin-codex');
+    const dir = path.join(base, 'ORIGIN-LORE');
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+}
 
-// Where generated notes (people, weavings) are written. Honors
-// ORIGIN_LORE_DIR at call time so tests can redirect to a temp vault
+export const VAULT_DIR = resolveVaultDir();
+
+// Where generated notes (people, weavings, journal, habits) are written.
+// Honors ORIGIN_LORE_DIR at call time so tests can redirect to a temp vault
 // without disturbing where the engine reads lore from.
 export const writeRoot = () => process.env.ORIGIN_LORE_DIR || VAULT_DIR;
 

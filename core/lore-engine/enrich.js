@@ -15,6 +15,9 @@ import { kinToTzolkin } from '../../systems/mayan-cross/logic.js';
 import { ZODIAC_SIGNS } from 'natalengine/astrology';
 import { CENTERS, CHANNELS } from 'natalengine/humandesign';
 import { HD_STORIES } from '../../api/interpret.js';
+import { NAKSHATRA_LORE } from '../../api/vedic-lore.js';
+import { TRECENA_LORE } from '../../api/trecena-lore.js';
+import { PLANET_LORE } from '../../api/planet-lore.js';
 import { loadCorpus } from './corpus.js';
 import { buildIndex, search } from './search.js';
 import { hexagramSections } from './harvesters.js';
@@ -129,7 +132,7 @@ export function enrichNawals({ force = false } = {}) {
     const report = { written: 0, exists: 0, empty: 0 };
     for (let k = 1; k <= 20; k++) {
         const t = kinToTzolkin(k);
-        const q = `${t.nawal} ${YUCATEC[t.nawal]} ${t.english} Maya day sign tzolkin nawal`;
+        const q = `${t.nawal} ${YUCATEC[t.nawal]} ${t.english} Maya day sign symbol glyph hieroglyph tzolkin nawal`;
         const sections = [{ heading: 'From the corpus', body: corpusSection(index, q) }];
         const r = writeCommentary({ about: t.nawal, room: 'nawals', sections, force });
         report[r === 'written' ? 'written' : r === 'exists' ? 'exists' : 'empty']++;
@@ -183,11 +186,144 @@ export function enrichHumanDesign({ force = false } = {}) {
     return report;
 }
 
+/**
+ * Seed the 27 nakshatra archetype notes into ORIGIN-LORE/vedic/ from the
+ * structured lore, if missing. Authored notes are never overwritten — this
+ * only creates what isn't there, matching the spine/nawal vault generators.
+ */
+function seedNakshatras() {
+    const dir = path.join(writeRoot(), 'vedic');
+    fs.mkdirSync(dir, { recursive: true });
+    for (const [name, l] of Object.entries(NAKSHATRA_LORE)) {
+        const file = path.join(dir, `${sanitize(name)}.md`);
+        if (fs.existsSync(file)) continue;
+        fs.writeFileSync(file, `---
+type: nakshatra
+nakshatra: ${name}
+deity: ${l.deity || ''}
+symbol: ${l.symbol || ''}
+lord: ${l.lord || ''}
+shadow: ${l.shadow || ''}
+gift: ${l.gift || ''}
+---
+# ${name}
+
+> ${l.meaning || ''}
+
+The ${name} nakshatra — ruled by ${l.lord || 'its graha'}, presided over by ${l.deity || 'its deity'}, marked by the ${l.symbol || 'symbol'}.
+`);
+    }
+}
+
+export function enrichVedic({ force = false } = {}) {
+    seedNakshatras();
+    const corpus = loadCorpus();
+    const index = buildIndex(corpus);
+    const report = { written: 0, exists: 0, empty: 0 };
+    for (const [name, l] of Object.entries(NAKSHATRA_LORE)) {
+        const q = `${name} nakshatra ${l.deity || ''} ${l.lord || ''} ${l.symbol || ''} Vedic astrology Jyotish lunar mansion`;
+        const sections = [{ heading: 'From the corpus', body: corpusSection(index, q) }];
+        const r = writeCommentary({ about: name, room: 'vedic', sections, force });
+        report[r === 'written' ? 'written' : r === 'exists' ? 'exists' : 'empty']++;
+    }
+    return report;
+}
+
+/**
+ * Seed the 20 trecena archetype notes into ORIGIN-LORE/trecenas/. Keyed by the
+ * leading nawal but named "Trecena of X" so they don't collide with the nawal
+ * room. Authored notes are never overwritten.
+ */
+function seedTrecenas() {
+    const dir = path.join(writeRoot(), 'trecenas');
+    fs.mkdirSync(dir, { recursive: true });
+    for (const [nawal, l] of Object.entries(TRECENA_LORE)) {
+        const about = `Trecena of ${nawal}`;
+        const file = path.join(dir, `${sanitize(about)}.md`);
+        if (fs.existsSync(file)) continue;
+        fs.writeFileSync(file, `---
+type: trecena
+trecena: ${nawal}
+english: ${l.english || ''}
+theme: ${l.theme || ''}
+gift: ${l.gift || ''}
+shadow: ${l.shadow || ''}
+---
+# Trecena of [[${sanitize(nawal)}]] — ${l.theme || ''}
+
+> ${l.reading || ''}
+
+The thirteen-day wave led by [[${sanitize(nawal)}]] (${l.english}). Gift: ${l.gift}. Shadow: ${l.shadow}.
+`);
+    }
+}
+
+export function enrichTrecenas({ force = false } = {}) {
+    seedTrecenas();
+    const corpus = loadCorpus();
+    const index = buildIndex(corpus);
+    const report = { written: 0, exists: 0, empty: 0 };
+    for (const [nawal, l] of Object.entries(TRECENA_LORE)) {
+        const q = `${nawal} ${l.english} trecena thirteen day Maya Tzolkin ${l.theme} ${l.gift}`;
+        const sections = [{ heading: 'From the corpus', body: corpusSection(index, q) }];
+        const r = writeCommentary({ about: `Trecena of ${nawal}`, room: 'trecenas', sections, force });
+        report[r === 'written' ? 'written' : r === 'exists' ? 'exists' : 'empty']++;
+    }
+    return report;
+}
+
+/**
+ * Seed the 10 planet archetype notes into ORIGIN-LORE/planets/ from the
+ * structured lore, named "Planet X" to avoid colliding with any sign or other
+ * room. Authored notes are never overwritten.
+ */
+function seedPlanets() {
+    const dir = path.join(writeRoot(), 'planets');
+    fs.mkdirSync(dir, { recursive: true });
+    for (const [name, l] of Object.entries(PLANET_LORE)) {
+        const about = `Planet ${name}`;
+        const file = path.join(dir, `${sanitize(about)}.md`);
+        if (fs.existsSync(file)) continue;
+        fs.writeFileSync(file, `---
+type: planet
+planet: ${name}
+glyph: ${l.glyph || ''}
+archetype: ${l.archetype || ''}
+rules: ${(l.rules || []).join(', ')}
+gift: ${l.gift || ''}
+shadow: ${l.shadow || ''}
+---
+# ${l.glyph || ''} Planet ${name} — ${l.archetype || ''}
+
+> ${l.meaning || ''}
+
+${name} (${l.title}) rules ${(l.rules || []).join(' & ')}, exalted in ${l.exaltation}. Gift: ${l.gift}. Shadow: ${l.shadow}. ${l.myth || ''}
+`);
+    }
+}
+
+export function enrichPlanets({ force = false } = {}) {
+    seedPlanets();
+    const corpus = loadCorpus();
+    const index = buildIndex(corpus);
+    const report = { written: 0, exists: 0, empty: 0 };
+    for (const [name, l] of Object.entries(PLANET_LORE)) {
+        const q = `${name} planet astrology ${l.archetype} ${(l.rules || []).join(' ')} ${(l.keywords || []).join(' ')} transit natal`;
+        const sections = [{ heading: 'From the corpus', body: corpusSection(index, q) }];
+        const r = writeCommentary({ about: `Planet ${name}`, room: 'planets', sections, force });
+        report[r === 'written' ? 'written' : r === 'exists' ? 'exists' : 'empty']++;
+    }
+    return report;
+}
+
 export function enrichAll(opts) {
     return {
         spine: enrichSpine(opts),
         nawals: enrichNawals(opts),
         zodiac: enrichZodiac(opts),
         humanDesign: enrichHumanDesign(opts),
+        vedic: enrichVedic(opts),
+        trecenas: enrichTrecenas(opts),
+        planets: enrichPlanets(opts),
     };
 }

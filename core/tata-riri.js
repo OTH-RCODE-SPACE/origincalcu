@@ -16,6 +16,7 @@ import path from 'path';
 import { writeRoot, parseFrontmatter } from './vault.js';
 import { calculateMayan, getCurrentTzolkinDate, calculateDailyResonance, kinToTzolkin } from '../systems/mayan-cross/logic.js';
 import { NAWAL_LORE, NUMBER_LORE } from '../api/interpret.js';
+import { TRECENA_LORE } from '../api/trecena-lore.js';
 import { listPeople } from './profile.js';
 
 const NAWAL_LIST = ['Imox', "Iq'", "Aq'ab'al", "K'at", 'Kan', 'Kame', 'Kej', "Q'anil", 'Toj', "Tz'i'", "B'atz'", 'E', 'Aj', 'Ix', "Tz'ikin", 'Ajmaq', "No'j", 'Tijax', 'Kawoq', 'Ajpu'];
@@ -29,7 +30,12 @@ function trecenaOf(kin) {
     const startKin = Math.floor((kin - 1) / 13) * 13 + 1;
     const nawal = NAWAL_LIST[(startKin - 1) % 20];
     const day = ((kin - 1) % 13) + 1;
-    return { startKin, nawal, day, total: 13, meaning: NUMBER_LORE[day]?.meaning || '' };
+    const lore = TRECENA_LORE[nawal] || {};
+    return {
+        startKin, nawal, day, total: 13, meaning: NUMBER_LORE[day]?.meaning || '',
+        english: lore.english || '', theme: lore.theme || '', reading: lore.reading || '',
+        gift: lore.gift || '', shadow: lore.shadow || '',
+    };
 }
 
 /** Tata's synthesis: an affirmation and one question, from cross + trecena. */
@@ -43,7 +49,7 @@ function synthesize(center, cross, trecena) {
         `Siwa'n. Today the nawal ${center.nawal} (${center.english}) sits at the center, carried on the ${ordinal(center.tone)} tone — ${toneMeaning} ` +
         `${c.meaning || ''} Your ally rises in the East as ${cross.east.nawal}, offering the gift of ${east.gift || 'its medicine'}. ` +
         `The growth-edge waits in the West with ${cross.west.nawal}, where the shadow of ${west.shadow || 'old habit'} asks to be met. ` +
-        `It is day ${trecena.day} of the trecena of ${trecena.nawal}: ${trecena.meaning} Walk slow. Let the day weave you.`;
+        `It is day ${trecena.day} of 13 in the trecena of ${trecena.nawal}${trecena.theme ? ` — ${trecena.theme}` : ''}: ${trecena.meaning} Walk slow. Let the day weave you.`;
 
     const question = `Where today are you asked to move from the shadow of ${west.shadow || 'fear'} toward the gift of ${(NAWAL_LORE[center.nawal] || {}).gift || 'presence'}?`;
 

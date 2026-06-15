@@ -26,11 +26,14 @@ const ARC_REQUIREMENTS = {
     spine: ['shadow', 'gift', 'siddhi', 'rudd-shadow', 'rudd-gift', 'rudd-siddhi'],
     nawals: ['medicine', 'shadow', 'gift', 'element'],
     zodiac: ['element', 'modality', 'essence', 'trait', 'shadow', 'gift'],
+    vedic: ['deity', 'symbol', 'lord', 'shadow', 'gift'],
+    trecenas: ['theme', 'gift', 'shadow'],
+    planets: ['archetype', 'rules', 'gift', 'shadow'],
     kabbalah: ['attribute', 'shadow', 'gift'],
     'medicine-wheel': ['shadow', 'gift'],
 };
 
-const COMMENTARY_ROOMS = ['spine', 'nawals', 'zodiac'];
+const COMMENTARY_ROOMS = ['spine', 'nawals', 'zodiac', 'vedic', 'trecenas', 'planets'];
 
 function notesIn(room) {
     const dir = path.join(writeRoot(), room);

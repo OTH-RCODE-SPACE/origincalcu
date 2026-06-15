@@ -240,6 +240,8 @@ export function listPeople() {
             date: f.date,
             time: f.time,
             birthplace: f.birthplace,
+            anchorCity: f['anchor-city'] || f.birthplace || null,
+            anchorTz: Number(f['anchor-tz'] ?? 0),
             anchored: f['coordinates-anchored-to'] || null,
             kin: Number(f.kin),
             tone: Number(f.tone),

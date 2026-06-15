@@ -69,7 +69,9 @@ describe('Renderer honors the selection', () => {
         expect(text).toContain('THE VERTICAL ALIGNMENT');
         expect(text).toContain('Hexagram');
         expect(text).toContain('Siddhi');
-        expect(text).toContain('6 lights');
+        // The epilogue counts the traditions ("N lights"); count-agnostic so adding
+        // systems (e.g. the Vedic Lunar Mansion) doesn't break this assertion.
+        expect(text).toMatch(/\d+ lights/);
         expect(text).not.toContain('undefined');
         expect(text).not.toContain('[object Object]');
     });

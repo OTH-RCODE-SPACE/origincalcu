@@ -8,7 +8,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { webDir } from './corpus.js';
+import { webDir, sourcesDir } from './corpus.js';
 
 const UA = 'ORIGIN-CODEX lore engine (personal research vault; contact: local)';
 
@@ -113,17 +113,58 @@ export async function harvestLeggeIChing({ force = false } = {}) {
     return 'failed (no mirror reachable)';
 }
 
-/** The default harvest set: everything the vault's rooms can cite. */
+/**
+ * Fetch an arbitrary web page, reduce it to readable text, and cache it as a
+ * web source (same shape as the Wikipedia harvests) so ingest picks it up.
+ */
+export async function harvestUrl(url, { force = false } = {}) {
+    const u = String(url || '').trim();
+    if (!/^https?:\/\//i.test(u)) throw new Error('A http(s):// URL is required.');
+    // Slug for readability + a hash of the full URL so two long URLs that share
+    // an 80-char prefix never collide on the same cache file.
+    const hash = [...u].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 0).toString(36);
+    const slug = u.replace(/^https?:\/\//, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase().slice(0, 60);
+    const id = `url-${slug}-${hash}`;
+    if (!force && fs.existsSync(cachePath(id))) return { status: 'cached', id };
+    const html = await fetchText(u);
+    const tm = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const title = (tm ? tm[1].replace(/\s+/g, ' ').trim() : u).slice(0, 200) || u;
+    const text = html
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<\/(p|div|h[1-6]|li|br|tr|section|article)>/gi, '\n')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&[a-z#0-9]+;/gi, ' ')
+        .replace(/[ \t]+/g, ' ')
+        .replace(/\n[ \t]*\n[ \t]*\n+/g, '\n\n')
+        .trim();
+    if (text.length < 80) throw new Error('No readable text found at that URL.');
+    save(id, { title, url: u, license: 'web page (user-provided)', text });
+    return { status: 'fetched', id, title, chars: text.length };
+}
+
+/**
+ * The default harvest set: everything the vault's rooms can cite. All titles
+ * are verified to resolve on the Wikipedia REST summary API. (Gene Keys has
+ * no Wikipedia article — Richard Rudd's book in _sources/books/ is its source,
+ * and the spine rooms carry it since gate = hexagram = gene key.)
+ */
 export const DEFAULT_TOPICS = [
+    // Western astrology — signs, then the deeper machinery
     'Aries (astrology)', 'Taurus (astrology)', 'Gemini (astrology)', 'Cancer (astrology)',
     'Leo (astrology)', 'Virgo (astrology)', 'Libra (astrology)', 'Scorpio (astrology)',
     'Sagittarius (astrology)', 'Capricorn (astrology)', 'Aquarius (astrology)', 'Pisces (astrology)',
+    'Planets in astrology', 'Astrological sign', 'House (astrology)', 'Astrological aspect', 'Ascendant',
+    // Mayan
     "Tzolk'in", 'Maya calendar', 'Maya religion',
+    // I Ching
     'I Ching', 'Hexagram (I Ching)', 'King Wen sequence',
-    'Human Design', 'Gene Keys',
-    'Planets in astrology', 'Astrological sign',
-    'Kabbalah', 'Sefirot',
-    'Medicine wheel', 'Numerology',
+    // Human Design
+    'Human Design',
+    // Vedic / Jyotish — previously thin
+    'Hindu astrology', 'Nakshatra', 'Navagraha', 'Dasha (astrology)', 'Panchangam',
+    // Esoteric correspondences
+    'Kabbalah', 'Sefirot', 'Medicine wheel', 'Numerology',
 ];
 
 export const DEFAULT_PAGES = [
@@ -131,12 +172,39 @@ export const DEFAULT_PAGES = [
     "Tzolk'in",
 ];
 
+const topicsFile = () => path.join(sourcesDir(), 'topics.json');
+
+/** User-added harvest sources, persisted so they survive re-runs. */
+export function loadUserTopics() {
+    try {
+        const j = JSON.parse(fs.readFileSync(topicsFile(), 'utf-8'));
+        return { topics: Array.isArray(j.topics) ? j.topics : [], pages: Array.isArray(j.pages) ? j.pages : [] };
+    } catch (e) {
+        return { topics: [], pages: [] };
+    }
+}
+
+/** Add a Wikipedia topic (summary) or page (full text) to the harvest set. */
+export function addUserTopic({ type = 'topic', value }) {
+    const v = String(value || '').trim();
+    if (!v) throw new Error('A topic or page title is required.');
+    const user = loadUserTopics();
+    const key = type === 'page' ? 'pages' : 'topics';
+    if (!user[key].includes(v)) user[key].push(v);
+    fs.mkdirSync(sourcesDir(), { recursive: true });
+    fs.writeFileSync(topicsFile(), JSON.stringify(user, null, 1));
+    return user;
+}
+
 export async function harvestAll({ force = false } = {}) {
     const report = [];
-    for (const t of DEFAULT_TOPICS) {
+    const user = loadUserTopics();
+    const topics = [...new Set([...DEFAULT_TOPICS, ...user.topics])];
+    const pages = [...new Set([...DEFAULT_PAGES, ...user.pages])];
+    for (const t of topics) {
         report.push([`summary: ${t}`, await harvestWikiSummary(t, { force })]);
     }
-    for (const p of DEFAULT_PAGES) {
+    for (const p of pages) {
         report.push([`page: ${p}`, await harvestWikiPage(p, { force })]);
     }
     report.push(['gutenberg: Legge I Ching', await harvestLeggeIChing({ force })]);

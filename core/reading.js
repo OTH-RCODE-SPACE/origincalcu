@@ -5,17 +5,52 @@
  */
 
 import { claimsFromCoordinate } from './lenses.js';
-import { detectResonance, detectDissonance, detectIdentity, detectPolyphony, detectVedicMoon } from './detect.js';
+import { detectResonance, detectDissonance, detectIdentity, detectPolyphony, detectVedicMoon, detectChinese } from './detect.js';
 import { synastry } from './compare.js';
 import { ashtakuta } from '../systems/vedic/kuta.js';
 import { NAKSHATRA_LORE } from '../api/vedic-lore.js';
+import { kinToTzolkin } from '../systems/mayan-cross/logic.js';
+import { NAWAL_LORE } from '../api/interpret.js';
+
+/**
+ * The relationship lens — the same channel/kin mechanics mean different
+ * things by relationship. An electromagnetic channel is charge for Lovers,
+ * imprinting for a parent, creative friction at work. `vedic` gates how much
+ * of the Ashtakuta (a marriage-matching score) is meaningful for the bond.
+ */
+const RELATION_LENS = {
+    Lover:     { frame: 'A bond of charge and union — read for attraction, polarity, and the friction that keeps it alive.', em: 'electric attraction — the magnetism that pulls you together', comp: 'easy companionship — energy that flows without effort', vedic: 'full', directional: false },
+    Friend:    { frame: 'A chosen companionship — read for ease, loyalty, and shared rhythm.', em: 'a companionable charge — a spark that makes time together effortless', comp: 'natural rapport — you move at the same pace', vedic: 'partial', directional: false },
+    Colleague: { frame: 'A working bond — read for output, drive, and creative friction rather than intimacy.', em: 'creative friction — the charge that fuels the work, not romance', comp: 'an easy working rhythm — you cover each other’s gaps', vedic: 'minimal', directional: false },
+    Mother:    { frame: 'An imprinting bond — one shapes the other. Read it as lineage, not symmetry.', em: 'imprinting — the elder’s definition stamps the younger’s open centers', comp: 'a steady holding — presence that conditions and protects', vedic: 'minimal', directional: true },
+    Father:    { frame: 'An imprinting bond — one shapes the other. Read it as lineage, not symmetry.', em: 'imprinting — the elder’s definition stamps the younger’s open centers', comp: 'a steady holding — presence that conditions and protects', vedic: 'minimal', directional: true },
+    Sister:    { frame: 'A bond of shared origin — read for mirrored conditioning and parallel paths.', em: 'mirrored circuitry — the same wiring run side by side', comp: 'a shared rhythm from the same hearth', vedic: 'minimal', directional: false },
+    Brother:   { frame: 'A bond of shared origin — read for mirrored conditioning and parallel paths.', em: 'mirrored circuitry — the same wiring run side by side', comp: 'a shared rhythm from the same hearth', vedic: 'minimal', directional: false },
+    Self:      { frame: 'A reflection upon the self.', em: 'self-recognition', comp: 'self-recognition', vedic: 'minimal', directional: false },
+};
+const DEFAULT_LENS = { frame: 'An unspecified bond — name the relationship to read its meaning, not just its mechanics.', em: 'a charge between you', comp: 'an easy flow between you', vedic: 'full', directional: false };
+
+const relationLens = (relation) => RELATION_LENS[relation] || DEFAULT_LENS;
+
+/**
+ * The bond as a third entity: the harmonic kin where the two combine
+ * (positions summed around the 260-day wheel). A synthesis that governs the
+ * relationship — distinct from either person's own kin.
+ */
+function compositeGovernor(kinA, kinB) {
+    if (!Number.isInteger(kinA) || !Number.isInteger(kinB)) return null;
+    const kin = (((kinA - 1) + (kinB - 1)) % 260) + 1;
+    const t = kinToTzolkin(kin);
+    const lore = NAWAL_LORE[t.nawal] || {};
+    return { kin, tone: t.tone, nawal: t.nawal, english: t.english, meaning: lore.meaning || '', gift: lore.gift || '' };
+}
 
 const byStrength = (a, b) => (b.strength || 0) - (a.strength || 0);
 
 // The selectable systems (the board's "system selector"). The spine —
 // the gate=hexagram=geneKey backbone — is always on: it is the
 // unification the whole codex rests on, not one lens among many.
-export const ALL_SYSTEMS = ['human-design', 'mayan', 'gene-keys', 'astrology', 'iching', 'vedic'];
+export const ALL_SYSTEMS = ['human-design', 'mayan', 'gene-keys', 'astrology', 'iching', 'vedic', 'chinese'];
 
 // Map a claim's source to the system that owns it. 'spine' claims are
 // the shared connective tissue and survive any selection.
@@ -49,6 +84,7 @@ export function readingFromCoordinate(coord, { systems } = {}) {
     const identity = [
         ...detectIdentity(coord),
         ...(selected.includes('vedic') ? detectVedicMoon(coord, NAKSHATRA_LORE) : []),
+        ...(selected.includes('chinese') ? detectChinese(coord) : []),
     ];
     const polyphony = selected.includes('gene-keys') ? detectPolyphony(coord) : [];
     return {
@@ -70,8 +106,9 @@ export function readingFromCoordinate(coord, { systems } = {}) {
  * Pair reading (the Void Bond): the same finding vocabulary over two
  * coordinates, built from the comparison layer's mechanics.
  */
-export function readingFromPair(a, b) {
+export function readingFromPair(a, b, relation = null) {
     const s = synastry(a, b);
+    const lens = relationLens(relation);
     const findings = [];
 
     for (const ch of s.channels) {
@@ -81,6 +118,7 @@ export function readingFromPair(a, b) {
                 axis: 'channel',
                 value: ch.channel,
                 mechanics: ch.kind,
+                relationVoice: ch.kind === 'electromagnetic' ? lens.em : lens.comp,
                 claims: [`Gates ${ch.gates.join(' + ')} form the channel of ${ch.channel} (${ch.theme})`],
                 sources: ['human-design'],
                 strength: ch.kind === 'electromagnetic' ? 2 : 1,
@@ -127,12 +165,22 @@ export function readingFromPair(a, b) {
     findings.sort(byStrength);
     // Ashtakuta — the Vedic 36-point compatibility, when both have a vedic block.
     const vedic = (a.vedic && b.vedic) ? ashtakuta(a.vedic, b.vedic) : null;
+    const [kinA, kinB] = s.tzolkin.kins;
     return {
         schema: 'reading/1',
         context: 'pair',
+        relation: relation || null,
         synastry: s,
         vedic,
         findings,
+        lens: {
+            relation: relation || null,
+            frame: lens.frame,
+            vedicRelevance: lens.vedic,       // full | partial | minimal
+            directional: lens.directional,
+            channelVoice: { electromagnetic: lens.em, companionship: lens.comp },
+            governor: compositeGovernor(kinA, kinB),
+        },
         top: {
             resonance: findings.find(f => f.kind === 'resonance') || null,
             dissonance: findings.find(f => f.kind === 'dissonance') || null,
