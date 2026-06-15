@@ -56,4 +56,15 @@ export function positions(dateStr, time, city, timezone) {
     return { moment, positions: pos };
 }
 
+/**
+ * Raw positions for an already-resolved moment — no geocoding. Used by the
+ * temporal layer (progressions, lunar returns) where the place is the natal
+ * place, already known, and only Sun/Moon longitudes are needed. `offsetHours`
+ * of 0 with a UT decimal hour treats the time as universal time.
+ */
+export function positionsAt(dateStr, decimalHour, offsetHours = 0, lat = 0, lon = 0) {
+    const [y, mo, d] = String(dateStr).split('-').map(Number);
+    return calculateBirthPositions(y, mo, d, decimalHour, offsetHours, lat, lon);
+}
+
 export { calculateAscendant, dateToJulianDay, getZodiacSign };

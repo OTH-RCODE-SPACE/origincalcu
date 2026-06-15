@@ -2,6 +2,7 @@ import { describe, test, expect } from 'bun:test';
 import { calculateLunarPhase, lunarPhaseCompatibility, PHASES } from '../systems/lunar-phase/logic.js';
 import { MOON_PHASE_LORE } from '../api/moon-phase-lore.js';
 import { cosmicCoordinate } from '../core/coordinate.js';
+import { progressedLunation, lunarReturn, lunarTiming } from '../core/compare.js';
 
 describe('Natal moon phase — elongation buckets', () => {
     test('conjunction (Moon on Sun) is the New Moon, ~0% lit, waxing', () => {
@@ -110,5 +111,66 @@ describe('Moon phase on the cosmic coordinate', () => {
         // The phase must agree with the Vedic tithi's paksha (same elongation).
         const waxingByTithi = coord.vedic.panchanga.tithi.paksha === 'Shukla';
         expect(mp.waxing).toBe(waxingByTithi);
+    });
+});
+
+describe('The temporal layer — progressed phase & lunar return', () => {
+    const natal = cosmicCoordinate('2000-01-01', '11:11', 'Lisbon, Portugal', 8);
+    const now = new Date('2026-06-15T12:00:00Z');
+
+    test('progressed lunation resolves a valid phase with movement from natal', () => {
+        const p = progressedLunation(natal, now);
+        expect(p).toBeTruthy();
+        expect(PHASES.map(x => x.key)).toContain(p.phase.key);
+        expect(p.ageYears).toBeGreaterThan(38);
+        expect(p.ageYears).toBeLessThan(40);
+        expect(/^\d{4}-\d{2}-\d{2}$/.test(p.date)).toBe(true);
+        expect(p.movement).toBeTruthy();          // compatibility to natal phase
+        expect(p.returned).toBe(p.phase.key === natal.moonPhase.key);
+    });
+
+    test('next lunar return is within one sidereal month and carries the natal Moon', () => {
+        const r = lunarReturn(natal, now);
+        expect(r).toBeTruthy();
+        expect(r.daysAway).toBeGreaterThanOrEqual(0);
+        expect(r.daysAway).toBeLessThanOrEqual(28);   // Moon returns ~every 27.3 days
+        expect(r.natalMoonLongitude).toBeCloseTo(natal.bodies.moon.longitude, 1);
+        expect(/^\d{4}-\d{2}-\d{2}$/.test(r.date)).toBe(true);
+    });
+
+    test('lunarTiming binds natal, current, progressed and the next return', () => {
+        const t = lunarTiming(natal, undefined, now);
+        expect(t.natal.key).toBe(natal.moonPhase.key);
+        expect(t.current.phase).toBeTruthy();
+        expect(t.current.relation).toBeTruthy();
+        expect(t.progressed.phase).toBeTruthy();
+        expect(t.nextReturn.date).toBeTruthy();
+    });
+
+    test('null-safe when the coordinate has no moon phase', () => {
+        expect(progressedLunation({ moment: { date: '2000-01-01' } })).toBeNull();
+        expect(lunarReturn({ bodies: {} })).toBeNull();
+    });
+});
+
+describe('Deepened moon-phase lore', () => {
+    test('every phase carries the deeper commentary fields and a valid polarity', () => {
+        const keys = PHASES.map(p => p.key);
+        for (const k of keys) {
+            const lore = MOON_PHASE_LORE[k];
+            expect(lore.keynote).toBeTruthy();
+            expect(lore.commentary).toBeTruthy();
+            expect(lore.purpose).toBeTruthy();
+            expect(lore.relationship).toBeTruthy();
+            expect(['waxing', 'waning']).toContain(lore.hemisphere);
+            expect(keys).toContain(lore.polarity);     // polarity points at a real phase
+        }
+    });
+
+    test('polarity is mutual — each phase opposes the one that opposes it', () => {
+        for (const p of PHASES) {
+            const opp = MOON_PHASE_LORE[p.key].polarity;
+            expect(MOON_PHASE_LORE[opp].polarity).toBe(p.key);
+        }
     });
 });

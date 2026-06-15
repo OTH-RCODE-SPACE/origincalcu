@@ -10,7 +10,8 @@ import { CHANNELS } from 'natalengine/humandesign';
 import { cosmicCoordinate } from './coordinate.js';
 import { spineEntry } from './spine.js';
 import { calculateDailyResonance } from '../systems/mayan-cross/logic.js';
-import { lunarPhaseCompatibility } from '../systems/lunar-phase/logic.js';
+import { calculateLunarPhase, lunarPhaseCompatibility } from '../systems/lunar-phase/logic.js';
+import { positionsAt } from './ephemeris.js';
 
 /** Coordinate for the present moment (UTC unless a city is given). */
 export function coordinateNow(city = null, timezone = 0) {
@@ -21,6 +22,90 @@ export function coordinateNow(city = null, timezone = 0) {
 }
 
 const gateSet = (coord) => new Set(coord.humanDesign?.gates?.all || []);
+
+const TROPICAL_YEAR = 365.2422;     // mean days per year (secondary-progression rate)
+const MEAN_MOON_MOTION = 13.176358; // mean degrees the Moon travels per day
+const norm360 = (deg) => ((deg % 360) + 360) % 360;
+
+// Transiting Moon's ecliptic longitude at a UTC instant (location-independent).
+function moonLongitudeAt(ms) {
+    const d = new Date(ms);
+    const decimalHour = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600;
+    return positionsAt(d.toISOString().slice(0, 10), decimalHour).moon?.longitude;
+}
+
+/**
+ * The secondary-progressed lunation: the slow soul-cycle phase the person has
+ * matured into. One day after birth = one year of life, so the progressed
+ * Sun–Moon angle walks the whole 8-fold cycle across ~29.5 years. We compare
+ * it to the natal phase to show how far around the wheel the life has turned.
+ */
+export function progressedLunation(natal, now = new Date()) {
+    const m = natal.moment;
+    if (!m || !natal.moonPhase) return null;
+    const birthMs = Date.parse(`${m.date}T00:00:00Z`);
+    if (Number.isNaN(birthMs)) return null;
+
+    const ageYears = (now.getTime() - birthMs) / (TROPICAL_YEAR * 86400000);
+    const progMs = birthMs + ageYears * 86400000; // 1 day ≙ 1 year
+    const progDate = new Date(progMs).toISOString().slice(0, 10);
+
+    const pos = positionsAt(progDate, m.decimalHour ?? 12, m.offsetHours ?? 0, m.lat ?? 0, m.lon ?? 0);
+    const phase = calculateLunarPhase(pos.sun?.longitude, pos.moon?.longitude);
+    if (!phase) return null;
+
+    return {
+        date: progDate,
+        ageYears: Math.floor(ageYears),
+        phase,
+        natalPhase: { key: natal.moonPhase.key, name: natal.moonPhase.name, glyph: natal.moonPhase.glyph },
+        // How the progressed phase stands to the natal one — distance 0 marks a
+        // full progressed-lunation return (~29.5 years), a fresh inner cycle.
+        movement: lunarPhaseCompatibility(natal.moonPhase, phase),
+        returned: phase.key === natal.moonPhase.key,
+    };
+}
+
+/**
+ * The next lunar return: when the transiting Moon comes back to its natal
+ * ecliptic longitude (~every 27.3 days), the monthly emotional reset. Found by
+ * estimating from the Moon's mean motion, then refining against the ephemeris.
+ */
+export function lunarReturn(natal, from = new Date()) {
+    const target = natal.bodies?.moon?.longitude;
+    if (typeof target !== 'number') return null;
+
+    const start = from.getTime();
+    const aheadDeg = norm360(target - moonLongitudeAt(start)); // degrees still to travel
+    let est = start + (aheadDeg / MEAN_MOON_MOTION) * 86400000;
+    for (let i = 0; i < 6; i++) {
+        let diff = norm360(target - moonLongitudeAt(est) + 180) - 180; // signed shortest arc
+        est += (diff / MEAN_MOON_MOTION) * 86400000;
+    }
+    const daysAway = Math.round((est - start) / 86400000);
+    return {
+        date: new Date(est).toISOString().slice(0, 10),
+        daysAway,
+        natalMoonLongitude: Number(target.toFixed(2)),
+        natalMoonSign: natal.bodies?.moon?.sign || null,
+    };
+}
+
+/**
+ * The Moon now, read against a natal chart: today's transiting phase, the
+ * slow progressed soul-phase, and the next monthly lunar return.
+ */
+export function lunarTiming(natal, moment = coordinateNow(), now = new Date()) {
+    const current = moment.moonPhase
+        ? { phase: moment.moonPhase, relation: lunarPhaseCompatibility(natal.moonPhase, moment.moonPhase) }
+        : null;
+    return {
+        natal: natal.moonPhase || null,
+        current,
+        progressed: progressedLunation(natal, now),
+        nextReturn: lunarReturn(natal, now),
+    };
+}
 
 /**
  * Transit reading: where the sky right now (or at any moment) touches
@@ -68,6 +153,7 @@ export function transits(natal, moment = coordinateNow()) {
             current: { tone: moment.tzolkin.tone, nawal: moment.tzolkin.nawal },
             resonance: calculateDailyResonance(natal.tzolkin.kin, moment.tzolkin.kin),
         },
+        lunar: lunarTiming(natal, moment),
     };
 }
 

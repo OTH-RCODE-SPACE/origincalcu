@@ -126,19 +126,39 @@ Element: [[${t.element}]] · medicine: ${lore.medicine} · shadow: ${lore.shadow
 
 // ─── Moon phases ─────────────────────────────────────────────────────────────
 // The eight natal lunations — the soul-phase you were born under.
+const phaseName = (key) => (MOON_PHASES.find(x => x.key === key) || {}).name;
 for (let i = 0; i < MOON_PHASES.length; i++) {
     const p = MOON_PHASES[i];
     const lore = MOON_PHASE_LORE[p.key] || {};
+    const polarity = phaseName(lore.polarity);
     write(`moon-phases/${p.name}.md`, fm({
         type: 'moon-phase', order: i + 1, glyph: p.glyph,
         archetype: lore.archetype, gift: lore.gift, shadow: lore.shadow,
+        hemisphere: lore.hemisphere, polarity,
         elongation: `${i * 45}–${(i + 1) * 45}°`,
         aliases: [lore.archetype].filter(Boolean),
     }) + `# ${p.glyph} ${p.name} — ${lore.archetype || ''}
 
 > ${lore.essence || ''}
 
+${lore.keynote ? `**Keynote** — *${lore.keynote}*\n` : ''}
 ${lore.meaning || ''}
+
+## Commentary
+
+${lore.commentary || ''}
+
+## Purpose
+
+${lore.purpose || ''}
+
+## In relationship
+
+${lore.relationship || ''}
+
+## In the cycle
+
+This is a **${lore.hemisphere || ''}** phase${polarity ? `, completed by its polarity [[${polarity}]]` : ''} — the ${i * 45}–${(i + 1) * 45}° band of the Sun–Moon elongation.
 
 Gift: ${lore.gift || ''} · shadow: ${lore.shadow || ''}
 
