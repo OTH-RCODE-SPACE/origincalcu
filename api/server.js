@@ -180,6 +180,30 @@ const handler = {
             }
         }
 
+        // Avatar upload — accept an image, store it in the public `avatars`
+        // bucket (auto-created), and save the URL on the account.
+        if (req.method === 'POST' && url.pathname === '/api/account/avatar') {
+            if (!accountId) return json({ ok: false, error: 'Sign in to continue.' }, 401);
+            try {
+                const form = await req.formData();
+                const file = form.get('file');
+                if (!file || typeof file === 'string') throw new Error('No image provided.');
+                if (file.size > 5 * 1024 * 1024) throw new Error('Image must be under 5 MB.');
+                const db = supabaseAdmin();
+                await db.storage.createBucket('avatars', { public: true }).catch(() => {}); // ignore "already exists"
+                const ext = (file.name?.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+                const path = `${accountId}/${Date.now()}.${ext}`;
+                const buf = new Uint8Array(await file.arrayBuffer());
+                const up = await db.storage.from('avatars').upload(path, buf, { contentType: file.type || 'image/png', upsert: true });
+                if (up.error) throw new Error(up.error.message);
+                const { data: pub } = db.storage.from('avatars').getPublicUrl(path);
+                const account = await updateAccount(accountId, { avatarUrl: pub.publicUrl });
+                return json({ ok: true, account });
+            } catch (error) {
+                return json({ ok: false, error: error.message }, 400);
+            }
+        }
+
         // Who am I — ensures the accounts row exists and returns the session user.
         // The accounts row is the source of truth for the editable display name.
         if (url.pathname === '/api/me') {

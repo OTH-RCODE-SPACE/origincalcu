@@ -243,18 +243,25 @@ export async function ensureAccount(user) {
     if (error) throw new Error(`store.ensureAccount: ${error.message}`);
 }
 
-/** Read an account's public profile row. */
+/** Read an account's row. select('*') is tolerant of the discoverable column
+ *  not existing yet (before the 0002 migration); it defaults to discoverable. */
 export async function getAccount(accountId) {
     const { data, error } = await admin()
-        .from('accounts').select('id, display_name, avatar_url, provider').eq('id', accountId).maybeSingle();
+        .from('accounts').select('*').eq('id', accountId).maybeSingle();
     if (error) throw new Error(`store.getAccount: ${error.message}`);
-    return data || null;
+    if (!data) return null;
+    return {
+        id: data.id, display_name: data.display_name, avatar_url: data.avatar_url,
+        provider: data.provider, discoverable: data.discoverable ?? true,
+    };
 }
 
-/** Update editable account fields (display name for now). */
-export async function updateAccount(accountId, { displayName }) {
+/** Update editable account fields: display name, avatar, discoverability. */
+export async function updateAccount(accountId, { displayName, avatarUrl, discoverable }) {
     const patch = {};
     if (displayName !== undefined) patch.display_name = String(displayName).trim() || null;
+    if (avatarUrl !== undefined) patch.avatar_url = String(avatarUrl).trim() || null;
+    if (discoverable !== undefined) patch.discoverable = !!discoverable;
     if (!Object.keys(patch).length) return getAccount(accountId);
     const { error } = await admin().from('accounts').update(patch).eq('id', accountId);
     if (error) throw new Error(`store.updateAccount: ${error.message}`);

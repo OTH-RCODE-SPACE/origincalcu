@@ -24,9 +24,15 @@ async function accountCard(id) {
 export async function searchAccounts(accountId, q) {
     if (!q || q.trim().length < 2) return [];
     const term = `%${q.trim()}%`;
-    const { data, error } = await admin()
-        .from('accounts').select('id, display_name, avatar_url')
-        .neq('id', accountId).ilike('display_name', term).limit(10);
+    const run = (withPrivacy) => {
+        let query = admin().from('accounts').select('id, display_name, avatar_url')
+            .neq('id', accountId).ilike('display_name', term).limit(10);
+        if (withPrivacy) query = query.eq('discoverable', true);
+        return query;
+    };
+    let { data, error } = await run(true);
+    // Fall back gracefully if the discoverable column isn't present yet (pre-0002).
+    if (error && /discoverable/.test(error.message)) ({ data, error } = await run(false));
     if (error) throw new Error(`connect.searchAccounts: ${error.message}`);
     // Annotate with any existing connection status so the UI can show the right action.
     const existing = await rawConnections(accountId);
