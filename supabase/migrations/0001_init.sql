@@ -50,6 +50,9 @@ create table if not exists public.profiles (
     updated_at    timestamptz not null default now()
 );
 create index if not exists profiles_account_idx on public.profiles (account_id);
+-- a person's name is unique within an account (lets us upsert by name)
+create unique index if not exists profiles_account_name
+    on public.profiles (account_id, name);
 -- exactly one Self per account
 create unique index if not exists profiles_one_self_per_account
     on public.profiles (account_id) where is_self;

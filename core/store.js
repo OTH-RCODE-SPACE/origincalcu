@@ -94,8 +94,16 @@ export async function upsertPerson(accountId, input) {
         updated_at: new Date().toISOString(),
     };
 
-    const { error } = await admin()
-        .from(TABLE).upsert(row, { onConflict: 'account_id,name' });
+    // Update the existing person of this name in the account, or insert a new
+    // one — an explicit upsert so we don't depend on a DB-level (account,name)
+    // constraint being present.
+    const db = admin();
+    const { data: existing, error: selErr } = await db
+        .from(TABLE).select('id').eq('account_id', accountId).eq('name', name).maybeSingle();
+    if (selErr) throw new Error(`store.upsertPerson(lookup): ${selErr.message}`);
+    const { error } = existing
+        ? await db.from(TABLE).update(row).eq('id', existing.id)
+        : await db.from(TABLE).insert(row);
     if (error) throw new Error(`store.upsertPerson: ${error.message}`);
 
     if (relation === 'Self') await setRelation(accountId, name, 'Self');
