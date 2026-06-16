@@ -127,7 +127,7 @@
 
     <div class="flex">
         <!-- Sidebar -->
-        <div class="sidebar w-64 min-h-screen bg-gray-950 border-r border-gray-800 p-6 flex flex-col fixed left-0 top-0 z-50">
+        <div id="appSidebar" class="sidebar w-64 min-h-screen bg-gray-950 border-r border-gray-800 p-6 flex flex-col fixed left-0 top-0 z-50 -translate-x-full md:translate-x-0">
             <div class="mb-10 text-center">
                 <div class="text-4xl mb-2">🌌</div>
                 <h1 class="text-xl font-bold gradient-text">ORIGIN Codex</h1>
@@ -175,7 +175,18 @@
         </div>
 
         <!-- Main Content -->
-        <div class="ml-64 flex-1 p-8 md:p-12 lg:p-16 max-w-7xl">
+        <!-- Mobile drawer backdrop -->
+        <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="hidden fixed inset-0 bg-black/60 z-40 md:hidden"></div>
+
+        <!-- Main Content -->
+        <div class="md:ml-64 flex-1 max-w-7xl">
+            <!-- Mobile top bar -->
+            <div class="md:hidden sticky top-0 z-30 flex items-center gap-3 px-4 py-3 bg-gray-950/90 backdrop-blur border-b border-gray-800">
+                <button onclick="toggleSidebar(true)" aria-label="Open menu" class="text-2xl text-gray-300 leading-none">☰</button>
+                <span class="text-lg">🌌</span>
+                <span class="font-bold gradient-text">ORIGIN Codex</span>
+            </div>
+            <div class="p-6 sm:p-8 md:p-12 lg:p-16">
             <!-- ═══ DASHBOARD ═══ -->
             <div id="view-dashboard" class="space-y-8 fade-in">
                 <!-- The weaver's personal greeting + transit reading -->
@@ -677,8 +688,9 @@
                     <div class="text-gray-600 py-8">Loading people...</div>
                 </div>
             </div>
-        </div>
-    </div>
+            </div><!-- /padded content -->
+        </div><!-- /main -->
+    </div><!-- /flex -->
 
 <script>
 // ══════════════════════════════════════════════════
@@ -704,6 +716,17 @@ function switchView(view) {
     if (view === 'forge') loadForge();
     if (view === 'calculator') loadSystemSelector();
     if (view === 'dashboard' || view === 'calculator') populateTimezoneDropdown();
+    toggleSidebar(false);   // close the mobile drawer after navigating
+}
+
+// Mobile sidebar drawer. open=true slides it in; false slides it out.
+function toggleSidebar(open) {
+    const bar = document.getElementById('appSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (!bar) return;
+    if (open === undefined) open = bar.classList.contains('-translate-x-full');
+    bar.classList.toggle('-translate-x-full', !open);
+    backdrop?.classList.toggle('hidden', !open);
 }
 
 // ══════════════════════════════════════════════════
