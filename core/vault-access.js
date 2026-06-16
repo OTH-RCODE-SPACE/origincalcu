@@ -37,10 +37,10 @@ function storeVault(accountId) {
         setRelation: (name, rel) => store.setRelation(accountId, name, rel),
         deletePerson: (name) => store.deletePerson(accountId, name),
         reweave: () => store.reweaveBonds(accountId),
-        // Books of Origin aren't persisted to the DB yet (Phase 6+); the per-
-        // account narrative still renders on demand from the stored blueprint.
-        listBooks: async () => [],
-        readBook: async () => null,
+        // Every person in the account has a Book of Origin, generated on read
+        // from their stored birth data (no files written server-side).
+        listBooks: async () => (await store.listPeople(accountId)).map(p => p.name),
+        readBook: async (name) => store.generateBook(accountId, name),
         // Per-account journal: stamp is recomputed, only the text is stored.
         getJournal: async (date) => {
             const d = date || todayStr();

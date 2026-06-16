@@ -13,6 +13,8 @@
 import { admin } from './supabase.js';
 import { computeBlueprint, pairBond, formatBondSummary } from './profile.js';
 import { cosmicCoordinate } from './coordinate.js';
+import { buildBookMarkdown } from './weave.js';
+import { renderOdyssey, renderRelationsChapter } from '../api/interpret.js';
 
 const TABLE = 'profiles';
 
@@ -68,6 +70,26 @@ export async function getPerson(accountId, name) {
         .from(TABLE).select('*').eq('account_id', accountId).eq('name', name).maybeSingle();
     if (error) throw new Error(`store.getPerson: ${error.message}`);
     return data ? rowToPerson(data) : null;
+}
+
+/**
+ * Generate a person's Book of Origin markdown on the fly from stored birth
+ * data — the per-account equivalent of the filesystem weave, with no files
+ * written. Recomputes the coordinate, reading, and bonds against the account's
+ * other people, then renders the same narrative the markdown vault produces.
+ */
+export async function generateBook(accountId, name) {
+    const rows = await rawRows(accountId);
+    const me = rows.find(r => r.name === name);
+    if (!me) return null;
+    const { coord, reading } = computeBlueprint(birthInputFromPerson(rowToPerson(me)));
+    const coords = new Map(rows.map(r => [r.id, r.id === me.id ? coord : coordOf(r)]));
+    const rows4chapter = rows
+        .filter(r => r.id !== me.id)
+        .map(r => ({ name: r.name, relation: r.relation, ...pairBond(coord, coords.get(r.id)) }));
+    const relationsChapter = renderRelationsChapter({ isSelf: !!me.is_self, rows: rows4chapter });
+    const narrative = renderOdyssey(coord, reading, { relationsChapter });
+    return buildBookMarkdown({ name, narrative, coordinate: coord, reading });
 }
 
 /** The account's Self profile (the centre of their circle), or null. */

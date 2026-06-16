@@ -123,8 +123,9 @@ function threads(coordinate, reading) {
     return lines.join('\n');
 }
 
-/** Write a Book of Origin into the vault. Returns the note's path. */
-export function weaveBookOfOrigin({ name, narrative, coordinate, reading, dir }) {
+/** Build a Book of Origin's full markdown (no side effects) — shared by the
+ *  filesystem weave and the per-account, generate-on-read path. */
+export function buildBookMarkdown({ name, narrative, coordinate, reading }) {
     const t = coordinate.tzolkin;
     const place = coordinate.moment?.place;
     const nRes = (reading?.findings || []).filter(f => f.kind === 'resonance').length;
@@ -148,8 +149,12 @@ export function weaveBookOfOrigin({ name, narrative, coordinate, reading, dir })
         '---',
     ].filter(Boolean).join('\n');
 
-    const note = `${frontmatter}\n# Book of Origin — ${slug(name)}\n\n${narrative}\n\n${originCircleSection(coordinate)}\n\n## Threads\n\n${threads(coordinate, reading)}\n`;
+    return `${frontmatter}\n# Book of Origin — ${slug(name)}\n\n${narrative}\n\n${originCircleSection(coordinate)}\n\n## Threads\n\n${threads(coordinate, reading)}\n`;
+}
 
+/** Write a Book of Origin into the vault. Returns the note's path. */
+export function weaveBookOfOrigin({ name, narrative, coordinate, reading, dir }) {
+    const note = buildBookMarkdown({ name, narrative, coordinate, reading });
     const outDir = dir || path.join(writeRoot(), 'weavings', 'books');
     fs.mkdirSync(outDir, { recursive: true });
     const file = path.join(outDir, `${sanitize(slug(name))} — Book of Origin.md`);

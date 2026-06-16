@@ -3153,7 +3153,8 @@ async function openBook(name) {
         const res = await fetch('/api/book?name=' + encodeURIComponent(name));
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
-        content.innerHTML = renderMarkdown(data.markdown);
+        // Strip the YAML frontmatter — it's vault metadata, not reading content.
+        content.innerHTML = renderMarkdown(data.markdown.replace(/^---\n[\s\S]*?\n---\n?/, ''));
         window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
         content.innerHTML = `<div class="text-red-400 text-center py-12">${e.message}</div>`;
