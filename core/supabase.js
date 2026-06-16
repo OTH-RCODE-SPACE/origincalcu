@@ -19,8 +19,16 @@ export const SUPABASE_URL = process.env.SUPABASE_URL || '';
 export const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || '';
 
-/** True once the deployment has been pointed at a Supabase project. */
-export const isConfigured = () => Boolean(SUPABASE_URL && SERVICE_KEY);
+/** A value is "real" if it's set and not a leftover placeholder from .env.example. */
+const looksReal = (v) => Boolean(v) && !/PASTE_|YOUR[-_]|your-[a-z]/i.test(v);
+
+/**
+ * True once the deployment has been pointed at a real Supabase project. A
+ * half-filled .env (placeholders still in place) counts as unconfigured, so the
+ * app stays in legacy single-user mode instead of half-breaking.
+ */
+export const isConfigured = () =>
+    /^https?:\/\//i.test(SUPABASE_URL) && looksReal(SUPABASE_URL) && looksReal(SERVICE_KEY);
 
 let _admin = null;
 /** Trusted, service-role client. Throws clearly if env isn't set yet. */
@@ -53,5 +61,9 @@ export async function accountFromToken(jwt) {
 
 /** Public config the browser needs to boot its own Supabase client. */
 export function publicConfig() {
-    return { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, configured: isConfigured() };
+    const configured = isConfigured();
+    // Don't expose half-filled placeholders — only hand the browser real values.
+    return configured
+        ? { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, configured: true }
+        : { url: '', anonKey: '', configured: false };
 }
