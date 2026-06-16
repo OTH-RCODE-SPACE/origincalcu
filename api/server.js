@@ -16,7 +16,7 @@ import { coordinateNow, transits } from '../core/compare.js';
 import { readingFromCoordinate, readingFromPair } from '../core/reading.js';
 import { weaveBookOfOrigin } from '../core/weave.js';
 import { RELATIONS } from '../core/profile.js';
-import { isConfigured, accountFromToken, publicConfig } from '../core/supabase.js';
+import { isConfigured, accountFromToken, publicConfig, admin as supabaseAdmin } from '../core/supabase.js';
 import { vaultFor } from '../core/vault-access.js';
 import { ensureAccount } from '../core/store.js';
 import { keeperReport } from '../core/lore-engine/keeper.js';
@@ -140,6 +140,27 @@ const handler = {
         // Public config so the browser can boot its own Supabase client.
         if (req.method === 'GET' && url.pathname === '/api/config') {
             return json({ ok: true, ...publicConfig() });
+        }
+
+        // Email sign-up — create a confirmed account via the service key so there's
+        // no email-confirmation round-trip. The browser then logs in with the
+        // password. (Social sign-in goes straight through Supabase, not here.)
+        if (req.method === 'POST' && url.pathname === '/api/signup') {
+            if (!isConfigured()) return json({ ok: false, error: 'Auth is not configured.' }, 400);
+            try {
+                const { email, password, name } = await req.json();
+                if (!email || !password) throw new Error('Email and password are required.');
+                if (String(password).length < 6) throw new Error('Password must be at least 6 characters.');
+                const { data, error } = await supabaseAdmin().auth.admin.createUser({
+                    email, password, email_confirm: true,
+                    user_metadata: name ? { full_name: name } : undefined,
+                });
+                if (error) throw new Error(error.message);
+                await ensureAccount(data.user);
+                return json({ ok: true });
+            } catch (error) {
+                return json({ ok: false, error: error.message }, 400);
+            }
         }
 
         // Who am I — ensures the accounts row exists and returns the session user.
