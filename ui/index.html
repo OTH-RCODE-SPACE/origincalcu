@@ -164,6 +164,9 @@
                 <button onclick="switchView('people')" id="nav-people" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
                     <span>🫂</span> People
                 </button>
+                <button onclick="switchView('connect')" id="nav-connect" class="hidden w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span>🔗</span> Connect
+                </button>
                 <button onclick="switchView('daybook')" id="nav-daybook" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
                     <span>🕯️</span> Day Journal
                 </button>
@@ -701,6 +704,50 @@
                     <div class="text-gray-600 py-8">Loading people...</div>
                 </div>
             </div>
+
+            <!-- ═══ CONNECT (the social layer) ═══ -->
+            <div id="view-connect" class="hidden space-y-8 fade-in">
+                <div>
+                    <h2 class="text-3xl font-bold text-white">🔗 Connect</h2>
+                    <p class="text-gray-500">Find others, weave bonds between your circles, and talk.</p>
+                </div>
+
+                <div class="glow-card">
+                    <div class="text-xs uppercase tracking-widest text-gray-500 mb-2">Find people</div>
+                    <input id="connectSearchInput" oninput="connectSearchDebounced(this.value)" placeholder="🔍 search by name…"
+                        class="w-full bg-gray-900 border border-gray-700 rounded-full px-4 py-2 text-gray-200 focus:outline-none focus:border-purple-500">
+                    <div id="connectSearchResults" class="mt-3 space-y-2"></div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glow-card">
+                        <div class="text-xs uppercase tracking-widest text-gray-500 mb-3">Requests to you</div>
+                        <div id="connectIncoming" class="space-y-2"><div class="text-gray-600 text-sm">None right now.</div></div>
+                        <div id="connectOutgoingWrap" class="hidden mt-4 pt-3 border-t border-gray-800">
+                            <div class="text-xs uppercase tracking-widest text-gray-500 mb-2">Sent · awaiting</div>
+                            <div id="connectOutgoing" class="space-y-2"></div>
+                        </div>
+                    </div>
+                    <div class="glow-card">
+                        <div class="text-xs uppercase tracking-widest text-gray-500 mb-3">Your bonds</div>
+                        <div id="connectAccepted" class="space-y-2"><div class="text-gray-600 text-sm">No bonds yet — search above to begin.</div></div>
+                    </div>
+                </div>
+
+                <!-- Chat panel -->
+                <div id="connectChat" class="hidden glow-card">
+                    <div class="flex items-center justify-between mb-3">
+                        <div id="connectChatWith" class="font-bold text-white"></div>
+                        <button onclick="closeChat()" class="text-gray-500 hover:text-white text-xl leading-none">×</button>
+                    </div>
+                    <div id="connectChatLog" class="space-y-2 h-72 overflow-y-auto p-3 bg-gray-950/60 rounded-xl mb-3"></div>
+                    <form onsubmit="sendChat(event)" class="flex gap-2">
+                        <input id="connectChatInput" placeholder="write a message…" autocomplete="off"
+                            class="flex-1 bg-gray-900 border border-gray-700 rounded-full px-4 py-2 text-gray-200 focus:outline-none focus:border-purple-500">
+                        <button type="submit" class="px-5 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-semibold">Send</button>
+                    </form>
+                </div>
+            </div>
             </div><!-- /padded content -->
         </div><!-- /main -->
     </div><!-- /flex -->
@@ -709,7 +756,7 @@
 // ══════════════════════════════════════════════════
 // NAVIGATION
 // ══════════════════════════════════════════════════
-const views = ['dashboard', 'calculator', 'journey', 'synastry', 'people', 'daybook', 'lore', 'forge', 'profiles'];
+const views = ['dashboard', 'calculator', 'journey', 'synastry', 'people', 'connect', 'daybook', 'lore', 'forge', 'profiles'];
 
 function switchView(view) {
     views.forEach(v => {
@@ -723,6 +770,7 @@ function switchView(view) {
     if (view === 'dashboard') loadDashboard();
     if (view === 'profiles') loadBooks();
     if (view === 'people') loadPeople();
+    if (view === 'connect') loadConnect();
     if (view === 'synastry') loadSynastryPeople();
     if (view === 'daybook') loadDaybook();
     if (view === 'lore') loadLoreTab(currentLoreTab || 'spine');
@@ -3704,6 +3752,122 @@ async function signOut() {
     window.location.reload();
 }
 
+// ══════════════════════════════════════════════════
+// CONNECT — social graph + chat
+// ══════════════════════════════════════════════════
+let _chatConn = null, _chatSub = null, _chatPoll = null;
+const _avatar = (a) => a.avatar_url
+    ? `<img src="${a.avatar_url}" class="w-8 h-8 rounded-full" alt="">`
+    : `<span class="w-8 h-8 rounded-full bg-purple-900/50 flex items-center justify-center text-sm">${(a.display_name||'?')[0]}</span>`;
+const _name = (a) => a.display_name || 'A weaver';
+
+async function loadConnect() {
+    if (!window.__AUTH?.session) {
+        document.getElementById('view-connect').querySelector('.glow-card').innerHTML = '<p class="text-gray-500">Sign in to use Connect.</p>';
+        return;
+    }
+    const data = await fetch('/api/connections').then(r => r.json()).catch(() => null);
+    if (!data?.ok) return;
+
+    const inc = document.getElementById('connectIncoming');
+    inc.innerHTML = data.incoming.length ? data.incoming.map(c => `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-gray-900/60">
+            <div class="flex items-center gap-2">${_avatar(c.other)}<span class="text-gray-200">${_name(c.other)}</span></div>
+            <div class="flex gap-1">
+                <button onclick="connectRespond('${c.id}','accepted')" class="px-3 py-1 text-xs rounded-full bg-emerald-600/80 hover:bg-emerald-600 text-white">Accept</button>
+                <button onclick="connectRespond('${c.id}','blocked')" class="px-3 py-1 text-xs rounded-full border border-gray-700 text-gray-400 hover:bg-gray-800">Decline</button>
+            </div>
+        </div>`).join('') : '<div class="text-gray-600 text-sm">None right now.</div>';
+
+    const outWrap = document.getElementById('connectOutgoingWrap');
+    outWrap.classList.toggle('hidden', !data.outgoing.length);
+    document.getElementById('connectOutgoing').innerHTML = data.outgoing.map(c => `
+        <div class="flex items-center gap-2 text-sm text-gray-400">${_avatar(c.other)}<span>${_name(c.other)}</span><span class="text-xs text-gray-600">· pending</span></div>`).join('');
+
+    const acc = document.getElementById('connectAccepted');
+    acc.innerHTML = data.accepted.length ? data.accepted.map(c => `
+        <button onclick="openChat('${c.id}', ${JSON.stringify(_name(c.other)).replace(/"/g,'&quot;')})" class="w-full flex items-center justify-between gap-2 p-2 rounded-xl bg-gray-900/60 hover:bg-gray-800 text-left">
+            <div class="flex items-center gap-2">${_avatar(c.other)}<span class="text-gray-200">${_name(c.other)}</span></div>
+            <span class="text-xs text-purple-300">💬 chat</span>
+        </button>`).join('') : '<div class="text-gray-600 text-sm">No bonds yet — search above to begin.</div>';
+}
+
+let _searchTimer = null;
+function connectSearchDebounced(q) { clearTimeout(_searchTimer); _searchTimer = setTimeout(() => connectSearch(q), 300); }
+async function connectSearch(q) {
+    const host = document.getElementById('connectSearchResults');
+    if (!q || q.trim().length < 2) { host.innerHTML = ''; return; }
+    const data = await fetch('/api/connect/search?q=' + encodeURIComponent(q)).then(r => r.json()).catch(() => null);
+    if (!data?.ok) return;
+    host.innerHTML = data.results.length ? data.results.map(a => {
+        const st = a.connection?.status;
+        const action = st === 'accepted' ? '<span class="text-xs text-emerald-400">bonded ✓</span>'
+            : st === 'pending' ? '<span class="text-xs text-gray-500">pending…</span>'
+            : `<button onclick="connectRequest('${a.id}')" class="px-3 py-1 text-xs rounded-full bg-purple-600/80 hover:bg-purple-600 text-white">＋ Bond</button>`;
+        return `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-gray-900/60">
+            <div class="flex items-center gap-2">${_avatar(a)}<span class="text-gray-200">${_name(a)}</span></div>${action}</div>`;
+    }).join('') : '<div class="text-gray-600 text-sm py-2">No one by that name yet.</div>';
+}
+
+async function connectRequest(targetId) {
+    await fetch('/api/connections', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ targetId }) });
+    connectSearch(document.getElementById('connectSearchInput').value);
+    loadConnect();
+}
+async function connectRespond(id, status) {
+    await fetch('/api/connections/respond', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status }) });
+    loadConnect();
+    if (status === 'accepted' && typeof loadPeople === 'function') loadPeople();  // bond now in the constellation
+}
+
+async function openChat(connId, withName) {
+    _chatConn = connId;
+    document.getElementById('connectChat').classList.remove('hidden');
+    document.getElementById('connectChatWith').textContent = '💬 ' + withName;
+    await renderChat();
+    document.getElementById('connectChat').scrollIntoView({ behavior: 'smooth' });
+    // Poll for new messages (reliable everywhere), plus an optional Realtime
+    // subscription for instant updates if the messages table is in the
+    // supabase_realtime publication.
+    if (_chatPoll) clearInterval(_chatPoll);
+    _chatPoll = setInterval(renderChat, 3000);
+    if (_chatSub) { __sb.removeChannel(_chatSub); _chatSub = null; }
+    if (__sb) {
+        _chatSub = __sb.channel('chat-' + connId)
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'connection_id=eq.' + connId }, renderChat)
+            .subscribe();
+    }
+}
+async function renderChat() {
+    if (!_chatConn) return;
+    const data = await fetch('/api/messages?connection=' + _chatConn).then(r => r.json()).catch(() => null);
+    if (!data?.ok) return;
+    const me = window.__AUTH.session?.user?.id;
+    const log = document.getElementById('connectChatLog');
+    log.innerHTML = data.messages.map(m => {
+        const mine = m.sender_account === me;
+        return `<div class="flex ${mine ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[75%] px-3 py-2 rounded-2xl text-sm ${mine ? 'bg-purple-600 text-white' : 'bg-gray-800 text-gray-200'}">${m.body.replace(/</g,'&lt;')}</div>
+        </div>`;
+    }).join('') || '<div class="text-gray-600 text-sm text-center py-4">No messages yet — say hello.</div>';
+    log.scrollTop = log.scrollHeight;
+}
+async function sendChat(e) {
+    e.preventDefault();
+    const input = document.getElementById('connectChatInput');
+    const body = input.value.trim();
+    if (!body || !_chatConn) return;
+    input.value = '';
+    await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ connectionId: _chatConn, body }) });
+    renderChat();
+}
+function closeChat() {
+    document.getElementById('connectChat').classList.add('hidden');
+    if (_chatSub) { __sb.removeChannel(_chatSub); _chatSub = null; }
+    if (_chatPoll) { clearInterval(_chatPoll); _chatPoll = null; }
+    _chatConn = null;
+}
+
 function showSignIn() { document.getElementById('authOverlay')?.classList.remove('hidden'); }
 function hideSignIn() { document.getElementById('authOverlay')?.classList.add('hidden'); }
 
@@ -3720,6 +3884,7 @@ async function renderAccountChip() {
         </div>
         <button onclick="signOut()" class="mt-2 text-[11px] text-gray-500 hover:text-rose-300 underline">sign out</button>`;
     host.classList.remove('hidden');
+    document.getElementById('nav-connect')?.classList.remove('hidden');  // Connect needs an account
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

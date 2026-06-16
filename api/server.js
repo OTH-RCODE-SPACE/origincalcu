@@ -19,6 +19,7 @@ import { RELATIONS } from '../core/profile.js';
 import { isConfigured, accountFromToken, publicConfig, admin as supabaseAdmin } from '../core/supabase.js';
 import { vaultFor } from '../core/vault-access.js';
 import { ensureAccount } from '../core/store.js';
+import * as connect from '../core/connect.js';
 import { keeperReport } from '../core/lore-engine/keeper.js';
 import { corpusStats, listExtraFolders, addExtraFolder, removeExtraFolder, booksDir } from '../core/lore-engine/corpus.js';
 import { loadUserTopics, addUserTopic, DEFAULT_TOPICS, DEFAULT_PAGES, harvestUrl } from '../core/lore-engine/harvesters.js';
@@ -172,8 +173,40 @@ const handler = {
 
         // Per-account data routes — require a session once Supabase is live.
         const DATA_ROUTES = ['/api/people', '/api/self', '/api/relation', '/api/profile', '/api/books', '/api/book'];
-        if (isConfigured() && !accountId && DATA_ROUTES.includes(url.pathname)) {
+        const isConnectRoute = url.pathname.startsWith('/api/connect') || url.pathname.startsWith('/api/connections') || url.pathname.startsWith('/api/messages');
+        if (isConfigured() && !accountId && (DATA_ROUTES.includes(url.pathname) || isConnectRoute)) {
             return json({ ok: false, error: 'Sign in to continue.' }, 401);
+        }
+
+        // ── Connect: the social graph + chat ─────────────────────────────────
+        if (isConnectRoute) {
+            if (!accountId) return json({ ok: false, error: 'Sign in to continue.' }, 401);
+            try {
+                if (req.method === 'GET' && url.pathname === '/api/connect/search') {
+                    return json({ ok: true, results: await connect.searchAccounts(accountId, url.searchParams.get('q') || '') });
+                }
+                if (req.method === 'GET' && url.pathname === '/api/connections') {
+                    return json({ ok: true, ...(await connect.listConnections(accountId)) });
+                }
+                if (req.method === 'POST' && url.pathname === '/api/connections') {
+                    const { targetId } = await req.json();
+                    return json({ ok: true, connection: await connect.sendRequest(accountId, targetId) });
+                }
+                if (req.method === 'POST' && url.pathname === '/api/connections/respond') {
+                    const { id, status } = await req.json();
+                    return json({ ok: true, connection: await connect.respondToRequest(accountId, id, status) });
+                }
+                if (req.method === 'GET' && url.pathname === '/api/messages') {
+                    return json({ ok: true, messages: await connect.listMessages(accountId, url.searchParams.get('connection')) });
+                }
+                if (req.method === 'POST' && url.pathname === '/api/messages') {
+                    const { connectionId, body } = await req.json();
+                    return json({ ok: true, message: await connect.sendMessage(accountId, connectionId, body) });
+                }
+                return json({ ok: false, error: 'Unknown Connect route.' }, 404);
+            } catch (error) {
+                return json({ ok: false, error: error.message }, 400);
+            }
         }
 
         if (req.method === 'POST' && url.pathname === '/api/calculate') {

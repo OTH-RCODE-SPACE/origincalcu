@@ -70,6 +70,23 @@ export async function getPerson(accountId, name) {
     return data ? rowToPerson(data) : null;
 }
 
+/** The account's Self profile (the centre of their circle), or null. */
+export async function getSelf(accountId) {
+    const { data, error } = await admin()
+        .from(TABLE).select('*').eq('account_id', accountId).eq('is_self', true).maybeSingle();
+    if (error) throw new Error(`store.getSelf: ${error.message}`);
+    return data ? rowToPerson(data) : null;
+}
+
+/** The birth-data input that recreates a stored person (for mirroring across vaults). */
+export function birthInputFromPerson(p) {
+    return {
+        name: p.name, title: p.title || null,
+        date: p.date, time: p.time, city: p.birthplace,
+        near: p.anchorCity, timezone: p.anchorTz, systems: p.systems,
+    };
+}
+
 /**
  * Add or update a person from birth data, computing their blueprint, then
  * reweave bonds across the vault. `input` mirrors weaveProfile's args.

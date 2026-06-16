@@ -172,3 +172,8 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
     after insert on auth.users
     for each row execute function public.handle_new_user();
+
+-- ── Realtime: broadcast chat inserts (the UI also polls, so this is a bonus) ──
+do $$ begin
+    alter publication supabase_realtime add table public.messages;
+exception when duplicate_object then null; end $$;
