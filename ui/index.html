@@ -1152,18 +1152,18 @@ async function setWeaver() {
 async function loadDashboard() {
     document.getElementById('dashboardDate').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     try {
-        const [dashRes, statusRes, profilesRes] = await Promise.all([
+        const [dashRes, statusRes, peopleRes] = await Promise.all([
             fetch('/api/dashboard'),
             fetch('/api/status'),
-            fetch('/api/profiles')
+            fetch('/api/people')   // the account's own circle, not the global seed list
         ]);
         const dash = await dashRes.json();
         const status = await statusRes.json();
-        const profiles = await profilesRes.json();
+        const people = await peopleRes.json();
 
         if (dash.ok) renderTodayEnergy(dash);
         if (status.ok) renderStats(status);
-        if (profiles.ok) renderProfilePreview(profiles.profiles);
+        if (people.ok) renderProfilePreview(people.people);
     } catch (e) {
         console.error('Dashboard error:', e);
     }
@@ -1422,14 +1422,13 @@ function renderProfilePreview(profiles) {
     document.getElementById('profilesPreview').innerHTML = profiles.map(p => `
         <div class="p-4 bg-gray-800 rounded-xl border border-gray-700 hover:border-purple-500/40 transition-all">
             <div class="flex items-center justify-between mb-2">
-                <h4 class="font-semibold text-white">${p.name}</h4>
-                <span class="text-xs px-2 py-0.5 rounded-full bg-purple-900/40 text-purple-300 border border-purple-500/30">${p.nawal}</span>
+                <h4 class="font-semibold text-white">${p.name}${p.relation === 'Self' ? ' <span class="text-amber-300 text-xs">★</span>' : ''}</h4>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-purple-900/40 text-purple-300 border border-purple-500/30">${p.tone ? p.tone + ' ' : ''}${p.nawal}</span>
             </div>
-            <p class="text-sm text-gray-400">${p.title}</p>
+            ${p.title ? `<p class="text-sm text-gray-400">${p.title}</p>` : ''}
             <div class="flex gap-2 mt-2 text-xs text-gray-500">
-                <span>${p.hdType}</span>
-                ${p.sun ? `<span>☀️ ${p.sun}</span>` : ''}
-                ${p.hexagram ? `<span>☯️ ${p.hexagramName || 'Hex ' + p.hexagram}</span>` : ''}
+                ${p.hdType ? `<span>${p.hdType}</span>` : ''}
+                ${p.relation && p.relation !== 'Self' ? `<span>· ${p.relation}</span>` : ''}
             </div>
         </div>
     `).join('');
@@ -3111,7 +3110,16 @@ async function loadBooks() {
         const books = await booksRes.json();
         const people = await peopleRes.json();
         if (!books.ok || !books.books.length) {
-            container.innerHTML = '<div class="col-span-3 text-center py-16"><div class="text-6xl mb-4">📖</div><h3 class="text-xl text-gray-400 mb-2">No Books of Origin yet</h3><p class="text-gray-600 text-sm">Begin a Journey to weave the first.</p></div>';
+            // In account mode books aren't woven to the DB yet — be honest about
+            // it rather than implying a Journey will produce one here.
+            const accountMode = window.__AUTH?.session;
+            const havePeople = (people.people || []).length > 0;
+            const msg = accountMode
+                ? (havePeople
+                    ? 'Your circle lives in <b>People</b>. Full Books of Origin for accounts are on the way.'
+                    : 'Create your profile to begin — your Book of Origin will follow.')
+                : 'Begin a Journey to weave the first.';
+            container.innerHTML = `<div class="col-span-3 text-center py-16"><div class="text-6xl mb-4">📖</div><h3 class="text-xl text-gray-400 mb-2">No Books of Origin yet</h3><p class="text-gray-600 text-sm">${msg}</p></div>`;
             return;
         }
         const byName = Object.fromEntries((people.people || []).map(p => [p.name, p]));

@@ -273,3 +273,33 @@ export async function deleteAccount(accountId) {
     const { error } = await admin().auth.admin.deleteUser(accountId);
     if (error) throw new Error(`store.deleteAccount: ${error.message}`);
 }
+
+// ── Per-account journal (only the authored text; the stamp is recomputed) ────
+export async function journalGet(accountId, date) {
+    const { data, error } = await admin()
+        .from('journals').select('text').eq('account_id', accountId).eq('date', date).maybeSingle();
+    if (error) throw new Error(`store.journalGet: ${error.message}`);
+    return data?.text || '';
+}
+
+export async function journalSet(accountId, date, text) {
+    const db = admin();
+    const trimmed = String(text || '').trim();
+    if (!trimmed) {
+        const { error } = await db.from('journals').delete().eq('account_id', accountId).eq('date', date);
+        if (error) throw new Error(`store.journalSet(delete): ${error.message}`);
+        return '';
+    }
+    const { error } = await db.from('journals')
+        .upsert({ account_id: accountId, date, text: trimmed, updated_at: new Date().toISOString() }, { onConflict: 'account_id,date' });
+    if (error) throw new Error(`store.journalSet: ${error.message}`);
+    return trimmed;
+}
+
+/** The dates this account has written, newest first. */
+export async function journalDates(accountId) {
+    const { data, error } = await admin()
+        .from('journals').select('date').eq('account_id', accountId).order('date', { ascending: false });
+    if (error) throw new Error(`store.journalDates: ${error.message}`);
+    return (data || []).map(r => r.date);
+}

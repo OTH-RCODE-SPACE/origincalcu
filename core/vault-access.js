@@ -19,6 +19,13 @@ import {
     listBooks as fsListBooks,
     readBook as fsReadBook,
 } from './profile.js';
+import {
+    readJournal as fsReadJournal,
+    saveJournal as fsSaveJournal,
+    journalHistory as fsJournalHistory,
+    stampFor,
+    todayStr,
+} from './journal.js';
 
 function storeVault(accountId) {
     return {
@@ -34,6 +41,20 @@ function storeVault(accountId) {
         // account narrative still renders on demand from the stored blueprint.
         listBooks: async () => [],
         readBook: async () => null,
+        // Per-account journal: stamp is recomputed, only the text is stored.
+        getJournal: async (date) => {
+            const d = date || todayStr();
+            const text = await store.journalGet(accountId, d);
+            return { ...stampFor(d), text, written: !!text };
+        },
+        saveJournal: async (date, text) => {
+            const saved = await store.journalSet(accountId, date, text);
+            return { ...stampFor(date), text: saved, written: !!saved };
+        },
+        journalHistory: async () => {
+            const dates = await store.journalDates(accountId);
+            return dates.map(d => { const s = stampFor(d); return { date: d, tone: s.tone, nawal: s.nawal }; });
+        },
     };
 }
 
@@ -49,6 +70,9 @@ function legacyVault() {
         reweave: async () => reweaveAllBonds(),
         listBooks: async () => fsListBooks(),
         readBook: async (name) => fsReadBook(name),
+        getJournal: async (date) => fsReadJournal(date),
+        saveJournal: async (date, text) => fsSaveJournal(date, { text }),
+        journalHistory: async () => fsJournalHistory(),
     };
 }
 

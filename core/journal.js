@@ -16,7 +16,7 @@ import { TRECENA_LORE } from '../api/trecena-lore.js';
 
 const NAWAL_LIST = ['Imox', "Iq'", "Aq'ab'al", "K'at", 'Kan', 'Kame', 'Kej', "Q'anil", 'Toj', "Tz'i'", "B'atz'", 'E', 'Aj', 'Ix', "Tz'ikin", 'Ajmaq', "No'j", 'Tijax', 'Kawoq', 'Ajpu'];
 
-function todayStr() {
+export function todayStr() {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
@@ -27,7 +27,7 @@ function trecenaOf(kin) {
 }
 
 /** Cosmic stamp for a date: kin, tone, nawal, and its trecena position. */
-function stampFor(dateStr) {
+export function stampFor(dateStr) {
     const m = calculateMayan(dateStr);
     const trecena = trecenaOf(m.kin);
     const lore = TRECENA_LORE[trecena.nawal] || {};

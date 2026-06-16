@@ -25,7 +25,8 @@ import { corpusStats, listExtraFolders, addExtraFolder, removeExtraFolder, books
 import { loadUserTopics, addUserTopic, DEFAULT_TOPICS, DEFAULT_PAGES, harvestUrl } from '../core/lore-engine/harvesters.js';
 import { unifiedShelf, upsertShelf } from '../core/lore-engine/shelf.js';
 import { drawDay, circleToday, weaveDay, listDays, readDay } from '../core/tata-riri.js';
-import { readJournal, saveJournal, journalHistory } from '../core/journal.js';
+// Journal storage now flows through the vault façade (per-account in multi-user
+// mode, legacy filesystem otherwise) — see core/vault-access.js.
 import { geocodeCity, utcOffsetHours } from '../core/geocode.js';
 import { writeRoot } from '../core/vault.js';
 import { SPINE } from '../core/spine.js';
@@ -218,7 +219,7 @@ const handler = {
         }
 
         // Per-account data routes — require a session once Supabase is live.
-        const DATA_ROUTES = ['/api/people', '/api/self', '/api/relation', '/api/profile', '/api/books', '/api/book'];
+        const DATA_ROUTES = ['/api/people', '/api/self', '/api/relation', '/api/profile', '/api/books', '/api/book', '/api/journal', '/api/journal/history'];
         const isConnectRoute = url.pathname.startsWith('/api/connect') || url.pathname.startsWith('/api/connections') || url.pathname.startsWith('/api/messages');
         if (isConfigured() && !accountId && (DATA_ROUTES.includes(url.pathname) || isConnectRoute)) {
             return json({ ok: false, error: 'Sign in to continue.' }, 401);
@@ -549,21 +550,21 @@ const handler = {
             }
         }
 
-        // ── Day journal (the authored half of day-keeping) ──
+        // ── Day journal (the authored half of day-keeping) — per account ──
         if (url.pathname === '/api/journal') {
             try {
                 if (req.method === 'GET') {
                     const date = url.searchParams.get('date') || undefined;
                     return new Response(JSON.stringify({
                         ok: true,
-                        entry: readJournal(date),
+                        entry: await vault.getJournal(date),
                         prompt: drawDay(date).question,
                     }), { headers: { 'Content-Type': 'application/json' } });
                 }
                 if (req.method === 'POST') {
                     const { date, text } = await req.json();
                     if (!date) throw new Error('A date (YYYY-MM-DD) is required.');
-                    const entry = saveJournal(date, { text });
+                    const entry = await vault.saveJournal(date, text);
                     return new Response(JSON.stringify({ ok: true, entry }), { headers: { 'Content-Type': 'application/json' } });
                 }
             } catch (error) {
@@ -573,7 +574,7 @@ const handler = {
 
         if (req.method === 'GET' && url.pathname === '/api/journal/history') {
             try {
-                return new Response(JSON.stringify({ ok: true, history: journalHistory() }), { headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, history: await vault.journalHistory() }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
