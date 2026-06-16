@@ -2211,11 +2211,11 @@ async function loadPeople() {
                     </div>
                 </div>
                 <div class="space-y-1.5 text-sm mb-4">
-                    <div class="flex justify-between"><span class="text-gray-500">Born</span><span class="text-gray-300">${p.date}${p.time ? ' at ' + p.time : ''}</span></div>
-                    <div class="flex justify-between"><span class="text-gray-500">Place</span><span class="text-gray-300">${p.birthplace}${p.anchored ? ' <span class="text-amber-400 text-xs">(anchored)</span>' : ''}</span></div>
-                    <div class="flex justify-between"><span class="text-gray-500">Design</span><span class="text-gray-300">${p.hdType} · ${p.authority}</span></div>
-                    <div class="flex justify-between"><span class="text-gray-500">Sun gate</span><span class="text-gray-300">Gate ${p.sunGate}</span></div>
-                    <div class="flex justify-between"><span class="text-gray-500">Weave</span><span class="text-gray-300">${p.resonances} resonance${p.resonances === 1 ? '' : 's'} · ${p.dissonances} tension${p.dissonances === 1 ? '' : 's'}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 shrink-0">Born</span><span class="text-gray-300 text-right">${p.date}${p.time ? ' at ' + p.time : ''}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 shrink-0">Place</span><span class="text-gray-300 text-right">${p.birthplace}${p.anchored ? ' <span class="text-amber-400 text-xs">(anchored)</span>' : ''}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 shrink-0">Design</span><span class="text-gray-300 text-right">${p.hdType} · ${p.authority}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 shrink-0">Sun gate</span><span class="text-gray-300 text-right">Gate ${p.sunGate}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 shrink-0">Weave</span><span class="text-gray-300 text-right">${p.resonances} resonance${p.resonances === 1 ? '' : 's'} · ${p.dissonances} tension${p.dissonances === 1 ? '' : 's'}</span></div>
                 </div>
                 ${p.bonds.length ? `<div class="pt-3 border-t border-gray-800">
                     <div class="text-xs uppercase tracking-widest text-gray-500 mb-2">Bonds</div>
