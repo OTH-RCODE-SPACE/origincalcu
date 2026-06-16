@@ -85,6 +85,10 @@
         .nav-inactive { color: var(--ink-soft); background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.06); }
         .nav-inactive:hover { background: rgba(255,255,255,.07); color: var(--ink); }
         .sidebar { transition: all 0.3s ease; }
+        /* Reduce motion — calm animations/transitions when the user opts in. */
+        body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after {
+            animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important;
+        }
         ::-webkit-scrollbar { width: 7px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(167,139,250,.22); border-radius: 4px; }
@@ -178,6 +182,9 @@
                 </button>
                 <button onclick="switchView('profiles')" id="nav-profiles" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
                     <span>📖</span> Books of Origin
+                </button>
+                <button onclick="switchView('settings')" id="nav-settings" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span>⚙️</span> Settings
                 </button>
             </nav>
 
@@ -748,6 +755,52 @@
                     </form>
                 </div>
             </div>
+
+            <!-- ═══ SETTINGS ═══ -->
+            <div id="view-settings" class="hidden space-y-6 fade-in max-w-2xl">
+                <div>
+                    <h2 class="text-3xl font-bold text-white">⚙️ Settings</h2>
+                    <p class="text-gray-500">Configure your account, your centre, and how the codex feels.</p>
+                </div>
+
+                <!-- Account -->
+                <div class="glow-card">
+                    <div class="text-xs uppercase tracking-widest text-gray-500 mb-3">Account</div>
+                    <div id="settingsAccount" class="text-sm text-gray-400">Loading…</div>
+                </div>
+
+                <!-- Your centre (Self) -->
+                <div class="glow-card">
+                    <div class="text-xs uppercase tracking-widest text-gray-500 mb-3">Your centre</div>
+                    <p class="text-sm text-gray-500 mb-3">The profile the whole codex orbits — your Self in the constellation.</p>
+                    <div class="flex gap-2">
+                        <select id="settingsSelf" class="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 text-gray-200 focus:outline-none focus:border-purple-500"></select>
+                        <button onclick="settingsSaveSelf()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold">Set</button>
+                    </div>
+                </div>
+
+                <!-- Constellation defaults -->
+                <div class="glow-card">
+                    <div class="text-xs uppercase tracking-widest text-gray-500 mb-3">Constellation defaults</div>
+                    <label class="flex items-center justify-between py-2 cursor-pointer">
+                        <span class="text-gray-300 text-sm">Open with <b>today's sky</b> on</span>
+                        <input type="checkbox" id="setSky" onchange="settingsSavePrefs()" class="w-5 h-5 accent-purple-500">
+                    </label>
+                    <label class="flex items-center justify-between py-2 cursor-pointer">
+                        <span class="text-gray-300 text-sm">Open showing <b>tensions only</b></span>
+                        <input type="checkbox" id="setTensions" onchange="settingsSavePrefs()" class="w-5 h-5 accent-purple-500">
+                    </label>
+                </div>
+
+                <!-- Appearance -->
+                <div class="glow-card">
+                    <div class="text-xs uppercase tracking-widest text-gray-500 mb-3">Appearance</div>
+                    <label class="flex items-center justify-between py-2 cursor-pointer">
+                        <span class="text-gray-300 text-sm">Reduce motion <span class="text-gray-600">— calm the animations</span></span>
+                        <input type="checkbox" id="setReduceMotion" onchange="settingsSavePrefs()" class="w-5 h-5 accent-purple-500">
+                    </label>
+                </div>
+            </div>
             </div><!-- /padded content -->
         </div><!-- /main -->
     </div><!-- /flex -->
@@ -756,7 +809,7 @@
 // ══════════════════════════════════════════════════
 // NAVIGATION
 // ══════════════════════════════════════════════════
-const views = ['dashboard', 'calculator', 'journey', 'synastry', 'people', 'connect', 'daybook', 'lore', 'forge', 'profiles'];
+const views = ['dashboard', 'calculator', 'journey', 'synastry', 'people', 'connect', 'daybook', 'lore', 'forge', 'profiles', 'settings'];
 
 function switchView(view) {
     views.forEach(v => {
@@ -771,6 +824,7 @@ function switchView(view) {
     if (view === 'profiles') loadBooks();
     if (view === 'people') loadPeople();
     if (view === 'connect') loadConnect();
+    if (view === 'settings') loadSettings();
     if (view === 'synastry') loadSynastryPeople();
     if (view === 'daybook') loadDaybook();
     if (view === 'lore') loadLoreTab(currentLoreTab || 'spine');
@@ -3411,6 +3465,7 @@ function renderConstellation(people, hostId = 'graphHost', focusName = null) {
         todayKin: null,
     };
     if (window._constelSkyOn) { window.CONSTEL.state.sky = true; constelApplySky(); }
+    if (window._constelTensionsOn) { window.CONSTEL.state.tensions = true; }
     applyConstelView();
     if (focusName) { window.CONSTEL.state.focus = focusName; applyConstelView();
         const fn = byId[focusName]; if (fn) setTimeout(() => constelOnNodeClick(fn), 250); }
@@ -3868,6 +3923,89 @@ function closeChat() {
     _chatConn = null;
 }
 
+// ══════════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════════
+const PREF = {
+    get: (k, d = false) => { try { const v = localStorage.getItem('origin.pref.' + k); return v === null ? d : v === '1'; } catch (e) { return d; } },
+    set: (k, v) => { try { localStorage.setItem('origin.pref.' + k, v ? '1' : '0'); } catch (e) {} },
+};
+
+// Apply stored preferences to the live app (called on boot and on change).
+function applyAppPrefs() {
+    document.body.classList.toggle('reduce-motion', PREF.get('reduceMotion'));
+    window._constelSkyOn = PREF.get('sky');
+    window._constelTensionsOn = PREF.get('tensions');
+}
+
+async function loadSettings() {
+    // Account section
+    const acc = document.getElementById('settingsAccount');
+    if (window.__AUTH?.session) {
+        const [a, me] = await Promise.all([
+            fetch('/api/account').then(r => r.json()).catch(() => null),
+            fetch('/api/me').then(r => r.json()).catch(() => null),
+        ]);
+        const name = a?.account?.display_name || '';
+        const email = me?.user?.email || '';
+        const provider = a?.account?.provider || 'email';
+        acc.innerHTML = `
+            <label class="block text-gray-500 mb-1">Display name <span class="text-gray-600">(how others find you in Connect)</span></label>
+            <div class="flex gap-2 mb-3">
+                <input id="setName" value="${(name).replace(/"/g, '&quot;')}" class="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 text-gray-200 focus:outline-none focus:border-purple-500">
+                <button onclick="settingsRename()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold">Save</button>
+            </div>
+            <div class="flex justify-between py-1"><span class="text-gray-500">Email</span><span class="text-gray-300">${email}</span></div>
+            <div class="flex justify-between py-1"><span class="text-gray-500">Signed in via</span><span class="text-gray-300 capitalize">${provider}</span></div>
+            <div class="flex gap-2 mt-4 pt-3 border-t border-gray-800">
+                <button onclick="signOut()" class="px-4 py-2 rounded-xl border border-gray-700 text-gray-300 hover:bg-gray-800 text-sm">Sign out</button>
+                <button onclick="settingsDelete()" class="px-4 py-2 rounded-xl border border-rose-500/40 text-rose-300 hover:bg-rose-500/10 text-sm">Delete account</button>
+            </div>`;
+    } else {
+        acc.innerHTML = `<p class="text-gray-400">Running locally in single-vault mode. Account sign-in appears once Supabase is configured.</p>`;
+    }
+
+    // Your centre (Self) dropdown
+    const sel = document.getElementById('settingsSelf');
+    const data = await fetch('/api/people').then(r => r.json()).catch(() => null);
+    if (data?.ok) {
+        const cur = data.people.find(p => p.relation === 'Self');
+        sel.innerHTML = '<option value="">— none —</option>' +
+            data.people.map(p => `<option value="${p.name.replace(/"/g, '&quot;')}" ${p.relation === 'Self' ? 'selected' : ''}>${p.name}</option>`).join('');
+    }
+
+    // Preference toggles reflect stored state
+    document.getElementById('setSky').checked = PREF.get('sky');
+    document.getElementById('setTensions').checked = PREF.get('tensions');
+    document.getElementById('setReduceMotion').checked = PREF.get('reduceMotion');
+}
+
+async function settingsRename() {
+    const displayName = document.getElementById('setName').value.trim();
+    await fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName }) });
+    renderAccountChip();
+}
+
+async function settingsDelete() {
+    if (!confirm('Delete your account and everything in your vault? This cannot be undone.')) return;
+    await fetch('/api/account', { method: 'DELETE' });
+    await signOut();
+}
+
+async function settingsSaveSelf() {
+    const name = document.getElementById('settingsSelf').value;
+    if (!name) return;
+    await fetch('/api/self', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+    if (typeof loadDashboard === 'function') loadDashboard();
+}
+
+function settingsSavePrefs() {
+    PREF.set('sky', document.getElementById('setSky').checked);
+    PREF.set('tensions', document.getElementById('setTensions').checked);
+    PREF.set('reduceMotion', document.getElementById('setReduceMotion').checked);
+    applyAppPrefs();
+}
+
 function showSignIn() { document.getElementById('authOverlay')?.classList.remove('hidden'); }
 function hideSignIn() { document.getElementById('authOverlay')?.classList.add('hidden'); }
 
@@ -3888,6 +4026,7 @@ async function renderAccountChip() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+    applyAppPrefs();
     await bootAuth();
     // When sign-in is required and there's no session, the overlay is up and we
     // hold off booting the app until the user authenticates.

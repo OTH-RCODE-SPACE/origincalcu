@@ -18,7 +18,7 @@ import { weaveBookOfOrigin } from '../core/weave.js';
 import { RELATIONS } from '../core/profile.js';
 import { isConfigured, accountFromToken, publicConfig, admin as supabaseAdmin } from '../core/supabase.js';
 import { vaultFor } from '../core/vault-access.js';
-import { ensureAccount } from '../core/store.js';
+import { ensureAccount, getAccount, updateAccount, deleteAccount } from '../core/store.js';
 import * as connect from '../core/connect.js';
 import { keeperReport } from '../core/lore-engine/keeper.js';
 import { corpusStats, listExtraFolders, addExtraFolder, removeExtraFolder, booksDir } from '../core/lore-engine/corpus.js';
@@ -164,11 +164,33 @@ const handler = {
             }
         }
 
+        // Account settings — read, rename, or delete the signed-in account.
+        if (url.pathname === '/api/account') {
+            if (!accountId) return json({ ok: false, error: 'Sign in to continue.' }, 401);
+            try {
+                if (req.method === 'GET') return json({ ok: true, account: await getAccount(accountId) });
+                if (req.method === 'POST') {
+                    const { displayName } = await req.json();
+                    return json({ ok: true, account: await updateAccount(accountId, { displayName }) });
+                }
+                if (req.method === 'DELETE') { await deleteAccount(accountId); return json({ ok: true }); }
+                return json({ ok: false, error: 'Unsupported method.' }, 405);
+            } catch (error) {
+                return json({ ok: false, error: error.message }, 400);
+            }
+        }
+
         // Who am I — ensures the accounts row exists and returns the session user.
+        // The accounts row is the source of truth for the editable display name.
         if (url.pathname === '/api/me') {
             if (!accountId) return json({ ok: true, user: null });
             try { await ensureAccount(user); } catch (e) { /* trigger usually handles it */ }
-            return json({ ok: true, user: { id: user.id, email: user.email, ...user.user_metadata } });
+            const account = await getAccount(accountId).catch(() => null);
+            return json({ ok: true, user: {
+                id: user.id, email: user.email, ...user.user_metadata,
+                full_name: account?.display_name || user.user_metadata?.full_name || user.email,
+                avatar_url: account?.avatar_url || user.user_metadata?.avatar_url || null,
+            } });
         }
 
         // Per-account data routes — require a session once Supabase is live.

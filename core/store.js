@@ -228,13 +228,41 @@ function bondGroup(a, b) {
     return 'Road';
 }
 
-/** Ensure an accounts row exists (the auth trigger normally handles this). */
+/**
+ * Ensure an accounts row exists (the auth trigger normally handles this).
+ * Uses ignoreDuplicates so it only seeds defaults on first insert — it must
+ * never overwrite an account's later-edited display_name/avatar.
+ */
 export async function ensureAccount(user) {
     const { error } = await admin().from('accounts').upsert({
         id: user.id,
         display_name: user.user_metadata?.full_name || user.user_metadata?.name || user.email || null,
         avatar_url: user.user_metadata?.avatar_url || null,
         provider: user.app_metadata?.provider || null,
-    }, { onConflict: 'id' });
+    }, { onConflict: 'id', ignoreDuplicates: true });
     if (error) throw new Error(`store.ensureAccount: ${error.message}`);
+}
+
+/** Read an account's public profile row. */
+export async function getAccount(accountId) {
+    const { data, error } = await admin()
+        .from('accounts').select('id, display_name, avatar_url, provider').eq('id', accountId).maybeSingle();
+    if (error) throw new Error(`store.getAccount: ${error.message}`);
+    return data || null;
+}
+
+/** Update editable account fields (display name for now). */
+export async function updateAccount(accountId, { displayName }) {
+    const patch = {};
+    if (displayName !== undefined) patch.display_name = String(displayName).trim() || null;
+    if (!Object.keys(patch).length) return getAccount(accountId);
+    const { error } = await admin().from('accounts').update(patch).eq('id', accountId);
+    if (error) throw new Error(`store.updateAccount: ${error.message}`);
+    return getAccount(accountId);
+}
+
+/** Permanently delete the account and everything it owns (cascades from auth.users). */
+export async function deleteAccount(accountId) {
+    const { error } = await admin().auth.admin.deleteUser(accountId);
+    if (error) throw new Error(`store.deleteAccount: ${error.message}`);
 }
