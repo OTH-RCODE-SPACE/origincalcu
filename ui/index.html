@@ -385,7 +385,7 @@
                                     <button type="button" onclick="toggleManualTz('timezone')" class="text-xs text-purple-400 hover:text-purple-300 shrink-0 whitespace-nowrap">set manually</button>
                                 </div>
                                 <div id="timezoneManualWrap" class="hidden mt-2">
-                                    <select id="timezone" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all"></select>
+                                    <div id="timezoneCombo"></div>
                                 </div>
                             </div>
                             <div>
@@ -560,7 +560,7 @@
                                 <button type="button" onclick="toggleManualTz('jTimezone')" class="text-xs text-purple-400 hover:text-purple-300 shrink-0 whitespace-nowrap">set manually</button>
                             </div>
                             <div id="jTimezoneManualWrap" class="hidden mt-2">
-                                <select id="jTimezone" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none"></select>
+                                <div id="jTimezoneCombo"></div>
                             </div>
                         </div>
                         <button onclick="journeyNext(2)" class="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-bold transition-all transform hover:scale-[1.02]">Walk South →</button>
@@ -950,71 +950,77 @@ function toggleManualTz(selectId) {
 }
 
 function populateTimezoneDropdown(selectId = 'timezone', displayId = 'tzOffsetDisplay', dateInputId = 'birthDate', cityInputId = 'city') {
-    const tzSelect = document.getElementById(selectId);
-    if (!tzSelect || tzSelect.dataset.populated) return;
-    tzSelect.dataset.populated = '1';
+    const combo = document.getElementById(selectId + 'Combo');
+    if (!combo || combo.dataset.populated) return;
+    combo.dataset.populated = '1';
+    combo.classList.add('relative');
     const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-    // A live search box, injected above the select so any zone is findable.
-    const search = document.createElement('input');
-    search.type = 'text';
-    search.placeholder = '🔍 Search zones — city or region…';
-    search.className = 'w-full p-2 mb-2 rounded-lg bg-gray-800/70 border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-purple-500';
-    tzSelect.parentNode.insertBefore(search, tzSelect);
-
-    // Resolved-offset readout (reuse the page's element, or make one).
-    let display = displayId && document.getElementById(displayId);
-    if (!display) {
-        display = document.createElement('p');
-        display.className = 'text-xs text-gray-500 mt-1';
-        tzSelect.parentNode.insertBefore(display, tzSelect.nextSibling);
-    }
-
-    // Group zones by region into optgroups, value = IANA zone name.
-    const zones = allTimeZones();
-    const groups = {};
-    for (const z of zones) {
-        const region = z.includes('/') ? z.split('/')[0] : 'Other';
-        (groups[region] = groups[region] || []).push(z);
-    }
     const nowDate = (document.getElementById(dateInputId)?.value) || '';
-    for (const region of Object.keys(groups).sort()) {
-        const og = document.createElement('optgroup');
-        og.label = region.replace(/_/g, ' ');
-        for (const zone of groups[region].sort()) {
-            const opt = document.createElement('option');
-            opt.value = zone;
-            const off = tzOffsetFor(zone, nowDate);
-            opt.textContent = `${zone.split('/').slice(1).join(' / ').replace(/_/g, ' ') || zone}  (${fmtOffset(off)})`;
-            opt.dataset.search = zone.toLowerCase().replace(/_/g, ' ');
-            if (zone === detected) opt.selected = true;
-            og.appendChild(opt);
-        }
-        tzSelect.appendChild(og);
-    }
+
+    // Friendly entry per IANA zone: city + region + offset + abbreviation.
+    const entries = allTimeZones().map(z => {
+        const city = z.split('/').slice(1).join(' / ').replace(/_/g, ' ') || z;
+        const region = z.includes('/') ? z.split('/')[0].replace(/_/g, ' ') : 'Other';
+        const off = tzOffsetFor(z, nowDate);
+        const abbr = tzAbbrev(z, nowDate);
+        return { zone: z, city, region, off, abbr,
+            search: `${z} ${city} ${region} ${abbr} ${fmtOffset(off)}`.toLowerCase().replace(/_/g, ' ') };
+    }).sort((a, b) => a.city.localeCompare(b.city));
+    const labelOf = (zone) => { const e = entries.find(x => x.zone === zone); return e ? `${e.city} · ${e.region}` : zone; };
+
+    // Hidden value input keeps the IANA zone — selectedTzOffset() reads it.
+    const hidden = document.createElement('input');
+    hidden.type = 'hidden'; hidden.id = selectId;
+
+    // The visible search field + a custom results dropdown (mobile-friendly,
+    // unlike a native <select> with hidden options).
+    const search = document.createElement('input');
+    search.type = 'text'; search.id = selectId + 'Search'; search.autocomplete = 'off';
+    search.placeholder = '🔍 Search a city or region…';
+    search.className = 'w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-purple-500';
+    const list = document.createElement('div');
+    list.className = 'hidden absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-y-auto rounded-xl bg-gray-900 border border-gray-700 shadow-xl';
+    combo.append(search, list, hidden);
+
+    let display = displayId && document.getElementById(displayId);
 
     const refresh = (note) => {
-        const zone = tzSelect.value;
+        if (!display) return;
+        const zone = hidden.value;
+        if (!zone) { display.innerHTML = '<span class="text-gray-600">Type a city above…</span>'; return; }
         const dateStr = document.getElementById(dateInputId)?.value || '';
         const off = tzOffsetFor(zone, dateStr);
         const abbr = tzAbbrev(zone, dateStr);
         const when = note || (dateStr ? '— at birth date' : '— today');
-        display.innerHTML = `${zone} · ${fmtOffset(off)}${abbr ? ` (${abbr})` : ''} <span class="text-gray-600">${when}</span>`;
+        display.innerHTML = `${labelOf(zone)} · ${fmtOffset(off)}${abbr ? ` (${abbr})` : ''} <span class="text-gray-600">${when}</span>`;
     };
 
-    // Filter options live; hide emptied optgroups.
-    search.addEventListener('input', () => {
-        const q = search.value.trim().toLowerCase();
-        for (const og of tzSelect.querySelectorAll('optgroup')) {
-            let any = false;
-            for (const opt of og.children) {
-                const hit = !q || opt.dataset.search.includes(q);
-                opt.hidden = !hit;
-                if (hit) any = true;
-            }
-            og.hidden = !any;
-        }
+    const setZone = (zone, { fromCity = false } = {}) => {
+        hidden.value = zone;
+        search.value = labelOf(zone);
+        list.classList.add('hidden');
+        hidden.dataset.manual = fromCity ? '' : '1';
+        refresh(fromCity ? '— auto from city' : '— manual');
+    };
+
+    const render = (q) => {
+        const query = (q || '').trim().toLowerCase();
+        const matches = (query ? entries.filter(e => e.search.includes(query)) : entries).slice(0, 60);
+        list.innerHTML = matches.length ? matches.map(e => `
+            <button type="button" data-zone="${e.zone}" class="w-full text-left px-3 py-2 hover:bg-gray-800 flex items-center justify-between gap-3 ${e.zone === hidden.value ? 'bg-gray-800' : ''}">
+                <span class="text-gray-200 text-sm truncate">${e.city} <span class="text-gray-500">· ${e.region}</span></span>
+                <span class="text-xs text-gray-400 whitespace-nowrap">${fmtOffset(e.off)}${e.abbr ? ` ${e.abbr}` : ''}</span>
+            </button>`).join('') : '<div class="px-3 py-3 text-sm text-gray-600">No matching zone.</div>';
+        list.classList.remove('hidden');
+    };
+
+    search.addEventListener('focus', () => render(search.value === labelOf(hidden.value) ? '' : search.value));
+    search.addEventListener('input', () => render(search.value));
+    list.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('button[data-zone]');
+        if (btn) setZone(btn.dataset.zone);
     });
+    document.addEventListener('click', (ev) => { if (!combo.contains(ev.target)) list.classList.add('hidden'); });
 
     // ── Auto-resolve the zone from the typed city (the engine geocodes it) ──
     const cityInput = document.getElementById(cityInputId);
@@ -1025,17 +1031,15 @@ function populateTimezoneDropdown(selectId = 'timezone', displayId = 'tzOffsetDi
         if (!city) return;
         const dateStr = document.getElementById(dateInputId)?.value || '';
         try {
-            display.innerHTML = `<span class="text-gray-600">📍 locating ${city}…</span>`;
+            if (display) display.innerHTML = `<span class="text-gray-600">📍 locating ${city}…</span>`;
             const res = await fetch(`/api/geocode?city=${encodeURIComponent(city)}${dateStr ? `&date=${dateStr}` : ''}`);
             const data = await res.json();
-            if (data.ok && data.resolved && !tzSelect.dataset.manual) {
-                // Select the matching IANA zone if we carry it.
-                if ([...tzSelect.options].some(o => o.value === data.timezone)) {
-                    tzSelect.value = data.timezone;
-                }
+            if (data.ok && data.resolved && !hidden.dataset.manual) {
+                hidden.value = data.timezone;
+                search.value = labelOf(data.timezone);
                 const off = data.offsetHours != null ? data.offsetHours : tzOffsetFor(data.timezone, dateStr);
                 const abbr = tzAbbrev(data.timezone, dateStr);
-                display.innerHTML = `📍 <span class="text-emerald-300">${data.city}, ${data.country}</span> → ${data.timezone} · ${fmtOffset(off)}${abbr ? ` (${abbr})` : ''} <span class="text-gray-600">— auto from city</span>`;
+                if (display) display.innerHTML = `📍 <span class="text-emerald-300">${data.city}, ${data.country}</span> → ${labelOf(data.timezone)} · ${fmtOffset(off)}${abbr ? ` (${abbr})` : ''} <span class="text-gray-600">— auto from city</span>`;
                 if (manualWrap) manualWrap.classList.add('hidden');  // resolved → no need for the picker
             } else if (data.ok && !data.resolved) {
                 refresh('— city not found, set manually');
@@ -1046,22 +1050,22 @@ function populateTimezoneDropdown(selectId = 'timezone', displayId = 'tzOffsetDi
         }
     }
     if (cityInput) {
-        // Editing the city re-enables auto-resolve and debounces a lookup.
         cityInput.addEventListener('input', () => {
-            tzSelect.dataset.manual = '';
+            hidden.dataset.manual = '';
             clearTimeout(resolveTimer);
             resolveTimer = setTimeout(resolveFromCity, 450);
         });
         cityInput.addEventListener('change', resolveFromCity);
     }
 
-    // A deliberate manual pick stops the city from overriding it.
-    tzSelect.addEventListener('change', () => { tzSelect.dataset.manual = '1'; refresh('— manual'); });
     // DST is birth-date dependent — recompute (or re-resolve) when it changes.
     document.getElementById(dateInputId)?.addEventListener('change', () => {
-        if (!tzSelect.dataset.manual && cityInput?.value.trim()) resolveFromCity();
+        if (!hidden.dataset.manual && cityInput?.value.trim()) resolveFromCity();
         else refresh();
     });
+
+    // Seed with the browser's detected zone, then refresh the readout.
+    if (detected && entries.some(e => e.zone === detected)) { hidden.value = detected; search.value = labelOf(detected); }
     refresh();
     if (cityInput?.value.trim()) resolveFromCity();
 }
