@@ -1089,13 +1089,22 @@ async function loadWeaver() {
         const transitEl = document.getElementById('weaverTransit');
         if (!data.self) {
             if (transitEl) transitEl.classList.add('hidden');
-            // No weaver set — invite the keeper to name themselves.
+            const candidates = data.candidates || [];
+            if (!candidates.length) {
+                // Brand-new, empty vault — invite them to create their first profile.
+                host.innerHTML = `<div class="glow-card flex items-center justify-between gap-3 flex-wrap" style="background:linear-gradient(135deg,rgba(76,29,149,.3),rgba(30,27,75,.4))">
+                    <div><div class="text-sm font-semibold text-white">✺ Welcome — begin your codex</div><p class="text-xs text-gray-400 mt-0.5">Create your <span class="text-purple-300">ORIGIN Profile</span> from your birth data to centre the circle on you.</p></div>
+                    <button onclick="startJourney()" class="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm hover:bg-purple-500 transition-all whitespace-nowrap">✦ Create your profile</button>
+                </div>`;
+                return;
+            }
+            // Profiles exist but none is Self yet — let them name themselves.
             host.innerHTML = `<div class="glow-card flex items-center justify-between gap-3 flex-wrap" style="background:linear-gradient(135deg,rgba(76,29,149,.3),rgba(30,27,75,.4))">
                 <div><div class="text-sm font-semibold text-white">✺ Make this yours</div><p class="text-xs text-gray-400 mt-0.5">Mark your own ORIGIN Profile as <span class="text-purple-300">Self</span> to centre the circle on you.</p></div>
                 <div class="flex items-center gap-2">
                     <select id="weaverPick" class="p-2 rounded-lg bg-gray-800 border border-gray-700 text-white text-sm outline-none">
                         <option value="">— choose your profile —</option>
-                        ${(data.candidates || []).map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('')}
+                        ${candidates.map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('')}
                     </select>
                     <button onclick="setWeaver()" class="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm hover:bg-purple-500 transition-all">This is me</button>
                 </div>
@@ -4097,8 +4106,8 @@ function settingsSavePrefs() {
     applyAppPrefs();
 }
 
-function showSignIn() { document.getElementById('authOverlay')?.classList.remove('hidden'); }
-function hideSignIn() { document.getElementById('authOverlay')?.classList.add('hidden'); }
+function showSignIn() { document.getElementById('authOverlay')?.classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+function hideSignIn() { document.getElementById('authOverlay')?.classList.add('hidden'); document.body.style.overflow = ''; }
 
 async function renderAccountChip() {
     const host = document.getElementById('accountChip');
