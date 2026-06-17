@@ -115,15 +115,15 @@ describe('Moon phase on the cosmic coordinate', () => {
 });
 
 describe('The temporal layer — progressed phase & lunar return', () => {
-    const natal = cosmicCoordinate('2000-01-01', '11:11', 'Lisbon, Portugal', 8);
+    const natal = cosmicCoordinate('2003-03-15', '11:00', 'Berlin, Germany', 1);
     const now = new Date('2026-06-15T12:00:00Z');
 
     test('progressed lunation resolves a valid phase with movement from natal', () => {
         const p = progressedLunation(natal, now);
         expect(p).toBeTruthy();
         expect(PHASES.map(x => x.key)).toContain(p.phase.key);
-        expect(p.ageYears).toBeGreaterThan(38);
-        expect(p.ageYears).toBeLessThan(40);
+        expect(p.ageYears).toBeGreaterThan(22);
+        expect(p.ageYears).toBeLessThan(25);
         expect(/^\d{4}-\d{2}-\d{2}$/.test(p.date)).toBe(true);
         expect(p.movement).toBeTruthy();          // compatibility to natal phase
         expect(p.returned).toBe(p.phase.key === natal.moonPhase.key);
@@ -148,7 +148,7 @@ describe('The temporal layer — progressed phase & lunar return', () => {
     });
 
     test('null-safe when the coordinate has no moon phase', () => {
-        expect(progressedLunation({ moment: { date: '2000-01-01' } })).toBeNull();
+        expect(progressedLunation({ moment: { date: '2003-03-15' } })).toBeNull();
         expect(lunarReturn({ bodies: {} })).toBeNull();
     });
 });

@@ -44,8 +44,8 @@ describe('Relation parameters differentiate the reading', () => {
         expect(RELATION_PROFILES.Colleague.vedic).toBe('minimal');
     });
 
-    const a = cosmicCoordinate('2000-01-01', '11:11', 'Lisbon, Portugal', 8);
-    const b = cosmicCoordinate('1992-01-18', '07:36', 'Asuncion, Paraguay', -3);
+    const a = cosmicCoordinate('2003-03-15', '11:00', 'Berlin, Germany', 1);
+    const b = cosmicCoordinate('2004-09-20', '14:00', 'Rome, Italy', 1);
 
     test('the same bond reads differently as Mother vs Friend', () => {
         const mother = readingFromPair(a, b, 'Mother');

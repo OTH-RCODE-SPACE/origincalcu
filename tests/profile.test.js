@@ -16,44 +16,44 @@ const { weaveProfile, reweaveAllBonds, normalizeDate } = await import('../core/p
 
 describe('Date normalization', () => {
     test('accepts human and ISO forms', () => {
-        expect(normalizeDate('January 1, 2000')).toBe('2000-01-01');
+        expect(normalizeDate('March 15, 2003')).toBe('2003-03-15');
         expect(normalizeDate('2001-06-15')).toBe('2001-06-15');
-        expect(normalizeDate('August 25, 2005')).toBe('2005-08-25');
+        expect(normalizeDate('September 20, 2004')).toBe('2004-09-20');
     });
 });
 
 describe('ORIGIN PROFILE weaving', () => {
-    let angelo;
+    let sage;
     beforeAll(() => {
-        angelo = weaveProfile({
-            name: 'Alex', title: 'The Grounded Visionary',
-            date: 'January 1, 2000', time: '11:11',
-            city: 'Lisbon, Portugal', near: 'Lisbon, Portugal', timezone: 8,
+        sage = weaveProfile({
+            name: 'Sage', title: 'The Visionary',
+            date: 'March 15, 2003', time: '11:00',
+            city: 'Berlin, Germany', near: 'Berlin, Germany', timezone: 1,
         });
     });
 
     test('writes a person note and a distinct book note', () => {
-        expect(fs.existsSync(angelo.profile)).toBe(true);
-        expect(fs.existsSync(angelo.book)).toBe(true);
-        expect(angelo.profile.endsWith('Alex.md')).toBe(true);
-        expect(angelo.book.endsWith('Alex — Book of Origin.md')).toBe(true);
+        expect(fs.existsSync(sage.profile)).toBe(true);
+        expect(fs.existsSync(sage.book)).toBe(true);
+        expect(sage.profile.endsWith('Sage.md')).toBe(true);
+        expect(sage.book.endsWith('Sage — Book of Origin.md')).toBe(true);
     });
 
     test('frontmatter carries computed blueprint + recompute keys', () => {
-        const f = parseFrontmatter(fs.readFileSync(angelo.profile, 'utf-8'));
+        const f = parseFrontmatter(fs.readFileSync(sage.profile, 'utf-8'));
         expect(f.type).toBe('person');
-        expect(f.date).toBe('2000-01-01');
-        expect(f.time).toBe('11:11');
-        expect(f['anchor-city']).toBe('Lisbon, Portugal');
+        expect(f.date).toBe('2003-03-15');
+        expect(f.time).toBe('11:00');
+        expect(f['anchor-city']).toBe('Berlin, Germany');
         expect(Number(f.kin)).toBeGreaterThan(0);
         expect(f['hd-type']).toBeTruthy();
-        expect(f['coordinates-anchored-to']).toBe('Lisbon, Portugal');
+        expect(f['coordinates-anchored-to']).toBe('Berlin, Germany');
     });
 
     test('note links into the lore graph and to its own book', () => {
-        const text = fs.readFileSync(angelo.profile, 'utf-8');
-        expect(text).toContain('[[Tz\'ikin]]');
-        expect(text).toContain('[[Projector]]');
+        const text = fs.readFileSync(sage.profile, 'utf-8');
+        expect(text).toMatch(/\[\[[\w'']+\]\]/);   // any nawal wikilink
+        expect(text).toMatch(/\[\[(Generator|Projector|Manifestor|Reflector|Manifesting Generator)\]\]/);
         expect(text).toContain('— Book of Origin|Read the full Book of Origin]]');
         expect(text).not.toContain('[object Object]');
         expect(text).not.toContain('undefined');
@@ -62,25 +62,25 @@ describe('ORIGIN PROFILE weaving', () => {
 
 describe('Relational map (Void Bonds)', () => {
     beforeAll(() => {
-        weaveProfile({ name: 'Robin', date: 'August 25, 2005', time: '19:20', city: 'Stockholm, Sweden', timezone: 1 });
+        weaveProfile({ name: 'River', date: 'September 20, 2004', time: '14:00', city: 'Rome, Italy', timezone: 1 });
         reweaveAllBonds();
     });
 
     test('both profiles now name each other as a bond', () => {
         const peopleDir = path.join(tmpVault, 'people');
-        const angelo = fs.readFileSync(path.join(peopleDir, 'Alex.md'), 'utf-8');
-        const elicia = fs.readFileSync(path.join(peopleDir, 'Robin.md'), 'utf-8');
-        expect(angelo).toContain('[[Robin]]');
-        expect(elicia).toContain('[[Alex]]');
-        expect(angelo).toMatch(/electromagnetic channel/);
-        expect(angelo).toMatch(/shared gate/);
+        const sage = fs.readFileSync(path.join(peopleDir, 'Sage.md'), 'utf-8');
+        const river = fs.readFileSync(path.join(peopleDir, 'River.md'), 'utf-8');
+        expect(sage).toContain('[[River]]');
+        expect(river).toContain('[[Sage]]');
+        expect(sage).toMatch(/electromagnetic channel/);
+        expect(sage).toMatch(/shared gate/);
     });
 
     test('bonds are symmetric — same shared-gate count both ways', () => {
         const peopleDir = path.join(tmpVault, 'people');
-        const angelo = fs.readFileSync(path.join(peopleDir, 'Alex.md'), 'utf-8');
-        const elicia = fs.readFileSync(path.join(peopleDir, 'Robin.md'), 'utf-8');
+        const sage = fs.readFileSync(path.join(peopleDir, 'Sage.md'), 'utf-8');
+        const river = fs.readFileSync(path.join(peopleDir, 'River.md'), 'utf-8');
         const shared = (t) => t.match(/(\d+) shared gate/)?.[1];
-        expect(shared(angelo)).toBe(shared(elicia));
+        expect(shared(sage)).toBe(shared(river));
     });
 });

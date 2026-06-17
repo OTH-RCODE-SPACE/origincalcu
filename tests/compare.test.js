@@ -4,7 +4,7 @@ import { coordinateNow, transits, synastry } from '../core/compare.js';
 import { getCurrentTzolkinDate } from '../systems/mayan-cross/logic.js';
 
 const chart = cosmicCoordinate('2001-06-15', '10:00', 'London', 0);
-const other = cosmicCoordinate('1985-11-03', '08:00', 'London', 0);
+const other = cosmicCoordinate('1999-12-01', '09:00', 'Paris', 0);
 
 describe('Coordinate gate sets', () => {
     test('carries both personality and design keylines plus the union', () => {

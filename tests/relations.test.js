@@ -21,8 +21,8 @@ const bookOf = (name) => path.join(tmpVault, 'weavings', 'books', `${name} — B
 describe('Relations assigned with the name', () => {
     beforeAll(() => {
         weaveProfile({ name: 'Keeper', relation: 'Self', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 });
-        weaveProfile({ name: 'Ama', relation: 'Mother', date: '1965-03-10', time: '06:00', city: 'Lagos', timezone: 1 });
-        weaveProfile({ name: 'Kwame', date: '1992-09-21', time: '21:15', city: 'London', timezone: 0 });
+        weaveProfile({ name: 'Nora', relation: 'Mother', date: '1972-07-04', time: '08:00', city: 'London', timezone: 0 });
+        weaveProfile({ name: 'Reed', date: '1997-11-20', time: '15:00', city: 'Amsterdam', timezone: 1 });
         reweaveAllBonds();
     });
 
@@ -30,8 +30,8 @@ describe('Relations assigned with the name', () => {
         const people = listPeople();
         const get = (n) => people.find(p => p.name === n);
         expect(get('Keeper').relation).toBe('Self');
-        expect(get('Ama').relation).toBe('Mother');
-        expect(get('Kwame').relation).toBeNull();
+        expect(get('Nora').relation).toBe('Mother');
+        expect(get('Reed').relation).toBeNull();
     });
 
     test('invalid relations are rejected at weave and at set', () => {
@@ -44,45 +44,45 @@ describe('Relations assigned with the name', () => {
 
     test('bond lines carry the relation label', () => {
         const keeper = fs.readFileSync(path.join(tmpVault, 'people', 'Keeper.md'), 'utf-8');
-        expect(keeper).toMatch(/\[\[Ama\]\] \(Mother\) — /);
+        expect(keeper).toMatch(/\[\[Nora\]\] \(Mother\) — /);
     });
 
     test("the keeper's book groups relations by Blood, with lore", () => {
         const book = fs.readFileSync(bookOf('Keeper'), 'utf-8');
         expect(book).toContain('TO ALL OUR RELATIONS');
         expect(book).toContain('### Blood');
-        expect(book).toContain('**Ama**');
+        expect(book).toContain('**Nora**');
         expect(book).toContain(RELATION_SNIPPET);
         expect(book).toContain('Still unwoven');
-        expect(book).toContain('**Kwame**');
+        expect(book).toContain('**Reed**');
     });
     const RELATION_SNIPPET = 'the first earth';
 
     test('a non-self book lists bonds plainly with keeper-relative tags', () => {
-        const book = fs.readFileSync(bookOf('Ama'), 'utf-8');
+        const book = fs.readFileSync(bookOf('Nora'), 'utf-8');
         expect(book).toContain('TO ALL OUR RELATIONS');
         expect(book).not.toContain('### Blood');
         expect(book).toContain('**Keeper**');
     });
 
     test('setRelation names the unwoven, and the chapter regenerates in place', () => {
-        setRelation('Kwame', 'Brother');
+        setRelation('Reed', 'Brother');
         reweaveAllBonds();
         const book = fs.readFileSync(bookOf('Keeper'), 'utf-8');
-        expect(book).toContain('**Kwame** — ');
-        expect(book).toMatch(/### Blood[\s\S]*\*\*Kwame\*\*/);
+        expect(book).toContain('**Reed** — ');
+        expect(book).toMatch(/### Blood[\s\S]*\*\*Reed\*\*/);
         // markers survive regeneration so it can happen again
         expect(book.match(/<!-- relations:start -->/g).length).toBe(1);
         expect(book.match(/<!-- relations:end -->/g).length).toBe(1);
     });
 
     test('Self is unique — promoting another demotes the first', () => {
-        setRelation('Kwame', 'Self');
+        setRelation('Reed', 'Self');
         const people = listPeople();
-        expect(people.find(p => p.name === 'Kwame').relation).toBe('Self');
+        expect(people.find(p => p.name === 'Reed').relation).toBe('Self');
         expect(people.find(p => p.name === 'Keeper').relation).toBeNull();
         // restore
         setRelation('Keeper', 'Self');
-        setRelation('Kwame', 'Brother');
+        setRelation('Reed', 'Brother');
     });
 });

@@ -6,7 +6,7 @@ import { readingFromCoordinate, readingFromPair } from '../core/reading.js';
 import { renderShort, renderOdyssey } from '../api/interpret.js';
 
 const coord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0);
-const other = cosmicCoordinate('1985-11-03', '08:00', 'London', 0);
+const other = cosmicCoordinate('1999-12-01', '09:00', 'Paris', 0);
 const reading = readingFromCoordinate(coord);
 
 const provDisjoint = (a, b) => !a.some(p => b.includes(p));

@@ -47,7 +47,7 @@ describe('Tata Riri draws the day', () => {
 describe('The circle under today\'s sky', () => {
     beforeAll(() => {
         weaveProfile({ name: 'Sol', relation: 'Self', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 });
-        weaveProfile({ name: 'Mira', relation: 'Sister', date: '1992-09-21', time: '21:15', city: 'London', timezone: 0 });
+        weaveProfile({ name: 'Mira', relation: 'Sister', date: '1998-04-10', time: '08:00', city: 'Paris', timezone: 0 });
         reweaveAllBonds();
     });
 
