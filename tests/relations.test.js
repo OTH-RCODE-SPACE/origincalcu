@@ -20,7 +20,7 @@ const bookOf = (name) => path.join(tmpVault, 'weavings', 'books', `${name} — B
 
 describe('Relations assigned with the name', () => {
     beforeAll(() => {
-        weaveProfile({ name: 'Keeper', relation: 'Self', date: '2000-01-01', time: '14:30', city: 'Lagos', timezone: 0 });
+        weaveProfile({ name: 'Keeper', relation: 'Self', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 });
         weaveProfile({ name: 'Ama', relation: 'Mother', date: '1965-03-10', time: '06:00', city: 'Lagos', timezone: 1 });
         weaveProfile({ name: 'Kwame', date: '1992-09-21', time: '21:15', city: 'London', timezone: 0 });
         reweaveAllBonds();

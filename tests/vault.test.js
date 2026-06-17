@@ -63,7 +63,7 @@ describe('Read-back: the vault is the authorable voice', () => {
 
 describe('Weave-back: Books of Origin join the graph', () => {
     test('a woven book carries frontmatter and wikilink threads', () => {
-        const coord = cosmicCoordinate('2000-01-01', '14:30', 'Lagos', 0);
+        const coord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0);
         const reading = readingFromCoordinate(coord);
         const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'origin-weave-'));
         const file = weaveBookOfOrigin({

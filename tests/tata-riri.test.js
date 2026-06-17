@@ -46,7 +46,7 @@ describe('Tata Riri draws the day', () => {
 
 describe('The circle under today\'s sky', () => {
     beforeAll(() => {
-        weaveProfile({ name: 'Sol', relation: 'Self', date: '2000-01-01', time: '14:30', city: 'Lagos', timezone: 0 });
+        weaveProfile({ name: 'Sol', relation: 'Self', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 });
         weaveProfile({ name: 'Mira', relation: 'Sister', date: '1992-09-21', time: '21:15', city: 'London', timezone: 0 });
         reweaveAllBonds();
     });
@@ -64,8 +64,8 @@ describe('The circle under today\'s sky', () => {
     });
 
     test("a person's own birthday is a Mirror to themselves", () => {
-        // Sol born 2000-01-01; the same Tzolkin kin recurs every 260 days.
-        const sol = circleToday('2000-01-01').find(p => p.name === 'Sol');
+        // Sol born 2001-06-15; the same Tzolkin kin recurs every 260 days.
+        const sol = circleToday('2001-06-15').find(p => p.name === 'Sol');
         expect(sol.quality).toBe('Mirror');
     });
 });

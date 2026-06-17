@@ -3,7 +3,7 @@ import { cosmicCoordinate } from '../core/coordinate.js';
 import { readingFromCoordinate, normalizeSystems, ALL_SYSTEMS } from '../core/reading.js';
 import { renderShort, renderOdyssey } from '../api/interpret.js';
 
-const coord = cosmicCoordinate('2000-01-01', '14:30', 'Lagos', 0);
+const coord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0);
 
 describe('System selection', () => {
     test('normalizeSystems defaults to all and rejects unknowns', () => {

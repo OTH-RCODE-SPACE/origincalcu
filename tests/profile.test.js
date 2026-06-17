@@ -17,7 +17,7 @@ const { weaveProfile, reweaveAllBonds, normalizeDate } = await import('../core/p
 describe('Date normalization', () => {
     test('accepts human and ISO forms', () => {
         expect(normalizeDate('January 1, 2000')).toBe('2000-01-01');
-        expect(normalizeDate('2000-01-01')).toBe('2000-01-01');
+        expect(normalizeDate('2001-06-15')).toBe('2001-06-15');
         expect(normalizeDate('August 25, 2005')).toBe('2005-08-25');
     });
 });

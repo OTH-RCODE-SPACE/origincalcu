@@ -99,7 +99,7 @@ describe('Lunation compatibility (the Void Bond)', () => {
 
 describe('Moon phase on the cosmic coordinate', () => {
     test('a real birth resolves to a valid, lore-bearing phase', () => {
-        const coord = cosmicCoordinate('2000-01-01', '14:30', 'Lagos', 0);
+        const coord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0);
         const mp = coord.moonPhase;
         expect(mp).toBeTruthy();
         expect(PHASES.map(p => p.key)).toContain(mp.key);
