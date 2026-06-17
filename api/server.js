@@ -811,7 +811,7 @@ const handler = {
                 return new Response(JSON.stringify({
                     ok: true,
                     status: 'online',
-                    version: '1.0.0',
+                    version: '0.1.0',
                     vault: writeRoot(),
                     systems: systems.filter(s => !s.startsWith('.')),
                     loreEntries: {
