@@ -52,9 +52,9 @@ Usage:
   bun index.ts <birth-date> [birth-hour] [utc-offset]
 
 Examples:
-  bun index.ts 2000-01-01
-  bun index.ts 2000-01-01 14.5 -5
-  bun index.ts 1985-11-03 8 2
+  bun index.ts 2001-06-15
+  bun index.ts 2001-06-15 14.5 0
+  bun index.ts 1999-12-01 9 0
 `);
   process.exit(0);
 }

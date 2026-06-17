@@ -1,0 +1,16 @@
+__pycache__/
+*.py
+*.pyc
+tests/
+scripts/
+supabase/
+*.html
+*.mjs
+calculate_*.js
+synastry.js
+output-bodygraph.svg
+SETUP.md
+.env*
+bun.lock
+package-lock.json
+tsconfig.json

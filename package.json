@@ -1,8 +1,56 @@
 {
   "name": "origin-calculator",
-  "module": "index.ts",
+  "version": "0.1.1",
+  "description": "Multi-system sacred cosmology calculator — Human Design, I Ching, Mayan Tzolk'in, Vedic, Gene Keys, and more, unified into a single cosmic coordinate.",
   "type": "module",
-  "private": true,
+  "main": "./core/coordinate.js",
+  "exports": {
+    ".": "./core/coordinate.js",
+    "./reading": "./core/reading.js",
+    "./lenses": "./core/lenses.js",
+    "./compare": "./core/compare.js",
+    "./interpret": "./api/interpret.js",
+    "./profile": "./core/profile.js"
+  },
+  "bin": {
+    "origin-calculator": "./index.ts"
+  },
+  "files": [
+    "core/",
+    "api/",
+    "systems/astrology/",
+    "systems/chinese-zodiac/",
+    "systems/human-design/",
+    "systems/iching/",
+    "systems/lunar-phase/",
+    "systems/mayan-cross/logic.js",
+    "systems/natural-rhythm/",
+    "systems/vedic/",
+    "index.ts",
+    "README.md"
+  ],
+  "keywords": [
+    "human-design",
+    "astrology",
+    "mayan",
+    "tzolkin",
+    "i-ching",
+    "gene-keys",
+    "vedic",
+    "astrology",
+    "cosmology",
+    "birth-chart",
+    "sacred-geometry"
+  ],
+  "license": "MIT",
+  "author": "ORIGIN Codex",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nwariri/origin-codex"
+  },
+  "engines": {
+    "bun": ">=1.0.0"
+  },
   "devDependencies": {
     "@types/bun": "latest",
     "playwright": "^1.60.0"
