@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ORIGIN Codex | Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="/assets/tailwind.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
@@ -28,171 +31,294 @@
     </script>
     <style>
         :root {
-            --font-serif: 'Cormorant Garamond', 'Hoefler Text', 'Baskerville', 'Didot', 'Georgia', serif;
-            --ink: #f4f2fb; --ink-soft: #cdc9e0; --ink-faint: #a49fbe;
-            --surface: rgba(40, 37, 60, .78); --surface-2: rgba(56, 52, 82, .75);
-            --hair: rgba(255,255,255,.11); --hair-lit: rgba(178,150,255,.42);
-            --violet: #a78bfa; --amber: #fbbf24;
+            --font-serif: 'Cormorant Garamond', 'Hoefler Text', 'Georgia', serif;
+            --font-sans: 'Inter', system-ui, sans-serif;
+            --ink: #f0eeff; --ink-soft: #cdc9e0; --ink-faint: #9d98be;
+            --surface: rgba(38, 35, 58, .82); --surface-2: rgba(54, 50, 80, .78);
+            --hair: rgba(255,255,255,.09); --hair-lit: rgba(167,139,250,.45);
+            --violet: #a78bfa; --violet-dim: rgba(124,58,237,.18); --amber: #fbbf24;
+            --sidebar-w: 256px;
         }
-        /* A luminous deep-indigo night — lifted off black so cards can sit above it. */
+
+        /* ── Background — luminous deep-indigo night ── */
         body {
             background:
-                radial-gradient(1200px 680px at 82% -12%, rgba(124,58,237,.14), transparent 58%),
-                radial-gradient(1000px 560px at -8% 112%, rgba(251,146,60,.07), transparent 60%),
-                #161526;
+                radial-gradient(1400px 780px at 85% -8%, rgba(124,58,237,.13), transparent 55%),
+                radial-gradient(900px 600px at -5% 110%, rgba(251,146,60,.06), transparent 58%),
+                radial-gradient(600px 400px at 50% 50%, rgba(99,102,241,.04), transparent 70%),
+                #131220;
             background-attachment: fixed;
             color: var(--ink);
-            font-family: 'Inter', system-ui, sans-serif;
-            letter-spacing: .012em;
+            font-family: var(--font-sans);
+            letter-spacing: .013em;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
         }
-        /* Esoteric display type — elegant serif for every heading. */
+
         h1, h2, h3, .font-display {
             font-family: var(--font-serif);
             font-weight: 600;
-            letter-spacing: .005em;
+            letter-spacing: .004em;
         }
-        .gradient-text { background: linear-gradient(110deg, #c4b5fd, #fcd9a8, #a5b4fc); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; background-size: 200% auto; }
-        .nav-btn { @apply px-5 py-2 rounded-full text-sm font-medium transition-all; }
-        /* Glassy, spacious cards — translucent surface, soft luminous hairline. */
+
+        /* ── Gradient text ── */
+        .gradient-text {
+            background: linear-gradient(118deg, #c4b5fd 0%, #fcd9a8 50%, #93c5fd 100%);
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 220% auto;
+            animation: gradShift 6s ease infinite;
+        }
+        @keyframes gradShift { 0%,100% { background-position: 0% center } 50% { background-position: 100% center } }
+
+        /* ── Glassy cards ── */
         .glow-card {
             background: var(--surface);
-            backdrop-filter: blur(14px) saturate(120%);
-            -webkit-backdrop-filter: blur(14px) saturate(120%);
+            backdrop-filter: blur(18px) saturate(130%);
+            -webkit-backdrop-filter: blur(18px) saturate(130%);
             border: 1px solid var(--hair);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 10px 44px rgba(0,0,0,.28);
-            @apply rounded-3xl p-7 transition-all duration-300;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 12px 48px rgba(0,0,0,.32);
+            border-radius: 1.5rem;
+            padding: 1.75rem;
+            transition: border-color .25s, box-shadow .25s;
         }
-        .glow-card:hover { border-color: var(--hair-lit); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 16px 54px rgba(124,58,237,.22); }
-        .stat-value { font-size: 2.6rem; font-weight: 700; line-height: 1; font-family: var(--font-serif); }
-        .fade-in { animation: fadeIn 0.7s cubic-bezier(.2,.7,.2,1) forwards; opacity: 0; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-        .stagger > * { opacity: 0; animation: fadeIn 0.6s cubic-bezier(.2,.7,.2,1) forwards; }
-        .stagger > *:nth-child(1) { animation-delay: .05s } .stagger > *:nth-child(2) { animation-delay: .15s }
-        .stagger > *:nth-child(3) { animation-delay: .25s } .stagger > *:nth-child(4) { animation-delay: .35s }
-        .stagger > *:nth-child(5) { animation-delay: .45s } .stagger > *:nth-child(6) { animation-delay: .55s }
-        .stagger > *:nth-child(7) { animation-delay: .65s } .stagger > *:nth-child(8) { animation-delay: .75s }
-        .rail-dot { width: 34px; height: 34px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 14px; border: 1.5px solid rgba(255,255,255,.14); color: var(--ink-faint); transition: all .4s; }
-        .rail-dot.active { border-color: var(--violet); color: #fff; background: rgba(124,58,237,.85); box-shadow: 0 0 22px rgba(124,58,237,.45); transform: scale(1.1); }
-        .rail-dot.done { border-color: #6ee7b7; color: #6ee7b7; }
-        .rail-line { flex: 1; height: 1.5px; background: rgba(255,255,255,.12); transition: background .4s; }
-        .rail-line.done { background: #6ee7b7; }
+        .glow-card:hover {
+            border-color: var(--hair-lit);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 20px 60px rgba(124,58,237,.2);
+        }
+
+        /* ── Stat numbers ── */
+        .stat-value { font-size: 2.5rem; font-weight: 700; line-height: 1.05; font-family: var(--font-serif); }
+
+        /* ── Animations ── */
+        .fade-in { animation: fadeIn .65s cubic-bezier(.2,.7,.2,1) forwards; opacity: 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .stagger > * { opacity: 0; animation: fadeIn .55s cubic-bezier(.2,.7,.2,1) forwards; }
+        .stagger > *:nth-child(1) { animation-delay: .04s } .stagger > *:nth-child(2) { animation-delay: .12s }
+        .stagger > *:nth-child(3) { animation-delay: .20s } .stagger > *:nth-child(4) { animation-delay: .28s }
+        .stagger > *:nth-child(5) { animation-delay: .36s } .stagger > *:nth-child(6) { animation-delay: .44s }
+        .stagger > *:nth-child(7) { animation-delay: .52s } .stagger > *:nth-child(8) { animation-delay: .60s }
+
+        /* ── Primary shimmer buttons ── */
+        .btn-primary {
+            position: relative; overflow: hidden;
+            background: linear-gradient(110deg, #7c3aed, #d97706, #4f46e5);
+            background-size: 200% auto;
+            animation: btnShift 4s ease infinite;
+            color: #fff; font-weight: 700; border-radius: 1rem;
+            transition: transform .15s, box-shadow .15s;
+            box-shadow: 0 8px 28px rgba(124,58,237,.35);
+        }
+        .btn-primary::after {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.12) 50%, transparent 70%);
+            transform: translateX(-100%);
+            transition: transform .55s ease;
+        }
+        .btn-primary:hover::after { transform: translateX(100%); }
+        .btn-primary:hover { transform: scale(1.02); box-shadow: 0 12px 36px rgba(124,58,237,.45); }
+        .btn-primary:active { transform: scale(.98); }
+        @keyframes btnShift { 0%,100% { background-position: 0% } 50% { background-position: 100% } }
+
+        /* ── Journey progress rail ── */
+        .rail-dot { width: 36px; height: 36px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 15px; border: 1.5px solid rgba(255,255,255,.13); color: var(--ink-faint); transition: all .4s cubic-bezier(.2,.8,.2,1); }
+        .rail-dot.active { border-color: var(--violet); color: #fff; background: rgba(124,58,237,.88); box-shadow: 0 0 24px rgba(124,58,237,.5); transform: scale(1.12); }
+        .rail-dot.done { border-color: #6ee7b7; color: #6ee7b7; background: rgba(110,231,183,.1); }
+        .rail-line { flex: 1; height: 1.5px; background: rgba(255,255,255,.1); transition: background .5s; }
+        .rail-line.done { background: linear-gradient(90deg, #6ee7b7, rgba(110,231,183,.4)); }
         .journey-step { display: none; }
-        .journey-step.active { display: block; animation: fadeIn .5s ease-out forwards; }
-        /* Softer, luminous navigation. */
-        .nav-active { @apply text-white; background: linear-gradient(135deg, rgba(139,92,246,.92), rgba(99,102,241,.78)); box-shadow: 0 8px 26px rgba(124,58,237,.28); }
-        .nav-inactive { color: var(--ink-soft); background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.06); }
-        .nav-inactive:hover { background: rgba(255,255,255,.07); color: var(--ink); }
-        .sidebar { transition: all 0.3s ease; }
-        /* Reduce motion — calm animations/transitions when the user opts in. */
+        .journey-step.active { display: block; animation: fadeIn .45s ease-out forwards; }
+
+        /* ── Navigation ── */
+        .nav-active {
+            color: #fff;
+            background: linear-gradient(135deg, rgba(124,58,237,.85), rgba(79,70,229,.70));
+            box-shadow: 0 6px 22px rgba(124,58,237,.30), inset 0 1px 0 rgba(255,255,255,.1);
+            border: 1px solid rgba(167,139,250,.25);
+        }
+        .nav-inactive { color: var(--ink-soft); background: transparent; border: 1px solid transparent; }
+        .nav-inactive:hover { background: rgba(255,255,255,.055); color: var(--ink); border-color: rgba(255,255,255,.07); }
+
+        /* Sidebar */
+        .sidebar { transition: transform 0.28s cubic-bezier(.4,0,.2,1); }
+        .nav-section-label {
+            font-size: 10px; font-weight: 600; letter-spacing: .12em;
+            text-transform: uppercase; color: var(--ink-faint);
+            padding: 0 12px; margin: 18px 0 6px;
+        }
+        .nav-divider { height: 1px; background: var(--hair); margin: 10px 0; }
+
+        /* ── Skeleton loaders ── */
+        .skel {
+            background: linear-gradient(90deg, rgba(255,255,255,.04) 25%, rgba(255,255,255,.09) 50%, rgba(255,255,255,.04) 75%);
+            background-size: 200% 100%;
+            animation: skelShimmer 1.6s ease infinite;
+            border-radius: 8px;
+        }
+        @keyframes skelShimmer { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
+        .skel-line { height: 14px; margin-bottom: 10px; }
+        .skel-line.short { width: 55%; }
+        .skel-line.med { width: 75%; }
+
+        /* ── Reduce motion ── */
         body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after {
             animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important;
         }
-        ::-webkit-scrollbar { width: 7px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(167,139,250,.22); border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(167,139,250,.4); }
 
-        /* ── Raise every surface to a lighter slate-indigo so cards sit clearly
-              above the background, and brighten muted text for contrast. ── */
-        .bg-gray-950 { background-color: #1d1b30 !important; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
-        .bg-gray-900 { background-color: rgba(40, 37, 60, .78) !important; }
-        .bg-gray-800 { background-color: rgba(56, 52, 82, .75) !important; }
-        .border-gray-800 { border-color: rgba(255,255,255,.10) !important; }
-        .border-gray-700 { border-color: rgba(255,255,255,.14) !important; }
-        /* Brighten the dim Tailwind label-grays used across the app. */
-        .text-gray-600 { color: #8b86a6 !important; }
-        .text-gray-500 { color: #a8a2c4 !important; }
-        .text-gray-400 { color: #c3bedb !important; }
-        /* Inputs read as clear soft glass, not invisible. */
-        input, select, textarea { background-color: rgba(255,255,255,.06) !important; border-color: rgba(255,255,255,.14) !important; color: var(--ink); }
-        input::placeholder, textarea::placeholder { color: rgba(196,191,219,.55); }
-        /* Roomier rhythm between stacked sections. */
-        .space-y-8 > * + * { margin-top: 2.75rem !important; }
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(167,139,250,.18); border-radius: 6px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(167,139,250,.38); }
+
+        /* ── Tailwind surface overrides ── */
+        .bg-gray-950 { background-color: #1a1829 !important; }
+        .bg-gray-900 { background-color: rgba(38, 35, 58, .80) !important; }
+        .bg-gray-800 { background-color: rgba(54, 50, 80, .72) !important; }
+        .border-gray-800 { border-color: rgba(255,255,255,.09) !important; }
+        .border-gray-700 { border-color: rgba(255,255,255,.13) !important; }
+        .text-gray-600 { color: #8a85a8 !important; }
+        .text-gray-500 { color: #aaa6c6 !important; }
+        .text-gray-400 { color: #c4c0db !important; }
+
+        /* ── Inputs ── */
+        input, select, textarea {
+            background-color: rgba(255,255,255,.055) !important;
+            border-color: rgba(255,255,255,.12) !important;
+            color: var(--ink);
+            transition: border-color .2s, box-shadow .2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: rgba(167,139,250,.5) !important;
+            box-shadow: 0 0 0 3px rgba(124,58,237,.14) !important;
+            outline: none;
+        }
+        input::placeholder, textarea::placeholder { color: rgba(196,191,219,.45); }
+
+        /* ── Lore section labels ── */
+        .lore-label {
+            font-size: 10px; font-weight: 600; letter-spacing: .1em;
+            text-transform: uppercase; color: var(--ink-faint);
+        }
+
+        /* ── Section spacing ── */
+        .space-y-8 > * + * { margin-top: 2.5rem !important; }
+
+        /* ── Badge chip ── */
+        .badge {
+            display: inline-flex; align-items: center; padding: 2px 8px;
+            border-radius: 999px; font-size: 10px; font-weight: 600;
+            letter-spacing: .05em; border: 1px solid;
+        }
+        .badge-violet { background: rgba(124,58,237,.15); border-color: rgba(167,139,250,.3); color: #c4b5fd; }
+        .badge-emerald { background: rgba(16,185,129,.12); border-color: rgba(110,231,183,.3); color: #6ee7b7; }
+        .badge-amber { background: rgba(217,119,6,.12); border-color: rgba(251,191,36,.3); color: #fcd34d; }
     </style>
 </head>
 <body class="min-h-screen">
     <!-- ═══ SIGN-IN OVERLAY (shown only when Supabase is configured and no session) ═══ -->
-    <div id="authOverlay" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-gray-950">
-        <div class="text-center max-w-sm w-full px-8 fade-in">
-            <div class="text-5xl mb-3">🌌</div>
-            <h1 class="text-3xl font-bold gradient-text mb-2">ORIGIN Codex</h1>
-            <p class="text-gray-500 mb-8">Sign in to open your vault — your Self, your people, the bonds between them.</p>
-            <div class="space-y-3">
-                <button onclick="signIn('google')" class="w-full py-3 rounded-xl bg-white text-gray-900 font-semibold hover:bg-gray-100 transition">Continue with Google</button>
-                <button onclick="signIn('apple')" class="w-full py-3 rounded-xl bg-black border border-gray-700 text-white font-semibold hover:bg-gray-900 transition">Continue with Apple</button>
-                <button onclick="signIn('facebook')" class="w-full py-3 rounded-xl text-white font-semibold transition hover:opacity-90" style="background:#1877F2">Continue with Facebook</button>
+    <div id="authOverlay" class="hidden fixed inset-0 z-[100] flex items-center justify-center" style="background:radial-gradient(1200px 800px at 60% -10%,rgba(124,58,237,.2),transparent 55%),#0e0d1c">
+        <div class="w-full max-w-sm mx-4 fade-in">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center text-3xl" style="background:linear-gradient(135deg,rgba(124,58,237,.5),rgba(79,70,229,.35));border:1px solid rgba(167,139,250,.3);box-shadow:0 12px 40px rgba(124,58,237,.3)">🌌</div>
+                <h1 class="text-3xl font-bold gradient-text mb-1">ORIGIN Codex</h1>
+                <p class="text-sm" style="color:var(--ink-faint)">Your vault of Self, people, and bonds.</p>
             </div>
 
-            <div class="flex items-center gap-3 my-5 text-xs text-gray-600">
-                <span class="flex-1 h-px bg-gray-800"></span>or with email<span class="flex-1 h-px bg-gray-800"></span>
-            </div>
-            <div class="space-y-2 text-left">
-                <input id="authName" placeholder="Name (for sign-up)" class="w-full px-4 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-100 placeholder-gray-600 focus:outline-none focus:border-purple-500">
-                <input id="authEmail" type="email" placeholder="you@example.com" class="w-full px-4 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-100 placeholder-gray-600 focus:outline-none focus:border-purple-500">
-                <input id="authPass" type="password" placeholder="Password (min 6 chars)" class="w-full px-4 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-100 placeholder-gray-600 focus:outline-none focus:border-purple-500">
-                <div class="flex gap-2 pt-1">
-                    <button onclick="emailAuth('signin')" class="flex-1 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold transition">Sign in</button>
-                    <button onclick="emailAuth('signup')" class="flex-1 py-2.5 rounded-xl border border-purple-500/50 text-purple-200 hover:bg-purple-500/10 font-semibold transition">Create account</button>
+            <div class="glow-card space-y-3">
+                <button onclick="signIn('google')" class="w-full py-2.5 rounded-xl bg-white text-gray-900 font-semibold hover:bg-gray-50 transition text-sm flex items-center justify-center gap-2">
+                    <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                    Continue with Google
+                </button>
+                <button onclick="signIn('apple')" class="w-full py-2.5 rounded-xl text-white font-semibold transition text-sm hover:opacity-90" style="background:#111;border:1px solid rgba(255,255,255,.12)">
+                    Continue with Apple
+                </button>
+
+                <div class="flex items-center gap-3 text-xs" style="color:var(--ink-faint)">
+                    <span class="flex-1 h-px" style="background:var(--hair)"></span>or<span class="flex-1 h-px" style="background:var(--hair)"></span>
                 </div>
+
+                <div class="space-y-2">
+                    <input id="authName" placeholder="Name (for sign-up)" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    <input id="authEmail" type="email" placeholder="Email" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    <input id="authPass" type="password" placeholder="Password (min 6 chars)" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    <div class="flex gap-2 pt-0.5">
+                        <button onclick="emailAuth('signin')" class="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-semibold transition text-sm">Sign in</button>
+                        <button onclick="emailAuth('signup')" class="flex-1 py-2.5 rounded-xl text-violet-200 font-semibold transition text-sm" style="border:1px solid rgba(167,139,250,.3);background:rgba(124,58,237,.1)">Create account</button>
+                    </div>
+                </div>
+
+                <p id="authError" class="hidden text-rose-400 text-xs pt-1 text-center"></p>
             </div>
-            <p id="authError" class="hidden text-rose-400 text-sm mt-4"></p>
-            <p class="text-xs text-gray-700 mt-6">Your birth data stays private to your account.</p>
+
+            <p class="text-center text-xs mt-4" style="color:var(--ink-faint)">Your birth data stays private to your account.</p>
         </div>
     </div>
 
     <div class="flex">
         <!-- Sidebar -->
-        <div id="appSidebar" class="sidebar w-64 min-h-screen bg-gray-950 border-r border-gray-800 p-6 flex flex-col fixed left-0 top-0 z-50 -translate-x-full md:translate-x-0">
-            <div class="mb-10 text-center">
-                <div class="text-4xl mb-2">🌌</div>
-                <h1 class="text-xl font-bold gradient-text">ORIGIN Codex</h1>
-                <p class="text-gray-600 text-xs mt-1">v0.1.0</p>
+        <div id="appSidebar" class="sidebar w-64 min-h-screen bg-gray-950 border-r border-gray-800 p-5 flex flex-col fixed left-0 top-0 z-50 -translate-x-full md:translate-x-0">
+            <!-- Logo -->
+            <div class="mb-8 px-1">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl flex items-center justify-center text-xl shrink-0" style="background:linear-gradient(135deg,rgba(124,58,237,.6),rgba(79,70,229,.4));border:1px solid rgba(167,139,250,.3)">🌌</div>
+                    <div>
+                        <h1 class="text-base font-bold gradient-text leading-tight">ORIGIN Codex</h1>
+                        <span class="text-[10px] text-gray-600 tracking-widest">v0.1.0</span>
+                    </div>
+                </div>
             </div>
 
-            <button onclick="startJourney()" class="w-full mb-6 py-3 px-4 bg-gradient-to-r from-purple-600 via-orange-600 to-indigo-600 text-white rounded-2xl text-sm font-bold transition-all transform hover:scale-[1.03] active:scale-[0.97] shadow-lg shadow-purple-500/30">
+            <!-- CTA -->
+            <button onclick="startJourney()" class="btn-primary w-full mb-6 py-2.5 px-4 text-sm">
                 ⊕ Begin a Journey
             </button>
 
-            <nav class="space-y-2 flex-1">
-                <button onclick="switchView('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-active transition-all">
-                    <span>📊</span> Dashboard
+            <nav class="flex-1 space-y-0.5 overflow-y-auto">
+                <div class="nav-section-label">Main</div>
+                <button onclick="switchView('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-active transition-all">
+                    <span class="w-5 text-center shrink-0">📊</span> Dashboard
                 </button>
-                <button onclick="switchView('calculator')" id="nav-calculator" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span>🔮</span> ORIGIN Calculator
+                <button onclick="switchView('calculator')" id="nav-calculator" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span class="w-5 text-center shrink-0">🔮</span> Calculator
                 </button>
-                <button onclick="switchView('synastry')" id="nav-synastry" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span>⛓️</span> Void Bond
+                <button onclick="switchView('synastry')" id="nav-synastry" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span class="w-5 text-center shrink-0">⛓️</span> Void Bond
                 </button>
-                <button onclick="switchView('people')" id="nav-people" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span>🫂</span> People
+                <button onclick="switchView('people')" id="nav-people" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span class="w-5 text-center shrink-0">🫂</span> People
                 </button>
-                <button onclick="switchView('connect')" id="nav-connect" class="hidden w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span>🔗</span> Connect
+                <button onclick="switchView('connect')" id="nav-connect" class="hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span class="w-5 text-center shrink-0">🔗</span> Connect
                 </button>
-                <button onclick="switchView('daybook')" id="nav-daybook" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span>🕯️</span> Day Journal
+
+                <div class="nav-section-label">Practice</div>
+                <button onclick="switchView('daybook')" id="nav-daybook" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span class="w-5 text-center shrink-0">🕯️</span> Day Journal
                 </button>
-                <button onclick="switchView('lore')" id="nav-lore" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span>📜</span> Lore Codex
+                <button onclick="switchView('profiles')" id="nav-profiles" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span class="w-5 text-center shrink-0">📖</span> Books of Origin
                 </button>
-                <button onclick="switchView('forge')" id="nav-forge" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span>🔥</span> Lore Forge
+
+                <div class="nav-section-label">Vault</div>
+                <button onclick="switchView('lore')" id="nav-lore" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span class="w-5 text-center shrink-0">📜</span> Lore Codex
                 </button>
-                <button onclick="switchView('profiles')" id="nav-profiles" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span>📖</span> Books of Origin
+                <button onclick="switchView('forge')" id="nav-forge" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span class="w-5 text-center shrink-0">🔥</span> Lore Forge
                 </button>
-                <button onclick="switchView('settings')" id="nav-settings" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span>⚙️</span> Settings
+
+                <div class="nav-divider"></div>
+                <button onclick="switchView('settings')" id="nav-settings" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span class="w-5 text-center shrink-0">⚙️</span> Settings
                 </button>
             </nav>
 
-            <div id="sidebarStatus" class="text-center text-xs text-gray-600 pt-6 border-t border-gray-800">
-                <div id="accountChip" class="hidden mb-3 text-gray-300"></div>
-                <div class="flex items-center justify-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-green-500 inline-block animate-pulse"></span>
-                    Engine Online
+            <div id="sidebarStatus" class="text-xs text-gray-600 pt-4 border-t border-gray-800 mt-4">
+                <div id="accountChip" class="hidden mb-2.5 text-gray-300 text-xs truncate"></div>
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
+                    <span>Engine online</span>
                 </div>
             </div>
         </div>
@@ -204,10 +330,14 @@
         <!-- Main Content -->
         <div class="md:ml-64 flex-1 max-w-7xl">
             <!-- Mobile top bar -->
-            <div class="md:hidden sticky top-0 z-30 flex items-center gap-3 px-4 py-3 bg-gray-950/90 backdrop-blur border-b border-gray-800">
-                <button onclick="toggleSidebar(true)" aria-label="Open menu" class="text-2xl text-gray-300 leading-none">☰</button>
-                <span class="text-lg">🌌</span>
-                <span class="font-bold gradient-text">ORIGIN Codex</span>
+            <div class="md:hidden sticky top-0 z-30 flex items-center gap-3 px-4 py-3 border-b border-gray-800" style="background:rgba(19,18,32,.92);backdrop-filter:blur(16px)">
+                <button onclick="toggleSidebar(true)" aria-label="Open menu" class="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-white transition" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)">
+                    <svg width="16" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="0" y1="2" x2="16" y2="2"/><line x1="0" y1="7" x2="16" y2="7"/><line x1="0" y1="12" x2="16" y2="12"/></svg>
+                </button>
+                <div class="flex items-center gap-2">
+                    <span class="text-base leading-none">🌌</span>
+                    <span class="font-bold gradient-text text-sm">ORIGIN Codex</span>
+                </div>
             </div>
             <div class="p-6 sm:p-8 md:p-12 lg:p-16">
             <!-- ═══ DASHBOARD ═══ -->
@@ -235,7 +365,9 @@
                             <span id="todayDate" class="text-xs text-gray-600"></span>
                         </div>
                         <div id="todayContent" class="space-y-4">
-                            <div class="text-center py-8 text-gray-600">Loading today's energy...</div>
+                            <div class="skel skel-line w-2/3"></div>
+                            <div class="skel skel-line med"></div>
+                            <div class="skel skel-line short"></div>
                         </div>
                     </div>
 
@@ -245,7 +377,8 @@
                             <span id="trecenaDay" class="text-xs text-gray-600"></span>
                         </div>
                         <div id="trecenaContent" class="text-center">
-                            <div class="text-center py-8 text-gray-600">Loading...</div>
+                            <div class="skel skel-line med mx-auto mb-3" style="height:18px;width:60%"></div>
+                            <div class="skel skel-line short mx-auto"></div>
                         </div>
                     </div>
                 </div>
@@ -290,7 +423,7 @@
                         <span class="text-xs uppercase tracking-widest text-amber-300/80">🕯️ Tata Riri — the day-keeper</span>
                         <button onclick="weaveToday(this)" class="text-xs text-amber-300/70 hover:text-amber-200 transition-colors">weave today →</button>
                     </div>
-                    <div id="tataPanel" class="text-center py-6 text-gray-600">Drawing the day's cross…</div>
+                    <div id="tataPanel"><div class="skel skel-line med mb-2"></div><div class="skel skel-line w-full mb-2"></div><div class="skel skel-line short"></div></div>
                 </div>
 
                 <!-- Today's Reflection — the authored response to the day -->
@@ -299,7 +432,7 @@
                         <span class="text-xs uppercase tracking-widest text-emerald-300/80">🌱 Today's Reflection</span>
                         <button onclick="switchView('daybook')" class="text-xs text-emerald-300/70 hover:text-emerald-200 transition-colors">open the journal →</button>
                     </div>
-                    <div id="todayPractice" class="text-center py-6 text-gray-600">Opening today…</div>
+                    <div id="todayPractice"><div class="skel skel-line med mb-2"></div><div class="skel skel-line w-full mb-2"></div><div class="skel skel-line short"></div></div>
                 </div>
 
                 <!-- Panchanga — the Vedic day -->
@@ -308,7 +441,7 @@
                         <span class="text-xs uppercase tracking-widest text-rose-300/80">🕉️ Panchanga — the Vedic day</span>
                         <span class="text-xs text-gray-600">sidereal · Lahiri</span>
                     </div>
-                    <div id="panchangaPanel" class="text-center py-6 text-gray-600">Reading the five limbs…</div>
+                    <div id="panchangaPanel"><div class="skel skel-line med mb-2"></div><div class="skel skel-line w-full mb-2"></div><div class="skel skel-line short"></div></div>
                 </div>
 
                 <!-- Lore Health (the Keeper's pulse) -->
@@ -393,7 +526,7 @@
                                 <p class="text-xs text-gray-600 mb-3">Choose which traditions write your book. The spine — gate = hexagram = Gene Key — is always woven.</p>
                                 <div id="systemSelector" class="space-y-2"></div>
                             </div>
-                            <button id="calcBtn" onclick="calculateOrigin()" class="w-full py-4 bg-gradient-to-r from-purple-600 via-orange-600 to-indigo-600 text-white rounded-2xl font-bold text-lg transition-all transform hover:scale-[1.02] active:scale-[0.98] shadow-xl">
+                            <button id="calcBtn" onclick="calculateOrigin()" class="btn-primary w-full py-4 text-lg">
                                 Consult the Origin Codex
                             </button>
                         </div>
@@ -401,10 +534,10 @@
 
                     <div class="lg:col-span-2 space-y-6">
                         <div id="results" class="hidden space-y-8 fade-in"></div>
-                        <div id="calcEmpty" class="glow-card text-center py-16">
-                            <div class="text-6xl mb-6">🌌</div>
-                            <h3 class="text-xl font-semibold text-gray-400 mb-2">Awaiting Your Coordinates</h3>
-                            <p class="text-gray-600 text-sm">Enter birth data and consult the codex to reveal your cosmic blueprint.</p>
+                        <div id="calcEmpty" class="glow-card text-center py-20">
+                            <div class="w-20 h-20 mx-auto mb-6 rounded-2xl flex items-center justify-center text-4xl" style="background:linear-gradient(135deg,rgba(124,58,237,.2),rgba(79,70,229,.12));border:1px solid rgba(167,139,250,.2)">🌌</div>
+                            <h3 class="text-2xl font-semibold mb-2" style="color:var(--ink-soft)">Awaiting Coordinates</h3>
+                            <p class="text-sm max-w-xs mx-auto" style="color:var(--ink-faint)">Enter birth data on the left and consult the codex to reveal your cosmic blueprint.</p>
                         </div>
                     </div>
                 </div>
@@ -652,7 +785,7 @@
                     </select>
                     <span class="text-xs text-gray-600">— this reframes the same mechanics by relationship</span>
                 </div>
-                <button id="synBtn" onclick="runSynastry()" class="w-full py-4 bg-gradient-to-r from-purple-600 to-orange-600 text-white rounded-2xl font-bold text-lg transition-all transform hover:scale-[1.01] active:scale-[0.99] shadow-xl">
+                <button id="synBtn" onclick="runSynastry()" class="btn-primary w-full py-4 text-lg">
                     Weave the Bond
                 </button>
                 <div id="synResults" class="hidden space-y-6 fade-in"></div>
