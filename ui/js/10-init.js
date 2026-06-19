@@ -10,6 +10,7 @@ async function bootAuth() {
     window.__AUTH.configured = !!cfg.configured;
     if (!cfg.configured) return;                         // legacy single-user mode
     __sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+    await showEnabledProviders(cfg.url, cfg.anonKey);
     const { data: { session } } = await __sb.auth.getSession();
     window.__AUTH.session = session;
     window.__AUTH.enabled = true;
@@ -20,6 +21,28 @@ async function bootAuth() {
         if (was && !s) showSignIn();
     });
     if (session) renderAccountChip(); else showSignIn();
+}
+
+// Show only the OAuth buttons whose providers are actually enabled in the
+// Supabase project — no dead controls. GoTrue's /settings is public (anon key),
+// and reports which external providers are live. When a provider is enabled
+// later in the Supabase dashboard, its button appears automatically; no code
+// change needed. On any error, leave the buttons as authored (fail open).
+async function showEnabledProviders(url, anonKey) {
+    const btns = [...document.querySelectorAll('#authOverlay button[data-provider]')];
+    try {
+        const s = await fetch(url + '/auth/v1/settings', { headers: { apikey: anonKey } }).then(r => r.json());
+        const ext = s.external || {};
+        let anyShown = false;
+        for (const b of btns) {
+            const on = !!ext[b.dataset.provider];
+            b.classList.toggle('hidden', !on);
+            anyShown = anyShown || on;
+        }
+        // No social providers at all → drop the "or" divider so the panel
+        // reads as a plain email form rather than an orphaned separator.
+        document.getElementById('authOrDivider')?.classList.toggle('hidden', !anyShown);
+    } catch (e) { /* fail open: keep whatever buttons the markup authored */ }
 }
 
 async function signIn(provider) {
