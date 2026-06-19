@@ -23,6 +23,7 @@ import {
     readJournal as fsReadJournal,
     saveJournal as fsSaveJournal,
     journalHistory as fsJournalHistory,
+    distillToLore as fsDistillToLore,
     stampFor,
     todayStr,
 } from './journal.js';
@@ -55,6 +56,9 @@ function storeVault(accountId) {
             const dates = await store.journalDates(accountId);
             return dates.map(d => { const s = stampFor(d); return { date: d, tone: s.tone, nawal: s.nawal }; });
         },
+        // Distilling writes into the shared file-based lore vault, which is local
+        // only — not yet modelled per cloud account.
+        distill: async () => { throw new Error('Distilling to lore is available in the local vault; cloud-account distillations are coming soon.'); },
     };
 }
 
@@ -73,6 +77,7 @@ function legacyVault() {
         getJournal: async (date) => fsReadJournal(date),
         saveJournal: async (date, text) => fsSaveJournal(date, { text }),
         journalHistory: async () => fsJournalHistory(),
+        distill: async (date) => fsDistillToLore(date),
     };
 }
 

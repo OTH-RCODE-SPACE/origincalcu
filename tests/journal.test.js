@@ -14,7 +14,7 @@ afterAll(() => {
     fs.rmSync(tmpVault, { recursive: true, force: true });
 });
 
-const { stampFor, saveJournal, readJournal, journalHistory } = await import('../core/journal.js');
+const { stampFor, saveJournal, readJournal, journalHistory, distillToLore } = await import('../core/journal.js');
 
 describe('The day stamp', () => {
     test('matches the Tzolkin anchor (2012-12-21 = 4 Ajpu, kin 160) and its trecena', () => {
@@ -60,6 +60,30 @@ describe('Writing a reflection', () => {
         const cleared = saveJournal('2026-06-12', { text: '   ' });
         expect(cleared.written).toBe(false);
         expect(fs.existsSync(path.join(tmpVault, 'journal', '2026-06-12.md'))).toBe(false);
+    });
+});
+
+describe('Distilling a reflection into lore', () => {
+    test('writes a distillation note wikilinked to its nawal', () => {
+        saveJournal('2026-06-12', { text: 'The river taught me patience today.' });
+        const { file, title, nawal } = distillToLore('2026-06-12');
+        expect(file).toContain(path.join('weavings', 'distillations'));
+        expect(title).toContain('2026-06-12');
+        expect(fs.existsSync(file)).toBe(true);
+
+        const text = fs.readFileSync(file, 'utf-8');
+        const f = parseFrontmatter(text);
+        expect(f.type).toBe('distillation');
+        expect(f.source).toBe('journal');
+        expect(f.nawal).toBe(nawal);
+        expect(text).toContain(`[[${nawal}]]`);              // joins the constellation graph
+        expect(text).toContain('The river taught me patience today.');
+        expect(text).not.toContain('undefined');
+    });
+
+    test('refuses to distill a day with no reflection', () => {
+        saveJournal('2026-06-12', { text: '' }); // clears the note
+        expect(() => distillToLore('2026-06-12')).toThrow(/write a reflection/i);
     });
 });
 

@@ -121,6 +121,7 @@ async function renderDayPage(date) {
                 <button onclick="toggleDayCross(this)" data-date="${date}" class="text-xs text-gray-500 hover:text-amber-300 transition-colors">▸ the day's cosmic reading</button>
                 <div class="flex items-center gap-3">
                     <span id="journalSaveMsg" class="text-xs text-gray-500"></span>
+                    <button id="distillBtn" onclick="distillDay(this)" class="px-4 py-2 border border-amber-500/30 text-amber-200 rounded-xl text-sm font-semibold hover:bg-amber-900/30 transition-all ${e.text ? '' : 'hidden'}" title="Turn this reflection into a permanent note in your Lore Codex">✦ Distill into Lore</button>
                     <button onclick="saveJournalEntry(this)" class="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold hover:from-purple-500 hover:to-indigo-500 transition-all">Save</button>
                 </div>
             </div>
@@ -142,10 +143,38 @@ async function saveJournalEntry(btn) {
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
         if (msg) msg.textContent = data.entry.written ? 'woven into the vault ✓' : 'cleared';
+        // Distilling only makes sense once there are words to distill.
+        document.getElementById('distillBtn')?.classList.toggle('hidden', !data.entry.written);
         renderEarlier();
         setTimeout(() => { const m = document.getElementById('journalSaveMsg'); if (m) m.textContent = ''; }, 2500);
     } catch (e) {
         if (msg) msg.textContent = 'failed: ' + e.message;
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+// Distill a reflection into a permanent lore note. Saves the latest text first
+// so the distillation always reflects what's on screen, then weaves it.
+async function distillDay(btn) {
+    btn.disabled = true;
+    const msg = document.getElementById('journalSaveMsg');
+    if (msg) msg.textContent = 'distilling…';
+    try {
+        await fetch('/api/journal', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date: activeDay.date, text: activeDay.text }),
+        });
+        const res = await fetch('/api/journal/distill', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date: activeDay.date }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        if (msg) msg.textContent = `✦ distilled into the Lore Codex (${data.nawal})`;
+        setTimeout(() => { const m = document.getElementById('journalSaveMsg'); if (m) m.textContent = ''; }, 3500);
+    } catch (e) {
+        if (msg) msg.textContent = 'could not distill: ' + e.message;
     } finally {
         btn.disabled = false;
     }

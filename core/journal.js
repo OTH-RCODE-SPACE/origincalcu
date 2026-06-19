@@ -97,6 +97,42 @@ ${trimmed}
     return { ...stamp, text: trimmed, written: true };
 }
 
+/**
+ * Distill a day's reflection into a permanent lore note — "writing becomes the
+ * start of creation, not the end of it." The note lands in weavings/distillations/,
+ * wikilinked to its nawal and trecena so it joins the constellation and the Lore
+ * Codex. Idempotent per day (re-distilling overwrites). Throws if nothing's written.
+ */
+export function distillToLore(dateStr = todayStr()) {
+    const entry = readJournal(dateStr);
+    if (!entry.written || !entry.text.trim()) {
+        throw new Error('Nothing to distill yet — write a reflection for this day first.');
+    }
+    const s = stampFor(dateStr);
+    const dir = path.join(writeRoot(), 'weavings', 'distillations');
+    fs.mkdirSync(dir, { recursive: true });
+    const title = `${dateStr} — ${s.tone} ${s.nawal}`;
+    const file = path.join(dir, `${sanitize(title)}.md`);
+    const note = `---
+type: distillation
+date: ${dateStr}
+kin: ${s.kin}
+tone: ${s.tone}
+nawal: ${s.nawal}
+trecena-nawal: ${s.trecenaNawal}
+source: journal
+distilled: ${todayStr()}
+---
+# Distillation — ${dateStr} · ${s.tone} ${s.nawal}
+
+> Drawn from the Weaver's Journal under [[${sanitize(s.nawal)}]] (${s.english}), day ${s.trecenaDay}/13 of the trecena of [[${sanitize(s.trecenaNawal)}]].
+
+${entry.text.trim()}
+`;
+    fs.writeFileSync(file, note);
+    return { file, title, nawal: s.nawal };
+}
+
 /** Every written day, newest first — for the journal's "earlier" list. */
 export function journalHistory() {
     if (!fs.existsSync(journalDir())) return [];

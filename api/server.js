@@ -219,7 +219,7 @@ const handler = {
         }
 
         // Per-account data routes — require a session once Supabase is live.
-        const DATA_ROUTES = ['/api/people', '/api/self', '/api/relation', '/api/profile', '/api/books', '/api/book', '/api/journal', '/api/journal/history'];
+        const DATA_ROUTES = ['/api/people', '/api/self', '/api/relation', '/api/profile', '/api/books', '/api/book', '/api/journal', '/api/journal/history', '/api/journal/distill'];
         const isConnectRoute = url.pathname.startsWith('/api/connect') || url.pathname.startsWith('/api/connections') || url.pathname.startsWith('/api/messages');
         if (isConfigured() && !accountId && (DATA_ROUTES.includes(url.pathname) || isConnectRoute)) {
             return json({ ok: false, error: 'Sign in to continue.' }, 401);
@@ -575,6 +575,18 @@ const handler = {
         if (req.method === 'GET' && url.pathname === '/api/journal/history') {
             try {
                 return new Response(JSON.stringify({ ok: true, history: await vault.journalHistory() }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        // Distill a day's reflection into a permanent lore note in the vault.
+        if (req.method === 'POST' && url.pathname === '/api/journal/distill') {
+            try {
+                const { date } = await req.json();
+                if (!date) throw new Error('A date (YYYY-MM-DD) is required.');
+                const result = await vault.distill(date);
+                return new Response(JSON.stringify({ ok: true, ...result }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
