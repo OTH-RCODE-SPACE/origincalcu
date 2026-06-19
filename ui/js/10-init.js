@@ -33,6 +33,8 @@ async function showEnabledProviders(url, anonKey) {
     try {
         const s = await fetch(url + '/auth/v1/settings', { headers: { apikey: anonKey } }).then(r => r.json());
         const ext = s.external || {};
+        // Remember which OAuth providers are live so Settings can offer to link them.
+        window.__AUTH.providers = ['google', 'apple', 'facebook'].filter(p => ext[p]);
         let anyShown = false;
         for (const b of btns) {
             const on = !!ext[b.dataset.provider];
@@ -87,6 +89,65 @@ async function emailAuth(mode) {
 async function signOut() {
     if (__sb) await __sb.auth.signOut();
     window.location.reload();
+}
+
+// ── Connected accounts (manual identity linking) ─────────────────────────────
+// A signed-in user can attach an OAuth identity (e.g. Facebook) to THIS account
+// regardless of whether the provider's email matches — that's manual linking.
+// After linking, signing in with that provider lands in the same account/vault.
+const PROVIDER_LABEL = { google: 'Google', apple: 'Apple', facebook: 'Facebook' };
+
+async function renderIdentities() {
+    const host = document.getElementById('settingsIdentities');
+    if (!host || !__sb) return;
+    const { data, error } = await __sb.auth.getUserIdentities();
+    if (error) { host.innerHTML = ''; return; }
+    const identities = data?.identities || [];
+    const linked = new Set(identities.map(i => i.provider));
+    const linkable = (window.__AUTH.providers || []).filter(p => !linked.has(p));
+
+    const rows = identities.map(i => {
+        const label = PROVIDER_LABEL[i.provider] || (i.provider[0].toUpperCase() + i.provider.slice(1));
+        // The last remaining identity can't be unlinked — it's the only way in.
+        const canUnlink = identities.length > 1 && i.provider !== 'email';
+        const right = canUnlink
+            ? `<button onclick='unlinkProvider(${JSON.stringify(i).replace(/'/g, "&#39;")})' class="text-xs text-rose-300 hover:text-rose-200">Unlink</button>`
+            : `<span class="text-xs text-gray-600">${i.provider === 'email' ? 'primary' : 'linked'}</span>`;
+        return `<div class="flex items-center justify-between py-1.5">
+            <span class="text-gray-300 capitalize">${label}</span>${right}</div>`;
+    }).join('');
+
+    const links = linkable.map(p =>
+        `<button onclick="linkProvider('${p}')" class="px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 text-sm hover:bg-gray-700">＋ Link ${PROVIDER_LABEL[p] || p}</button>`
+    ).join(' ');
+
+    host.innerHTML = `
+        <div class="text-gray-500 mb-1">Connected accounts <span class="text-gray-600">(sign in with any of these — email need not match)</span></div>
+        ${rows}
+        ${links ? `<div class="flex flex-wrap gap-2 mt-2">${links}</div>` : ''}
+        <p id="linkError" class="hidden text-rose-400 text-xs pt-2"></p>`;
+}
+
+async function linkProvider(provider) {
+    if (!__sb) return;
+    const err = document.getElementById('linkError');
+    const { error } = await __sb.auth.linkIdentity({ provider, options: { redirectTo: window.location.origin } });
+    if (error && err) {
+        err.textContent = /manual linking|disabled/i.test(error.message)
+            ? 'Manual linking is turned off for this project. Enable it in Supabase → Authentication settings, then try again.'
+            : error.message;
+        err.classList.remove('hidden');
+    }
+    // On success the browser redirects to the provider and back; the identity is
+    // attached to this account on return.
+}
+
+async function unlinkProvider(identity) {
+    if (!__sb) return;
+    const err = document.getElementById('linkError');
+    const { error } = await __sb.auth.unlinkIdentity(identity);
+    if (error && err) { err.textContent = error.message; err.classList.remove('hidden'); return; }
+    renderIdentities();
 }
 
 // ══════════════════════════════════════════════════
@@ -254,10 +315,12 @@ async function loadSettings() {
             </div>
             <div class="flex justify-between py-1"><span class="text-gray-500">Email</span><span class="text-gray-300">${email}</span></div>
             <div class="flex justify-between py-1"><span class="text-gray-500">Signed in via</span><span class="text-gray-300 capitalize">${provider}</span></div>
+            <div id="settingsIdentities" class="mt-3 pt-3 border-t border-gray-800"></div>
             <div class="flex gap-2 mt-4 pt-3 border-t border-gray-800">
                 <button onclick="signOut()" class="px-4 py-2 rounded-xl border border-gray-700 text-gray-300 hover:bg-gray-800 text-sm">Sign out</button>
                 <button onclick="settingsDelete()" class="px-4 py-2 rounded-xl border border-rose-500/40 text-rose-300 hover:bg-rose-500/10 text-sm">Delete account</button>
             </div>`;
+        renderIdentities();
     } else {
         acc.innerHTML = `<p class="text-gray-400">Running locally in single-vault mode. Account sign-in appears once Supabase is configured.</p>`;
     }
