@@ -821,25 +821,8 @@ const handler = {
                         hdAuthorities: Object.keys(HD_STORIES.authority).length,
                         hdProfiles: Object.keys(HD_STORIES.profile).length,
                     },
-                    apiEndpoints: ['/api/calculate', '/api/coordinate', '/api/reading', '/api/profile', '/api/transit', '/api/synastry', '/api/dashboard', '/api/lore', '/api/origin-card', '/api/today', '/api/status', '/api/profiles']
+                    apiEndpoints: ['/api/calculate', '/api/coordinate', '/api/reading', '/api/profile', '/api/transit', '/api/synastry', '/api/dashboard', '/api/lore', '/api/origin-card', '/api/today', '/api/status', '/api/people']
                 }), { headers: { 'Content-Type': 'application/json' } });
-            } catch (error) {
-                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
-            }
-        }
-
-        if (req.method === 'GET' && url.pathname === '/api/profiles') {
-            try {
-                const profilesPath = path.join(UI_DIR, 'profiles.json');
-                if (fs.existsSync(profilesPath)) {
-                    const data = JSON.parse(fs.readFileSync(profilesPath, 'utf-8'));
-                    return new Response(JSON.stringify({ ok: true, profiles: data }), { 
-                        headers: { 'Content-Type': 'application/json' } 
-                    });
-                }
-                return new Response(JSON.stringify({ ok: true, profiles: [] }), { 
-                    headers: { 'Content-Type': 'application/json' } 
-                });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
