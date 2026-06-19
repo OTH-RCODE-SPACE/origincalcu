@@ -1,0 +1,368 @@
+// ══════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════
+// ── Account / social sign-in ─────────────────────────────────────────────────
+let __sb = null;
+
+async function bootAuth() {
+    let cfg;
+    try { cfg = await fetch('/api/config').then(r => r.json()); } catch (e) { return; }
+    window.__AUTH.configured = !!cfg.configured;
+    if (!cfg.configured) return;                         // legacy single-user mode
+    __sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+    const { data: { session } } = await __sb.auth.getSession();
+    window.__AUTH.session = session;
+    window.__AUTH.enabled = true;
+    __sb.auth.onAuthStateChange((_evt, s) => {
+        const was = window.__AUTH.session;
+        window.__AUTH.session = s;
+        if (!was && s) { hideSignIn(); renderAccountChip(); loadDashboard(); }
+        if (was && !s) showSignIn();
+    });
+    if (session) renderAccountChip(); else showSignIn();
+}
+
+async function signIn(provider) {
+    if (!__sb) return;
+    const { error } = await __sb.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin } });
+    if (error) {
+        const el = document.getElementById('authError');
+        if (el) { el.textContent = error.message; el.classList.remove('hidden'); }
+    }
+}
+
+function authErr(msg) {
+    const el = document.getElementById('authError');
+    if (el) { el.textContent = msg; el.classList.toggle('hidden', !msg); }
+}
+
+// Email + password. Sign-up creates a confirmed account server-side (no email
+// round-trip), then we sign in with the password either way.
+async function emailAuth(mode) {
+    if (!__sb) return;
+    authErr('');
+    const name = document.getElementById('authName')?.value.trim();
+    const email = document.getElementById('authEmail')?.value.trim();
+    const password = document.getElementById('authPass')?.value || '';
+    if (!email || !password) { authErr('Enter an email and password.'); return; }
+    try {
+        if (mode === 'signup') {
+            const r = await fetch('/api/signup', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password, name }),
+            }).then(r => r.json());
+            if (!r.ok) throw new Error(r.error || 'Could not create the account.');
+        }
+        const { error } = await __sb.auth.signInWithPassword({ email, password });
+        if (error) throw new Error(error.message);
+        // onAuthStateChange handles hiding the overlay and booting the app.
+    } catch (e) {
+        authErr(e.message);
+    }
+}
+
+async function signOut() {
+    if (__sb) await __sb.auth.signOut();
+    window.location.reload();
+}
+
+// ══════════════════════════════════════════════════
+// CONNECT — social graph + chat
+// ══════════════════════════════════════════════════
+let _chatConn = null, _chatSub = null, _chatPoll = null;
+const _avatar = (a) => a.avatar_url
+    ? `<img src="${a.avatar_url}" class="w-8 h-8 rounded-full" alt="">`
+    : `<span class="w-8 h-8 rounded-full bg-purple-900/50 flex items-center justify-center text-sm">${(a.display_name||'?')[0]}</span>`;
+const _name = (a) => a.display_name || 'A weaver';
+
+async function loadConnect() {
+    if (!window.__AUTH?.session) {
+        document.getElementById('view-connect').querySelector('.glow-card').innerHTML = '<p class="text-gray-500">Sign in to use Connect.</p>';
+        return;
+    }
+    const data = await fetch('/api/connections').then(r => r.json()).catch(() => null);
+    if (!data?.ok) return;
+
+    const inc = document.getElementById('connectIncoming');
+    inc.innerHTML = data.incoming.length ? data.incoming.map(c => `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-gray-900/60">
+            <div class="flex items-center gap-2">${_avatar(c.other)}<span class="text-gray-200">${_name(c.other)}</span></div>
+            <div class="flex gap-1">
+                <button onclick="connectRespond('${c.id}','accepted')" class="px-3 py-1 text-xs rounded-full bg-emerald-600/80 hover:bg-emerald-600 text-white">Accept</button>
+                <button onclick="connectRespond('${c.id}','blocked')" class="px-3 py-1 text-xs rounded-full border border-gray-700 text-gray-400 hover:bg-gray-800">Decline</button>
+            </div>
+        </div>`).join('') : '<div class="text-gray-600 text-sm">None right now.</div>';
+
+    const outWrap = document.getElementById('connectOutgoingWrap');
+    outWrap.classList.toggle('hidden', !data.outgoing.length);
+    document.getElementById('connectOutgoing').innerHTML = data.outgoing.map(c => `
+        <div class="flex items-center gap-2 text-sm text-gray-400">${_avatar(c.other)}<span>${_name(c.other)}</span><span class="text-xs text-gray-600">· pending</span></div>`).join('');
+
+    const acc = document.getElementById('connectAccepted');
+    acc.innerHTML = data.accepted.length ? data.accepted.map(c => `
+        <button onclick="openChat('${c.id}', ${JSON.stringify(_name(c.other)).replace(/"/g,'&quot;')})" class="w-full flex items-center justify-between gap-2 p-2 rounded-xl bg-gray-900/60 hover:bg-gray-800 text-left">
+            <div class="flex items-center gap-2">${_avatar(c.other)}<span class="text-gray-200">${_name(c.other)}</span></div>
+            <span class="text-xs text-purple-300">💬 chat</span>
+        </button>`).join('') : '<div class="text-gray-600 text-sm">No bonds yet — search above to begin.</div>';
+}
+
+let _searchTimer = null;
+function connectSearchDebounced(q) { clearTimeout(_searchTimer); _searchTimer = setTimeout(() => connectSearch(q), 300); }
+async function connectSearch(q) {
+    const host = document.getElementById('connectSearchResults');
+    if (!q || q.trim().length < 2) { host.innerHTML = ''; return; }
+    const data = await fetch('/api/connect/search?q=' + encodeURIComponent(q)).then(r => r.json()).catch(() => null);
+    if (!data?.ok) return;
+    host.innerHTML = data.results.length ? data.results.map(a => {
+        const st = a.connection?.status;
+        const action = st === 'accepted' ? '<span class="text-xs text-emerald-400">bonded ✓</span>'
+            : st === 'pending' ? '<span class="text-xs text-gray-500">pending…</span>'
+            : `<button onclick="connectRequest('${a.id}')" class="px-3 py-1 text-xs rounded-full bg-purple-600/80 hover:bg-purple-600 text-white">＋ Bond</button>`;
+        return `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-gray-900/60">
+            <div class="flex items-center gap-2">${_avatar(a)}<span class="text-gray-200">${_name(a)}</span></div>${action}</div>`;
+    }).join('') : '<div class="text-gray-600 text-sm py-2">No one by that name yet.</div>';
+}
+
+async function connectRequest(targetId) {
+    await fetch('/api/connections', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ targetId }) });
+    connectSearch(document.getElementById('connectSearchInput').value);
+    loadConnect();
+}
+async function connectRespond(id, status) {
+    await fetch('/api/connections/respond', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status }) });
+    loadConnect();
+    if (status === 'accepted' && typeof loadPeople === 'function') loadPeople();  // bond now in the constellation
+}
+
+async function openChat(connId, withName) {
+    _chatConn = connId;
+    document.getElementById('connectChat').classList.remove('hidden');
+    document.getElementById('connectChatWith').textContent = '💬 ' + withName;
+    await renderChat();
+    document.getElementById('connectChat').scrollIntoView({ behavior: 'smooth' });
+    // Poll for new messages (reliable everywhere), plus an optional Realtime
+    // subscription for instant updates if the messages table is in the
+    // supabase_realtime publication.
+    if (_chatPoll) clearInterval(_chatPoll);
+    _chatPoll = setInterval(renderChat, 3000);
+    if (_chatSub) { __sb.removeChannel(_chatSub); _chatSub = null; }
+    if (__sb) {
+        _chatSub = __sb.channel('chat-' + connId)
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'connection_id=eq.' + connId }, renderChat)
+            .subscribe();
+    }
+}
+async function renderChat() {
+    if (!_chatConn) return;
+    const data = await fetch('/api/messages?connection=' + _chatConn).then(r => r.json()).catch(() => null);
+    if (!data?.ok) return;
+    const me = window.__AUTH.session?.user?.id;
+    const log = document.getElementById('connectChatLog');
+    log.innerHTML = data.messages.map(m => {
+        const mine = m.sender_account === me;
+        return `<div class="flex ${mine ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[75%] px-3 py-2 rounded-2xl text-sm ${mine ? 'bg-purple-600 text-white' : 'bg-gray-800 text-gray-200'}">${m.body.replace(/</g,'&lt;')}</div>
+        </div>`;
+    }).join('') || '<div class="text-gray-600 text-sm text-center py-4">No messages yet — say hello.</div>';
+    log.scrollTop = log.scrollHeight;
+}
+async function sendChat(e) {
+    e.preventDefault();
+    const input = document.getElementById('connectChatInput');
+    const body = input.value.trim();
+    if (!body || !_chatConn) return;
+    input.value = '';
+    await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ connectionId: _chatConn, body }) });
+    renderChat();
+}
+function closeChat() {
+    document.getElementById('connectChat').classList.add('hidden');
+    if (_chatSub) { __sb.removeChannel(_chatSub); _chatSub = null; }
+    if (_chatPoll) { clearInterval(_chatPoll); _chatPoll = null; }
+    _chatConn = null;
+}
+
+// ══════════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════════
+const PREF = {
+    get: (k, d = false) => { try { const v = localStorage.getItem('origin.pref.' + k); return v === null ? d : v === '1'; } catch (e) { return d; } },
+    set: (k, v) => { try { localStorage.setItem('origin.pref.' + k, v ? '1' : '0'); } catch (e) {} },
+};
+
+// Apply stored preferences to the live app (called on boot and on change).
+function applyAppPrefs() {
+    document.body.classList.toggle('reduce-motion', PREF.get('reduceMotion'));
+    window._constelSkyOn = PREF.get('sky');
+    window._constelTensionsOn = PREF.get('tensions');
+}
+
+async function loadSettings() {
+    // Account section
+    const acc = document.getElementById('settingsAccount');
+    if (window.__AUTH?.session) {
+        const [a, me] = await Promise.all([
+            fetch('/api/account').then(r => r.json()).catch(() => null),
+            fetch('/api/me').then(r => r.json()).catch(() => null),
+        ]);
+        const name = a?.account?.display_name || '';
+        const email = me?.user?.email || '';
+        const provider = a?.account?.provider || 'email';
+        const avatar = a?.account?.avatar_url || '';
+        acc.innerHTML = `
+            <div class="flex items-center gap-4 mb-4">
+                <div id="setAvatarPreview" class="w-16 h-16 rounded-full bg-purple-900/50 flex items-center justify-center text-2xl overflow-hidden">
+                    ${avatar ? `<img src="${avatar}" class="w-full h-full object-cover" alt="">` : '👤'}
+                </div>
+                <div class="flex-1 space-y-2">
+                    <label class="inline-block px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 text-sm cursor-pointer hover:bg-gray-700">
+                        Upload image<input type="file" accept="image/*" class="hidden" onchange="settingsUploadAvatar(this)">
+                    </label>
+                    <div class="flex gap-2">
+                        <input id="setAvatarUrl" value="${avatar.replace(/"/g, '&quot;')}" placeholder="…or paste an image URL" class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-gray-200 text-sm focus:outline-none focus:border-purple-500">
+                        <button onclick="settingsSetAvatarUrl()" class="px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 text-sm hover:bg-gray-700">Set</button>
+                    </div>
+                </div>
+            </div>
+            <label class="block text-gray-500 mb-1">Display name <span class="text-gray-600">(how others find you in Connect)</span></label>
+            <div class="flex gap-2 mb-3">
+                <input id="setName" value="${(name).replace(/"/g, '&quot;')}" class="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 text-gray-200 focus:outline-none focus:border-purple-500">
+                <button onclick="settingsRename()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold">Save</button>
+            </div>
+            <div class="flex justify-between py-1"><span class="text-gray-500">Email</span><span class="text-gray-300">${email}</span></div>
+            <div class="flex justify-between py-1"><span class="text-gray-500">Signed in via</span><span class="text-gray-300 capitalize">${provider}</span></div>
+            <div class="flex gap-2 mt-4 pt-3 border-t border-gray-800">
+                <button onclick="signOut()" class="px-4 py-2 rounded-xl border border-gray-700 text-gray-300 hover:bg-gray-800 text-sm">Sign out</button>
+                <button onclick="settingsDelete()" class="px-4 py-2 rounded-xl border border-rose-500/40 text-rose-300 hover:bg-rose-500/10 text-sm">Delete account</button>
+            </div>`;
+    } else {
+        acc.innerHTML = `<p class="text-gray-400">Running locally in single-vault mode. Account sign-in appears once Supabase is configured.</p>`;
+    }
+
+    // Your centre (Self) dropdown
+    const sel = document.getElementById('settingsSelf');
+    const data = await fetch('/api/people').then(r => r.json()).catch(() => null);
+    if (data?.ok) {
+        const cur = data.people.find(p => p.relation === 'Self');
+        sel.innerHTML = '<option value="">— none —</option>' +
+            data.people.map(p => `<option value="${p.name.replace(/"/g, '&quot;')}" ${p.relation === 'Self' ? 'selected' : ''}>${p.name}</option>`).join('');
+    }
+
+    // Connect privacy (only meaningful when signed in)
+    const privCard = document.getElementById('settingsPrivacyCard');
+    if (window.__AUTH?.session && data?.ok !== undefined) {
+        privCard.classList.remove('hidden');
+        document.getElementById('setDiscoverable').checked = (await fetch('/api/account').then(r => r.json()).catch(() => null))?.account?.discoverable ?? true;
+    } else {
+        privCard.classList.add('hidden');
+    }
+
+    // Default reading systems
+    await renderSettingsSystems();
+
+    // Preference toggles reflect stored state
+    document.getElementById('setSky').checked = PREF.get('sky');
+    document.getElementById('setTensions').checked = PREF.get('tensions');
+    document.getElementById('setReduceMotion').checked = PREF.get('reduceMotion');
+}
+
+// Default reading systems — stored as a localStorage allow-list (null = all on).
+function getSystemPrefs() {
+    try { const v = localStorage.getItem('origin.pref.systems'); return v ? JSON.parse(v) : null; } catch (e) { return null; }
+}
+async function renderSettingsSystems() {
+    const host = document.getElementById('settingsSystems');
+    const data = await fetch('/api/systems').then(r => r.json()).catch(() => null);
+    if (!data?.ok) { host.innerHTML = '<p class="text-xs text-rose-400">Could not load systems.</p>'; return; }
+    const prefs = getSystemPrefs();
+    const on = (k) => prefs ? prefs.includes(k) : true;
+    host.innerHTML = data.systems.map(s => `
+        <label class="flex items-center justify-between py-1.5 cursor-pointer">
+            <span class="text-gray-300 text-sm">${s.glyph} ${s.name}</span>
+            <input type="checkbox" class="set-system w-5 h-5 accent-purple-500" value="${s.key}" ${on(s.key) ? 'checked' : ''} onchange="settingsSaveSystems()">
+        </label>`).join('');
+}
+function settingsSaveSystems() {
+    const keys = [...document.querySelectorAll('.set-system:checked')].map(b => b.value);
+    try { localStorage.setItem('origin.pref.systems', JSON.stringify(keys)); } catch (e) {}
+    // Re-apply to the live calculator selector if it's loaded.
+    applySystemPrefsToSelector();
+}
+function applySystemPrefsToSelector() {
+    const prefs = getSystemPrefs();
+    if (!prefs) return;
+    document.querySelectorAll('.system-toggle').forEach(b => { b.checked = prefs.includes(b.value); });
+}
+
+async function settingsRename() {
+    const displayName = document.getElementById('setName').value.trim();
+    await fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName }) });
+    renderAccountChip();
+}
+
+async function settingsDelete() {
+    if (!confirm('Delete your account and everything in your vault? This cannot be undone.')) return;
+    await fetch('/api/account', { method: 'DELETE' });
+    await signOut();
+}
+
+async function settingsUploadAvatar(input) {
+    const file = input.files?.[0];
+    if (!file) return;
+    const fd = new FormData(); fd.append('file', file);
+    const r = await fetch('/api/account/avatar', { method: 'POST', body: fd }).then(r => r.json()).catch(() => null);
+    if (r?.ok) { loadSettings(); renderAccountChip(); }
+    else alert(r?.error || 'Upload failed.');
+}
+async function settingsSetAvatarUrl() {
+    const avatarUrl = document.getElementById('setAvatarUrl').value.trim();
+    await fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ avatarUrl }) });
+    loadSettings(); renderAccountChip();
+}
+async function settingsSaveDiscoverable() {
+    const discoverable = document.getElementById('setDiscoverable').checked;
+    const r = await fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ discoverable }) }).then(r => r.json()).catch(() => null);
+    if (!r?.ok) alert(r?.error || 'Could not save (the discoverable column may need migration 0002).');
+}
+
+async function settingsSaveSelf() {
+    const name = document.getElementById('settingsSelf').value;
+    if (!name) return;
+    await fetch('/api/self', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+    if (typeof loadDashboard === 'function') loadDashboard();
+}
+
+function settingsSavePrefs() {
+    PREF.set('sky', document.getElementById('setSky').checked);
+    PREF.set('tensions', document.getElementById('setTensions').checked);
+    PREF.set('reduceMotion', document.getElementById('setReduceMotion').checked);
+    applyAppPrefs();
+}
+
+function showSignIn() { document.getElementById('authOverlay')?.classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+function hideSignIn() { document.getElementById('authOverlay')?.classList.add('hidden'); document.body.style.overflow = ''; }
+
+async function renderAccountChip() {
+    const host = document.getElementById('accountChip');
+    if (!host) return;
+    const me = await fetch('/api/me').then(r => r.json()).catch(() => null);
+    if (!me?.user) return;
+    const u = me.user;
+    const label = u.full_name || u.name || u.email || 'Weaver';
+    host.innerHTML = `<div class="flex items-center gap-2 justify-center">
+            ${u.avatar_url ? `<img src="${u.avatar_url}" class="w-6 h-6 rounded-full" alt="">` : '<span>👤</span>'}
+            <span class="truncate max-w-[8rem]" title="${label}">${label}</span>
+        </div>
+        <button onclick="signOut()" class="mt-2 text-[11px] text-gray-500 hover:text-rose-300 underline">sign out</button>`;
+    host.classList.remove('hidden');
+    document.getElementById('nav-connect')?.classList.remove('hidden');  // Connect needs an account
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    applyAppPrefs();
+    await bootAuth();
+    // When sign-in is required and there's no session, the overlay is up and we
+    // hold off booting the app until the user authenticates.
+    if (window.__AUTH.configured && !window.__AUTH.session) return;
+    loadDashboard();
+});
