@@ -28,7 +28,9 @@ describe('ORIGIN PROFILE weaving', () => {
         sage = weaveProfile({
             name: 'Sage', title: 'The Visionary',
             date: 'March 15, 2003', time: '11:00',
-            city: 'Berlin, Germany', near: 'Berlin, Germany', timezone: 1,
+            // Birth hamlet isn't in the gazetteer, so coordinates anchor to the
+            // nearby city — exercising the fallback-anchor recompute key.
+            city: 'Kleindorf', near: 'Berlin, Germany', timezone: 1,
         });
     });
 

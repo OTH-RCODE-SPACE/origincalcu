@@ -128,7 +128,9 @@ describe('Renderer honesty', () => {
     });
 
     test('the short synthesis cites the computed findings', () => {
-        expect(short).toContain(coord.bodies.sun.sign);
+        // The codex reads the Sun through the spine (gate/hexagram/gene key),
+        // so the synthesis cites its gate identity, not the tropical sign.
+        expect(short).toContain(`Gate ${coord.bodies.sun.spine.gate}`);
         expect(short).toContain(coord.tzolkin.nawal);
         expect(short).toContain(coord.bodies.sun.spine.hexagram.name);
         if (reading.top.dissonance) expect(short).toContain(reading.top.dissonance.medicine);

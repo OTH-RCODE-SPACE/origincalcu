@@ -73,11 +73,11 @@ describe('Weave-back: Books of Origin join the graph', () => {
         const text = fs.readFileSync(file, 'utf-8');
         const front = parseFrontmatter(text);
         expect(front.type).toBe('weaving');
-        expect(Number(front.kin)).toBe(255);
-        expect(front.nawal).toBe("Tz'ikin");
-        expect(text).toContain("[[Tz'ikin]]");
+        expect(Number(front.kin)).toBe(113);
+        expect(front.nawal).toBe('Aj');
+        expect(text).toContain('[[Aj]]');
         expect(text).toContain('[[12 Standstill]]');
-        expect(text).toContain('[[Manifesting Generator]]');
+        expect(text).toContain('[[Projector]]');
         expect(text).toContain('## Threads');
         expect(text).not.toContain('[object Object]');
         expect(text).not.toContain('undefined');
