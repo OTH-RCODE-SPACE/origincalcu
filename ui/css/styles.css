@@ -184,3 +184,5 @@
         /* Mythic alias shown beneath each nav label — world-building without losing the functional name. */
         .nav-label-wrap { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
         .nav-alias { font-size: 10px; font-style: italic; opacity: .6; letter-spacing: .02em; }
+        /* Page-header echo of the nav alias, so landing on a view reaffirms its mythic name. */
+        .view-alias { font-size: .85rem; font-style: italic; color: var(--ink-faint); letter-spacing: .03em; margin-top: -0.15rem; }
