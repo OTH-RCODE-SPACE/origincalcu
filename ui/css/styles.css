@@ -181,3 +181,6 @@
         .badge-violet { background: rgba(124,58,237,.15); border-color: rgba(167,139,250,.3); color: #c4b5fd; }
         .badge-emerald { background: rgba(16,185,129,.12); border-color: rgba(110,231,183,.3); color: #6ee7b7; }
         .badge-amber { background: rgba(217,119,6,.12); border-color: rgba(251,191,36,.3); color: #fcd34d; }
+        /* Mythic alias shown beneath each nav label — world-building without losing the functional name. */
+        .nav-label-wrap { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
+        .nav-alias { font-size: 10px; font-style: italic; opacity: .6; letter-spacing: .02em; }
