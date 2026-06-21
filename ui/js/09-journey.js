@@ -11,6 +11,8 @@ function startJourney() {
     showJourneyStep(1);
 }
 
+const JOURNEY_STEPS = ['East — arrive', 'South — choose', 'West — read', 'North — return'];
+
 function showJourneyStep(n) {
     for (let i = 1; i <= 4; i++) {
         document.getElementById(`journey-${i}`).classList.toggle('active', i === n);
@@ -19,6 +21,8 @@ function showJourneyStep(n) {
         dot.classList.toggle('done', i < n);
         if (i < 4) document.getElementById(`railline-${i}`).classList.toggle('done', i < n);
     }
+    const prog = document.getElementById('journeyProgress');
+    if (prog) prog.textContent = `Step ${n} of 4 · ${JOURNEY_STEPS[n - 1]}`;
 }
 
 function journeyBack(n) { showJourneyStep(n); }
