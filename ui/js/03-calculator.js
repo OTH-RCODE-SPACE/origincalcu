@@ -462,7 +462,8 @@ function buildBlueprintHTML(data, coordinate, transitPanelId = 'transitPanel') {
 
     return `
         <div class="bg-gradient-to-br from-indigo-900 via-purple-900 to-orange-900 p-8 rounded-3xl border border-white/20 shadow-2xl text-center space-y-4">
-            <h3 class="text-sm uppercase tracking-[0.3em] text-indigo-300 mb-2">The Cosmic Synthesis</h3>
+            <h3 class="text-sm uppercase tracking-[0.3em] text-indigo-300 mb-1">Your Origin Story</h3>
+            <p class="text-xs italic text-indigo-200/60 mb-4">— as the elders would read the sky of your arrival —</p>
             ${synthesisParas}
             ${locationLine}
         </div>
