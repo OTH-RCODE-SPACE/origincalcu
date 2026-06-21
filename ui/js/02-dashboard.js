@@ -100,10 +100,60 @@ async function loadDashboard() {
         console.error('Dashboard error:', e);
     }
     loadWeaver();
+    loadNextStep();
     loadLoreHealth();
     loadTataRiri();
     loadTodayPractice();
     loadPanchanga();
+}
+
+// ── Journey-aware nudge ──────────────────────────────────────────────────────
+// The Observatory's "today vs your story" line: read where the weaver is in the
+// daily loop and surface the single next best action — write today's thread,
+// distill it, or pick the thread back up. Keeps the home screen a journey, not
+// a static dashboard.
+async function loadNextStep() {
+    const host = document.getElementById('nextStep');
+    if (!host) return;
+    try {
+        const [todayRes, histRes] = await Promise.all([
+            fetch('/api/journal?date=' + encodeURIComponent(todayISO())),
+            fetch('/api/journal/history'),
+        ]);
+        const today = await todayRes.json();
+        const hist = await histRes.json();
+        if (!today.ok) { host.classList.add('hidden'); return; }
+
+        const writtenToday = !!today.entry?.text?.trim();
+        const history = (hist.ok && hist.history) ? hist.history : [];
+        const last = history.find(h => h.date !== todayISO()) || null;
+
+        let icon, line, cta, action;
+        if (!writtenToday) {
+            icon = '🕯️';
+            line = last
+                ? `Your last thread was <b>${last.date}</b> under <b>${last.nawal}</b>. Today waits unwritten.`
+                : `Today waits unwritten — begin your first thread.`;
+            cta = 'Write today’s thread';
+            action = "switchView('daybook')";
+        } else {
+            icon = '✦';
+            line = `Today’s thread is woven. Distill it into the Codex, or read it back.`;
+            cta = 'Open the Daily Thread';
+            action = "switchView('daybook')";
+        }
+
+        host.innerHTML = `<div class="glow-card flex items-center justify-between gap-3 flex-wrap" style="background:linear-gradient(135deg,rgba(8,47,73,.35),rgba(30,27,75,.35))">
+            <div class="flex items-center gap-3">
+                <span class="text-xl">${icon}</span>
+                <p class="text-sm text-gray-300">${line}</p>
+            </div>
+            <button onclick="${action}" class="px-4 py-2 bg-cyan-700/60 text-cyan-100 rounded-lg text-sm hover:bg-cyan-600/60 transition-all whitespace-nowrap">${cta} →</button>
+        </div>`;
+        host.classList.remove('hidden');
+    } catch (e) {
+        host.classList.add('hidden'); // the nudge is optional — never block the view
+    }
 }
 
 // A one-line reflection for today, inline on the dashboard. The full writing
@@ -148,6 +198,7 @@ async function dashSaveReflection(btn) {
         if (!data.ok) throw new Error(data.error);
         dashPractice.text = data.entry.text;
         if (msg) msg.textContent = data.entry.written ? 'woven into the vault ✓' : 'cleared';
+        loadNextStep(); // reflect the new state in the journey nudge
         setTimeout(() => { const m = document.getElementById('dashPracticeMsg'); if (m) m.textContent = ''; }, 2500);
     } catch (e) {
         if (msg) msg.textContent = 'save failed: ' + e.message;
