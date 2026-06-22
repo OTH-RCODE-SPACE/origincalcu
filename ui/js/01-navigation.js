@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════
 // NAVIGATION
 // ══════════════════════════════════════════════════
-const views = ['dashboard', 'calculator', 'journey', 'synastry', 'people', 'connect', 'daybook', 'lore', 'forge', 'profiles', 'settings'];
+const views = ['dashboard', 'calculator', 'journey', 'synastry', 'people', 'daybook', 'lore', 'forge', 'profiles', 'settings'];
 
 function switchView(view) {
     views.forEach(v => {
@@ -14,8 +14,7 @@ function switchView(view) {
     });
     if (view === 'dashboard') loadDashboard();
     if (view === 'profiles') loadBooks();
-    if (view === 'people') loadPeople();
-    if (view === 'connect') loadConnect();
+    if (view === 'people') { loadPeople(); loadConnect(); }   // Connect is folded into People
     if (view === 'settings') loadSettings();
     if (view === 'synastry') loadSynastryPeople();
     if (view === 'daybook') loadDaybook();

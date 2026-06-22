@@ -160,10 +160,10 @@ const _avatar = (a) => a.avatar_url
 const _name = (a) => a.display_name || 'A weaver';
 
 async function loadConnect() {
-    if (!window.__AUTH?.session) {
-        document.getElementById('view-connect').querySelector('.glow-card').innerHTML = '<p class="text-gray-500">Sign in to use Connect.</p>';
-        return;
-    }
+    // Connect is folded into the People view; its section only appears with an account.
+    const section = document.getElementById('connectSection');
+    if (!window.__AUTH?.session) { section?.classList.add('hidden'); return; }
+    section?.classList.remove('hidden');
     const data = await fetch('/api/connections').then(r => r.json()).catch(() => null);
     if (!data?.ok) return;
 
@@ -441,7 +441,7 @@ async function renderAccountChip() {
         </div>
         <button onclick="signOut()" class="mt-2 text-[11px] text-gray-500 hover:text-rose-300 underline">sign out</button>`;
     host.classList.remove('hidden');
-    document.getElementById('nav-connect')?.classList.remove('hidden');  // Connect needs an account
+    document.getElementById('connectSection')?.classList.remove('hidden');  // Connect (folded into People) needs an account
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
