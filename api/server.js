@@ -219,7 +219,7 @@ const handler = {
         }
 
         // Per-account data routes — require a session once Supabase is live.
-        const DATA_ROUTES = ['/api/people', '/api/self', '/api/relation', '/api/profile', '/api/books', '/api/book', '/api/journal', '/api/journal/history', '/api/journal/distill'];
+        const DATA_ROUTES = ['/api/people', '/api/self', '/api/relation', '/api/groups', '/api/profile', '/api/books', '/api/book', '/api/journal', '/api/journal/history', '/api/journal/distill'];
         const isConnectRoute = url.pathname.startsWith('/api/connect') || url.pathname.startsWith('/api/connections') || url.pathname.startsWith('/api/messages');
         if (isConfigured() && !accountId && (DATA_ROUTES.includes(url.pathname) || isConnectRoute)) {
             return json({ ok: false, error: 'Sign in to continue.' }, 401);
@@ -801,6 +801,17 @@ const handler = {
                 const { name, relation } = await req.json();
                 const relations = await vault.setRelation(name, relation || null);
                 return new Response(JSON.stringify({ ok: true, relations }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
+            }
+        }
+
+        if (req.method === 'POST' && url.pathname === '/api/groups') {
+            try {
+                const { name, groups } = await req.json();
+                if (!name) throw new Error('A person name is required.');
+                const saved = await vault.setGroups(name, Array.isArray(groups) ? groups : []);
+                return new Response(JSON.stringify({ ok: true, groups: saved }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
             }

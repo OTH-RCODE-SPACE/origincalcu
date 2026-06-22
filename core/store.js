@@ -11,7 +11,7 @@
  */
 
 import { admin } from './supabase.js';
-import { computeBlueprint, pairBond, formatBondSummary } from './profile.js';
+import { computeBlueprint, pairBond, formatBondSummary, normalizeGroups } from './profile.js';
 import { cosmicCoordinate } from './coordinate.js';
 import { buildBookMarkdown } from './weave.js';
 import { renderOdyssey, renderRelationsChapter } from '../api/interpret.js';
@@ -38,6 +38,7 @@ function rowToPerson(row) {
         sunGate: Number(row.sun_gate),
         moonPhase: row.moon_phase || null,
         relation: row.relation || null,
+        groups: Array.isArray(row.groups) ? row.groups : [],
         isSelf: !!row.is_self,
         linkedAccountId: row.linked_account_id || null,
         systems: Array.isArray(row.systems) ? row.systems : [],
@@ -172,6 +173,15 @@ export async function setRelation(accountId, name, relation) {
     }
     const rows = await rawRows(accountId);
     return rows.map(r => ({ name: r.name, relation: r.relation }));
+}
+
+/** Set a person's custom groups (arbitrary tags). Returns the cleaned groups. */
+export async function setGroups(accountId, name, groups) {
+    const clean = normalizeGroups(groups);
+    const { error } = await admin().from(TABLE)
+        .update({ groups: clean }).eq('account_id', accountId).eq('name', name);
+    if (error) throw new Error(`store.setGroups: ${error.message}`);
+    return clean;
 }
 
 /** Remove a person and their bonds from the vault. */

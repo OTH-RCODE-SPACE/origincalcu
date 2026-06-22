@@ -12,7 +12,7 @@ beforeAll(() => {
 });
 afterAll(() => fs.rmSync(tmpVault, { recursive: true, force: true }));
 
-const { weaveProfile, reweaveAllBonds, normalizeDate } = await import('../core/profile.js');
+const { weaveProfile, reweaveAllBonds, normalizeDate, setGroups, normalizeGroups, listPeople } = await import('../core/profile.js');
 
 describe('Date normalization', () => {
     test('accepts human and ISO forms', () => {
@@ -84,5 +84,36 @@ describe('Relational map (Void Bonds)', () => {
         const river = fs.readFileSync(path.join(peopleDir, 'River.md'), 'utf-8');
         const shared = (t) => t.match(/(\d+) shared gate/)?.[1];
         expect(shared(sage)).toBe(shared(river));
+    });
+});
+
+describe('Custom groups', () => {
+    test('normalizeGroups trims, strips commas, drops empties, dedupes case-insensitively', () => {
+        expect(normalizeGroups([' Band ', 'band', '', 'Work,Team', null])).toEqual(['Band', 'Work Team']);
+        expect(normalizeGroups(undefined)).toEqual([]);
+    });
+
+    test('setGroups writes the frontmatter line and listPeople reads it back', () => {
+        weaveProfile({ name: 'Nova', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 });
+        const saved = setGroups('Nova', ['Band', 'Retreat 2026']);
+        expect(saved).toEqual(['Band', 'Retreat 2026']);
+
+        const text = fs.readFileSync(path.join(tmpVault, 'people', 'Nova.md'), 'utf-8');
+        expect(parseFrontmatter(text).groups).toBe('Band, Retreat 2026');
+
+        const nova = listPeople().find(p => p.name === 'Nova');
+        expect(nova.groups).toEqual(['Band', 'Retreat 2026']);
+    });
+
+    test('an empty list clears the groups line', () => {
+        setGroups('Nova', ['Band']);
+        setGroups('Nova', []);
+        const text = fs.readFileSync(path.join(tmpVault, 'people', 'Nova.md'), 'utf-8');
+        expect(/^groups:/m.test(text)).toBe(false);
+        expect(listPeople().find(p => p.name === 'Nova').groups).toEqual([]);
+    });
+
+    test('setGroups on an unknown person throws', () => {
+        expect(() => setGroups('Nobody', ['X'])).toThrow(/No profile named/);
     });
 });

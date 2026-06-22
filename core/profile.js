@@ -299,6 +299,7 @@ export function listPeople() {
             sunGate: Number(f['sun-gate']),
             moonPhase: f['moon-phase'] || null,
             relation: f.relation || null,
+            groups: f.groups ? f.groups.split(',').map(s => s.trim()).filter(Boolean) : [],
             systems: f.systems ? f.systems.split(',').map(s => s.trim()).filter(Boolean) : [],
             resonances: Number(f.resonances),
             dissonances: Number(f.dissonances),
@@ -342,6 +343,45 @@ export function setRelation(name, relation) {
     }
     setInFile(file, relation);
     return listPeople().map(p => ({ name: p.name, relation: p.relation }));
+}
+
+/** Normalize a free-form group list: trim, drop commas/empties, dedupe (case-insensitive). */
+export function normalizeGroups(groups) {
+    const seen = new Set();
+    const out = [];
+    for (const g of (Array.isArray(groups) ? groups : [])) {
+        if (g == null) continue;
+        const clean = String(g).replace(/,/g, ' ').trim().replace(/\s+/g, ' ');
+        if (!clean) continue;
+        const key = clean.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(clean);
+    }
+    return out;
+}
+
+/**
+ * Set a person's custom groups (arbitrary tags like "Band", "Work"). Rewrites
+ * the `groups:` frontmatter line as a comma-separated list; an empty list drops
+ * the line. Returns the cleaned groups.
+ */
+export function setGroups(name, groups) {
+    const file = path.join(peopleDir(), `${sanitize(name)}.md`);
+    if (!fs.existsSync(file)) throw new Error(`No profile named "${name}" in the vault`);
+    const clean = normalizeGroups(groups);
+    let text = fs.readFileSync(file, 'utf-8');
+    const line = `groups: ${clean.join(', ')}`;
+    if (/^groups: .*$/m.test(text)) {
+        text = clean.length ? text.replace(/^groups: .*$/m, line) : text.replace(/^groups: .*\n/m, '');
+    } else if (clean.length) {
+        // Anchor after the relation line if present, else after person:.
+        text = /^relation: .*$/m.test(text)
+            ? text.replace(/^(relation: .*)$/m, `$1\n${line}`)
+            : text.replace(/^(person: .*)$/m, `$1\n${line}`);
+    }
+    fs.writeFileSync(file, text);
+    return clean;
 }
 
 /**

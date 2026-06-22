@@ -14,6 +14,7 @@ import * as store from './store.js';
 import {
     listPeople as fsListPeople,
     setRelation as fsSetRelation,
+    setGroups as fsSetGroups,
     reweaveAllBonds,
     weaveProfile,
     listBooks as fsListBooks,
@@ -36,6 +37,7 @@ function storeVault(accountId) {
         getPerson: (name) => store.getPerson(accountId, name),
         upsertPerson: (input) => store.upsertPerson(accountId, input),
         setRelation: (name, rel) => store.setRelation(accountId, name, rel),
+        setGroups: (name, groups) => store.setGroups(accountId, name, groups),
         deletePerson: (name) => store.deletePerson(accountId, name),
         reweave: () => store.reweaveBonds(accountId),
         // Every person in the account has a Book of Origin, generated on read
@@ -70,6 +72,7 @@ function legacyVault() {
         getPerson: async (name) => fsListPeople().find(p => p.name === name) || null,
         upsertPerson: async (input) => { const r = weaveProfile(input); reweaveAllBonds(); return r; },
         setRelation: async (name, rel) => { const r = fsSetRelation(name, rel); reweaveAllBonds(); return r; },
+        setGroups: async (name, groups) => fsSetGroups(name, groups),
         deletePerson: async () => { throw new Error('Delete is not supported in legacy single-vault mode.'); },
         reweave: async () => reweaveAllBonds(),
         listBooks: async () => fsListBooks(),
