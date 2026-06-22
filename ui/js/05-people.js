@@ -28,6 +28,8 @@ async function loadPeople() {
         if (_groupFilter && !allGroups.includes(_groupFilter)) _groupFilter = null;
         renderGroupBar(allGroups);
         renderPeopleCards();
+        // Re-apply the active group filter to the freshly-rendered constellation.
+        if (typeof constelFilterGroup === 'function') constelFilterGroup(_groupFilter);
     } catch (e) {
         container.innerHTML = `<div class="col-span-2 text-center py-12 text-red-400">Error loading people: ${e.message}</div>`;
     }
@@ -58,7 +60,12 @@ function renderGroupBar(groups) {
         }).join('');
 }
 
-function filterByGroup(g) { _groupFilter = g; renderGroupBar(peopleGroups()); renderPeopleCards(); }
+function filterByGroup(g) {
+    _groupFilter = g;
+    renderGroupBar(peopleGroups());
+    renderPeopleCards();
+    if (typeof constelFilterGroup === 'function') constelFilterGroup(g);  // dim the constellation to match
+}
 
 function renderPeopleCards() {
     const container = document.getElementById('peopleContainer');

@@ -155,7 +155,7 @@ function renderConstellation(people, hostId = 'graphHost', focusName = null) {
     window.CONSTEL = {
         people, nodes, byId, edges, svg, hostId, W, H, CX, CY, placeEdge,
         selfId: selfNode ? selfNode.id : null, groupOf,
-        state: { groups: new Set(), tensions: false, sky: false, search: '', focus: null },
+        state: { groups: new Set(), customGroup: null, tensions: false, sky: false, search: '', focus: null },
         todayKin: null,
     };
     if (window._constelSkyOn) { window.CONSTEL.state.sky = true; constelApplySky(); }
@@ -178,6 +178,7 @@ function applyConstelView() {
     const passes = (n) => {
         if (n.isSelf) return true;                                   // the weaver is always present
         if (groupActive && !state.groups.has(groupOf(n.relation))) return false;
+        if (state.customGroup && !(n.person?.groups || []).includes(state.customGroup)) return false;
         if (term && !n.id.toLowerCase().includes(term)) return false;
         return true;
     };
@@ -208,6 +209,8 @@ function constelToggleTensions() {
     applyConstelView();
 }
 function constelSetSearch(v) { const C = window.CONSTEL; if (!C) return; C.state.search = v || ''; applyConstelView(); }
+// Driven by the People page's custom-group filter bar; null clears it.
+function constelFilterGroup(group) { const C = window.CONSTEL; if (!C) return; C.state.customGroup = group || null; applyConstelView(); }
 
 async function constelToggleSky() {
     const C = window.CONSTEL; if (!C) return;
