@@ -6,8 +6,21 @@ let loreGlyphSources = null;
 let loreNotes = null;
 let currentLoreTab = 'spine';
 
+// Tabs that list a vault room directly and open each note's full enriched
+// reading. Keyed by UI tab id; `room` is the /api/note + /api/room sandbox key.
+const GENERIC_ROOMS = {
+    tones: { room: 'tones', icon: '🌀', title: 'The Thirteen Tones', label: 'tones', blurb: 'The galactic tones of the Tzolk’in — the thirteen-beat rhythm every day-sign moves through. Tap one for its full reading.', heading: 'text-amber-400', accent: 'text-amber-400', hover: 'border-amber-500/50' },
+    numerology: { room: 'numerology', icon: '🔯', title: 'The Numerology Roots', label: 'roots', blurb: 'The root numbers 1–9 and the master numbers 11, 22, 33 — the archetypal lesson each carries. Tap one for its full reading.', heading: 'text-indigo-400', accent: 'text-indigo-400', hover: 'border-indigo-500/50' },
+    kabbalah: { room: 'kabbalah', icon: '🌳', title: 'The Tree of Life', label: 'sephirot', blurb: 'The ten sephirot — the vessels the lightning-flash of creation passes through. Tap one for its full reading.', heading: 'text-lime-400', accent: 'text-lime-400', hover: 'border-lime-500/50' },
+    elements: { room: 'elements', icon: '🔥', title: 'The Four Elements', label: 'elements', blurb: 'Fire, Earth, Air, Water — the temperaments beneath every system. Tap one for its full reading.', heading: 'text-orange-400', accent: 'text-orange-400', hover: 'border-orange-500/50' },
+    medicineWheel: { room: 'medicine-wheel', icon: '🧭', title: 'The Medicine Wheel', label: 'wheel', blurb: 'The four directions and the vertical axis of sky, earth, and human heart. Tap one for its full reading.', heading: 'text-emerald-400', accent: 'text-emerald-400', hover: 'border-emerald-500/50' },
+    hdCenters: { room: 'hd-centers', icon: '🔻', title: 'The Nine Centers', label: 'centers', blurb: 'The nine energy centers of the Human Design bodygraph — defined or open, each a different consistency of self. Tap one for its full reading.', heading: 'text-purple-400', accent: 'text-purple-400', hover: 'border-purple-500/50' },
+    hdAuthorities: { room: 'hd-authorities', icon: '🧭', title: 'The Inner Authorities', label: 'authorities', blurb: 'The body’s own decision-making mechanism — where the truth of a choice actually registers. Tap one for its full reading.', heading: 'text-purple-400', accent: 'text-purple-400', hover: 'border-purple-500/50' },
+    hdProfiles: { room: 'hd-profiles', icon: '🎭', title: 'The Twelve Profiles', label: 'profiles', blurb: 'The costume the personality wears — two of the six lines woven into one life-role. Tap one for its full reading.', heading: 'text-purple-400', accent: 'text-purple-400', hover: 'border-purple-500/50' },
+};
+
 function switchLoreTab(tab) {
-    const tabs = ['spine', 'channels', 'nawals', 'trecenas', 'numbers', 'hdTypes', 'zodiac', 'planets', 'houses', 'aspects', 'vedic', 'chinese'];
+    const tabs = ['spine', 'channels', 'nawals', 'trecenas', 'tones', 'numbers', 'numerology', 'hdTypes', 'hdCenters', 'hdAuthorities', 'hdProfiles', 'zodiac', 'planets', 'houses', 'aspects', 'vedic', 'kabbalah', 'elements', 'medicineWheel', 'chinese'];
     tabs.forEach(t => {
         const el = document.getElementById(`lore-tab-${t}`);
         if (el) {
@@ -83,6 +96,40 @@ async function loadLoreTab(tab) {
         return;
     }
 
+    // Generic rooms: each card opens its full enriched vault note via /api/room
+    // + openNote. These rooms have no bespoke /api/lore data — the note itself
+    // is the source of truth, so we list straight from the vault.
+    if (GENERIC_ROOMS[tab]) {
+        const cfg = GENERIC_ROOMS[tab];
+        container.innerHTML = `<div class="text-center py-12 text-gray-600">Reading the ${cfg.label}…</div>`;
+        try {
+            const res = await fetch(`/api/room?room=${encodeURIComponent(cfg.room)}`);
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.error);
+            container.innerHTML = `<section>
+                <h3 class="text-2xl font-bold ${cfg.heading} mb-2">${cfg.icon} ${cfg.title}</h3>
+                <p class="text-gray-500 text-sm mb-6">${cfg.blurb}</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                ${data.notes.map(n => `
+                    <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:${cfg.hover} cursor-pointer transition-all" onclick="openNote('${cfg.room}', '${esc(n.name)}', '${esc(n.title)}')">
+                        <div class="flex justify-between items-baseline mb-1 gap-2">
+                            <span class="text-lg font-bold text-white">${esc(n.title)}</span>
+                            ${n.essence ? `<span class="text-xs ${cfg.accent} uppercase tracking-widest shrink-0">${esc(n.essence)}</span>` : ''}
+                        </div>
+                        ${n.epigraph ? `<p class="text-sm text-gray-400 leading-relaxed italic">${esc(n.epigraph)}</p>` : ''}
+                        ${(n.shadow || n.gift) ? `<div class="flex flex-wrap gap-1.5 mt-3">
+                            ${n.gift ? `<span class="px-2 py-0.5 rounded-full bg-emerald-900/40 text-emerald-300 text-xs border border-emerald-500/30">gift: ${esc(n.gift)}</span>` : ''}
+                            ${n.shadow ? `<span class="px-2 py-0.5 rounded-full bg-rose-900/40 text-rose-300 text-xs border border-rose-500/30">shadow: ${esc(n.shadow)}</span>` : ''}
+                        </div>` : ''}
+                        <div class="text-xs ${cfg.accent} mt-2">open reading →</div>
+                    </div>`).join('')}
+                </div></section>`;
+        } catch (e) {
+            container.innerHTML = `<div class="text-center py-12 text-red-400">Error: ${e.message}</div>`;
+        }
+        return;
+    }
+
     if (!loreData) {
         container.innerHTML = '<div class="text-center py-12 text-gray-600">Loading lore...</div>';
         try {
@@ -101,7 +148,7 @@ async function loadLoreTab(tab) {
         case 'nawals':
             html = `<section><h3 class="text-2xl font-bold text-orange-400 mb-2">☀️ The Nawal Archive</h3><p class="text-gray-500 text-sm mb-6">The 20 day-signs — each with its Maya hieroglyph reading. Click a nawal for its woven commentary.</p><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">`;
             html += Object.entries(loreData.nawals).map(([k, v]) => `
-                <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-orange-500/50 cursor-pointer transition-all group" onclick="openCommentary('${esc(k)}')">
+                <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-orange-500/50 cursor-pointer transition-all group" onclick="openNote('nawals', '${esc(k)}', '${esc(k)}')">
                     <div class="flex items-center gap-3 mb-2">
                         ${v.img ? `<img src="${v.img}" alt="${k} glyph" loading="lazy" class="w-12 h-12 object-contain shrink-0 rounded-lg bg-amber-50/90 p-1" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'text-3xl',textContent:'${v.glyph || '✦'}'}))">` : `<span class="text-3xl">${v.glyph || '✦'}</span>`}
                         <div class="flex-1 min-w-0">
@@ -114,7 +161,10 @@ async function loadLoreTab(tab) {
                     </div>
                     <p class="text-gray-400 text-sm leading-relaxed">${v.meaning}</p>
                     ${v.glyphReading ? `<div class="mt-3 pt-3 border-t border-gray-700/60"><div class="text-[10px] uppercase tracking-widest text-amber-400/70 mb-1">𓂀 Glyph reading</div><p class="text-xs text-gray-400 leading-relaxed italic">${v.glyphReading}</p></div>` : ''}
-                    <div class="text-xs text-orange-400/70 mt-2">📜 commentary →</div>
+                    <div class="text-xs mt-2 flex gap-3">
+                        <span class="text-orange-400">open reading →</span>
+                        <span class="text-orange-400/70 hover:text-orange-300" onclick="event.stopPropagation(); openCommentary('${esc(k)}')">📜 sources</span>
+                    </div>
                 </div>
             `).join('');
             html += `</div>`;
@@ -127,7 +177,7 @@ async function loadLoreTab(tab) {
         case 'trecenas':
             html = `<section><h3 class="text-2xl font-bold text-indigo-400 mb-2">🌀 The Twenty Trecenas</h3><p class="text-gray-500 text-sm mb-6">The 13-day waves of the Chol Q'ij, each led by the day-sign that opens it. The energy is planted on day 1, crests near day 7–9, and completes by day 13.</p><div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
             html += Object.entries(loreData.trecenas || {}).map(([k, v]) => `
-                <div class="p-5 bg-gray-800 rounded-2xl border border-gray-700 hover:border-indigo-500/40 cursor-pointer transition-all" onclick="openCommentary('Trecena of ${esc(k)}')">
+                <div class="p-5 bg-gray-800 rounded-2xl border border-gray-700 hover:border-indigo-500/40 cursor-pointer transition-all" onclick="openNote('trecenas', 'Trecena of ${esc(k)}', 'Trecena of ${esc(k)}')">
                     <div class="flex justify-between items-baseline mb-1">
                         <span class="text-lg font-bold text-white">${NAWAL_GLYPH[k] || '✦'} ${k} <span class="text-gray-500 text-sm">${v.english}</span></span>
                         <span class="text-xs text-indigo-300 uppercase tracking-widest">${v.theme}</span>
@@ -137,7 +187,10 @@ async function loadLoreTab(tab) {
                         <span class="px-2 py-0.5 rounded-full bg-emerald-900/40 text-emerald-300 text-xs border border-emerald-500/30">gift: ${v.gift}</span>
                         <span class="px-2 py-0.5 rounded-full bg-rose-900/40 text-rose-300 text-xs border border-rose-500/30">shadow: ${v.shadow}</span>
                     </div>
-                    <div class="text-xs text-indigo-400/70 mt-2">📜 commentary →</div>
+                    <div class="text-xs mt-2 flex gap-3">
+                        <span class="text-indigo-400">open reading →</span>
+                        <span class="text-indigo-400/70 hover:text-indigo-300" onclick="event.stopPropagation(); openCommentary('Trecena of ${esc(k)}')">📜 sources</span>
+                    </div>
                 </div>
             `).join('');
             html += `</div></section>`;
@@ -157,10 +210,13 @@ async function loadLoreTab(tab) {
         case 'hdTypes':
             html = `<section><h3 class="text-2xl font-bold text-purple-400 mb-6">✨ The Design Archetypes</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
             html += Object.entries(loreData.hdTypes).map(([t, v]) => `
-                <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-purple-500/50 transition-all cursor-pointer" onclick="openCommentary('${esc(t)}')">
+                <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-purple-500/50 transition-all cursor-pointer" onclick="openNote('hd-types', '${esc(t)}', '${esc(t)}')">
                     <div class="text-xl font-bold text-white mb-2">${t}</div>
                     <p class="text-gray-400 text-sm leading-relaxed">${v}</p>
-                    <div class="text-xs text-purple-400/70 mt-2">📜 commentary →</div>
+                    <div class="text-xs mt-2 flex gap-3">
+                        <span class="text-purple-400">open reading →</span>
+                        <span class="text-purple-400/70 hover:text-purple-300" onclick="event.stopPropagation(); openCommentary('${esc(t)}')">📜 sources</span>
+                    </div>
                 </div>
             `).join('');
             html += `</div></section>`;
@@ -169,7 +225,7 @@ async function loadLoreTab(tab) {
         case 'zodiac':
             html = `<section><h3 class="text-2xl font-bold text-yellow-400 mb-2">🌟 The Zodiac</h3><p class="text-gray-500 text-sm mb-6">The twelve signs — element, modality, ruling planet, and the gift within each. Click one for its woven commentary.</p><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">`;
             html += Object.entries(loreData.zodiac || {}).map(([k, v]) => `
-                <div class="p-5 bg-gray-800 rounded-2xl border border-gray-700 hover:border-yellow-500/50 cursor-pointer transition-all" onclick="openCommentary('${esc(k)}')">
+                <div class="p-5 bg-gray-800 rounded-2xl border border-gray-700 hover:border-yellow-500/50 cursor-pointer transition-all" onclick="openNote('zodiac', '${esc(k)}', '${esc(k)}')">
                     <div class="flex justify-between items-baseline mb-1">
                         <span class="text-2xl font-bold text-white">${v.symbol || ''} ${k}</span>
                         <span class="text-xs text-yellow-300 uppercase tracking-widest">${v.element} · ${v.modality}</span>
@@ -181,7 +237,10 @@ async function loadLoreTab(tab) {
                         ${v.gift ? `<span class="px-2 py-0.5 rounded-full bg-emerald-900/40 text-emerald-300 text-xs border border-emerald-500/30">gift: ${v.gift}</span>` : ''}
                         ${v.shadow ? `<span class="px-2 py-0.5 rounded-full bg-rose-900/40 text-rose-300 text-xs border border-rose-500/30">shadow: ${v.shadow}</span>` : ''}
                     </div>
-                    <div class="text-xs text-yellow-400/70 mt-2">📜 commentary →</div>
+                    <div class="text-xs mt-2 flex gap-3">
+                        <span class="text-yellow-400">open reading →</span>
+                        <span class="text-yellow-400/70 hover:text-yellow-300" onclick="event.stopPropagation(); openCommentary('${esc(k)}')">📜 sources</span>
+                    </div>
                 </div>
             `).join('');
             html += `</div></section>`;
@@ -190,7 +249,7 @@ async function loadLoreTab(tab) {
         case 'planets':
             html = `<section><h3 class="text-2xl font-bold text-sky-400 mb-2">🪐 The Planets</h3><p class="text-gray-500 text-sm mb-6">The ten archetypal forces — each a function of the psyche, the signs it rules, and the gift &amp; shadow it works through you.</p><div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
             html += Object.entries(loreData.planets || {}).map(([k, v]) => `
-                <div class="p-5 bg-gray-800 rounded-2xl border border-gray-700 hover:border-sky-500/40 cursor-pointer transition-all" onclick="openCommentary('Planet ${esc(k)}')">
+                <div class="p-5 bg-gray-800 rounded-2xl border border-gray-700 hover:border-sky-500/40 cursor-pointer transition-all" onclick="openNote('planets', 'Planet ${esc(k)}', '${esc(k)}')">
                     <div class="flex items-center gap-3 mb-1">
                         <span class="text-4xl text-sky-200 w-10 text-center">${v.glyph}</span>
                         <div class="flex-1">
@@ -208,6 +267,10 @@ async function loadLoreTab(tab) {
                         <span class="px-2 py-0.5 rounded-full bg-rose-900/40 text-rose-300 text-xs border border-rose-500/30">shadow: ${v.shadow}</span>
                     </div>
                     <p class="text-[11px] text-gray-600 italic mt-2">${v.myth}</p>
+                    <div class="text-xs mt-2 flex gap-3">
+                        <span class="text-sky-400">open reading →</span>
+                        <span class="text-sky-400/70 hover:text-sky-300" onclick="event.stopPropagation(); openCommentary('Planet ${esc(k)}')">📜 sources</span>
+                    </div>
                 </div>
             `).join('');
             html += `</div></section>`;
@@ -253,14 +316,17 @@ async function loadLoreTab(tab) {
         case 'vedic':
             html = `<section><h3 class="text-2xl font-bold text-rose-400 mb-2">🕉️ The Nakshatras</h3><p class="text-gray-500 text-sm mb-6">The 27 lunar mansions of Jyotish — click one for its woven commentary.</p><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">`;
             html += Object.entries(loreData.nakshatras || {}).map(([k, v]) => `
-                <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-rose-500/50 cursor-pointer transition-all" onclick="openCommentary('${esc(k)}')">
+                <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-rose-500/50 cursor-pointer transition-all" onclick="openNote('vedic', '${esc(k)}', '${esc(k)}')">
                     <div class="flex justify-between items-center mb-1">
                         <span class="text-xl font-bold text-white">${k}</span>
                         <span class="text-xs text-rose-300 uppercase tracking-widest">${v.lord}</span>
                     </div>
                     <p class="text-gray-400 text-sm leading-relaxed">${v.meaning}</p>
                     <div class="text-xs text-gray-500 mt-1">${v.deity} · ${v.symbol} · ${v.shadow} → <span class="text-emerald-400">${v.gift}</span></div>
-                    <div class="text-xs text-rose-400/70 mt-2">📜 commentary →</div>
+                    <div class="text-xs mt-2 flex gap-3">
+                        <span class="text-rose-400">open reading →</span>
+                        <span class="text-rose-400/70 hover:text-rose-300" onclick="event.stopPropagation(); openCommentary('${esc(k)}')">📜 sources</span>
+                    </div>
                 </div>
             `).join('');
             html += `</div></section>`;

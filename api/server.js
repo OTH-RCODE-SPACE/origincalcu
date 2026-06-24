@@ -44,6 +44,29 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 
+// Browsable reference rooms → their vault subdirectory. The /api/note and
+// /api/room endpoints are sandboxed to these keys; personal rooms (people,
+// journal, weavings) are intentionally excluded so they can never be served.
+const LORE_ROOMS = {
+    spine: 'spine',
+    channels: path.join('human-design', 'channels'),
+    zodiac: 'zodiac',
+    planets: 'planets',
+    tones: 'tones',
+    trecenas: 'trecenas',
+    vedic: 'vedic',
+    numerology: 'numerology',
+    kabbalah: 'kabbalah',
+    elements: 'elements',
+    'medicine-wheel': 'medicine-wheel',
+    'moon-phases': 'moon-phases',
+    nawals: 'nawals',
+    'hd-types': path.join('human-design', 'types'),
+    'hd-centers': path.join('human-design', 'centers'),
+    'hd-authorities': path.join('human-design', 'authorities'),
+    'hd-profiles': path.join('human-design', 'profiles'),
+};
+
 // ── Lore enrichment jobs ────────────────────────────────────────────────────
 // Running the harvest→ingest→weave pipeline is long (network + ~150 file
 // writes), so it runs as a detached child of the existing CLI, logging to a
@@ -372,12 +395,13 @@ const handler = {
             }
         }
 
-        // Serve the full markdown of a vault note (gate or channel), frontmatter
-        // stripped. Path is sandboxed to the named room — no traversal.
+        // Serve the full markdown of a vault note, frontmatter stripped. Path is
+        // sandboxed to the named room — no traversal. Every browsable reference
+        // room is whitelisted here; personal rooms (people, journal, weavings)
+        // are deliberately absent.
         if (req.method === 'GET' && url.pathname === '/api/note') {
             try {
-                const ROOMS = { spine: 'spine', channels: path.join('human-design', 'channels') };
-                const sub = ROOMS[url.searchParams.get('room')];
+                const sub = LORE_ROOMS[url.searchParams.get('room')];
                 const name = url.searchParams.get('name') || '';
                 if (!sub) return new Response(JSON.stringify({ ok: false, error: 'Unknown room.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
                 const safe = path.basename(name).replace(/[\\/]/g, '');   // defang traversal
@@ -391,6 +415,42 @@ const handler = {
                     .replace(/<!--[\s\S]*?-->/g, '')               // drop the enrichment marker
                     .trim();
                 return new Response(JSON.stringify({ ok: true, name: safe, markdown }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        // List the notes in a sandboxed reference room as browse cards: each
+        // carries its display title, epigraph, and shadow/gift badges pulled
+        // from the note's own frontmatter + leading blockquote. Powers the
+        // generic Lore Codex grids (tones, kabbalah, elements, medicine-wheel,
+        // HD centers/authorities/profiles) without bespoke per-room wiring.
+        if (req.method === 'GET' && url.pathname === '/api/room') {
+            try {
+                const sub = LORE_ROOMS[url.searchParams.get('room')];
+                if (!sub) return new Response(JSON.stringify({ ok: false, error: 'Unknown room.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+                const dir = path.join(writeRoot(), sub);
+                if (!fs.existsSync(dir)) return new Response(JSON.stringify({ ok: true, notes: [] }), { headers: { 'Content-Type': 'application/json' } });
+                const fm = (text, key) => (text.match(new RegExp(`^${key}:\\s*(.+)$`, 'm')) || [])[1]?.trim() || '';
+                const notes = fs.readdirSync(dir)
+                    .filter(f => f.endsWith('.md'))
+                    .map(f => {
+                        const text = fs.readFileSync(path.join(dir, f), 'utf-8');
+                        const front = (text.match(/^---\n([\s\S]*?)\n---/) || [])[1] || '';
+                        const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
+                        const heading = (body.match(/^#\s+(.+)$/m) || [])[1]?.trim() || f.replace(/\.md$/, '');
+                        const epigraph = (body.match(/^>\s+(.+)$/m) || [])[1]?.trim() || '';
+                        return {
+                            name: f.replace(/\.md$/, ''),
+                            title: heading,
+                            epigraph,
+                            gift: fm(front, 'gift'),
+                            shadow: fm(front, 'shadow'),
+                            essence: fm(front, 'essence') || fm(front, 'attribute') || fm(front, 'theme') || fm(front, 'archetype'),
+                        };
+                    })
+                    .sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
+                return new Response(JSON.stringify({ ok: true, notes }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
