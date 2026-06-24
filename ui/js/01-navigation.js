@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════
 // NAVIGATION
 // ══════════════════════════════════════════════════
-const views = ['dashboard', 'calculator', 'journey', 'synastry', 'people', 'daybook', 'lore', 'forge', 'profiles', 'settings'];
+const views = ['dashboard', 'portal', 'journey', 'people', 'daybook', 'lore', 'forge', 'profiles', 'settings'];
 
 function switchView(view) {
     views.forEach(v => {
@@ -16,13 +16,31 @@ function switchView(view) {
     if (view === 'profiles') loadBooks();
     if (view === 'people') { loadPeople(); loadConnect(); }   // Connect is folded into People
     if (view === 'settings') loadSettings();
-    if (view === 'synastry') loadSynastryPeople();
+    if (view === 'portal') portalTab('single');              // default to the single-chart tab
     if (view === 'daybook') loadDaybook();
     if (view === 'lore') loadLoreTab(currentLoreTab || 'spine');
     if (view === 'forge') loadForge();
-    if (view === 'calculator') loadSystemSelector();
-    if (view === 'dashboard' || view === 'calculator') populateTimezoneDropdown();
+    if (view === 'dashboard') populateTimezoneDropdown();
     toggleSidebar(false);   // close the mobile drawer after navigating
+}
+
+// ── NATAL PORTAL — Single Chart ⇄ Bond Two ──────────────────────────────────
+// The calculator and Void Bond now live in one view as two modes.
+function portalTab(tab) {
+    const single = tab !== 'bond';
+    document.getElementById('portalSingle')?.classList.toggle('hidden', !single);
+    document.getElementById('portalBond')?.classList.toggle('hidden', single);
+    const setStyle = (id, active) => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.className = `px-4 py-2 rounded-lg text-sm font-medium transition-all ${active
+            ? 'bg-purple-600 text-white'
+            : 'text-gray-400 hover:text-white'}`;
+    };
+    setStyle('portalTabSingle', single);
+    setStyle('portalTabBond', !single);
+    if (single) { loadSystemSelector(); populateTimezoneDropdown(); }
+    else loadSynastryPeople();
 }
 
 // Mobile sidebar drawer. open=true slides it in; false slides it out.

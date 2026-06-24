@@ -50,7 +50,8 @@ function pickSynastryPerson(side, name) {
 
 // Jump from a person card straight into a Void Bond with them as side A.
 async function bondWith(name) {
-    switchView('synastry');
+    switchView('portal');
+    portalTab('bond');
     await loadSynastryPeople();
     const a = document.getElementById('synAPerson');
     if (a) { a.value = name; pickSynastryPerson('a', name); }
