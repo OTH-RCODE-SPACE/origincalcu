@@ -30,6 +30,7 @@ import { drawDay, circleToday, weaveDay, listDays, readDay } from '../core/tata-
 import { geocodeCity, utcOffsetHours } from '../core/geocode.js';
 import { writeRoot } from '../core/vault.js';
 import { SPINE } from '../core/spine.js';
+import { CHANNELS, CENTERS } from 'natalengine/humandesign';
 import { readCommentary, commentarySet } from '../core/lore-engine/enrich.js';
 import { calculateVedic } from '../systems/vedic/logic.js';
 import { NAKSHATRA_LORE, TITHI_LORE } from './vedic-lore.js';
@@ -349,6 +350,47 @@ const handler = {
                 const markdown = about ? readCommentary(about) : null;
                 if (markdown == null) return new Response(JSON.stringify({ ok: false, error: 'No commentary woven for this archetype yet.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
                 return new Response(JSON.stringify({ ok: true, about, markdown }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        // The 36 channels, for the Lore Codex grid. Centers are humanized; `note`
+        // is the vault file basename, so the card can open the full note.
+        if (req.method === 'GET' && url.pathname === '/api/channels') {
+            try {
+                const channels = CHANNELS.map(ch => ({
+                    gates: ch.gates,
+                    name: ch.name,
+                    theme: ch.theme,
+                    centers: ch.centers.map(c => CENTERS[c]?.name || c),
+                    note: `Channel ${ch.gates.join('-')} ${ch.name}`,
+                })).sort((a, b) => a.gates[0] - b.gates[0] || a.gates[1] - b.gates[1]);
+                return new Response(JSON.stringify({ ok: true, channels }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        // Serve the full markdown of a vault note (gate or channel), frontmatter
+        // stripped. Path is sandboxed to the named room — no traversal.
+        if (req.method === 'GET' && url.pathname === '/api/note') {
+            try {
+                const ROOMS = { spine: 'spine', channels: path.join('human-design', 'channels') };
+                const sub = ROOMS[url.searchParams.get('room')];
+                const name = url.searchParams.get('name') || '';
+                if (!sub) return new Response(JSON.stringify({ ok: false, error: 'Unknown room.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+                const safe = path.basename(name).replace(/[\\/]/g, '');   // defang traversal
+                const dir = path.join(writeRoot(), sub);
+                const file = path.join(dir, `${safe}.md`);
+                if (!file.startsWith(dir + path.sep) || !fs.existsSync(file)) {
+                    return new Response(JSON.stringify({ ok: false, error: 'Note not found.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+                }
+                const markdown = fs.readFileSync(file, 'utf-8')
+                    .replace(/^---\n[\s\S]*?\n---\n/, '')          // drop frontmatter
+                    .replace(/<!--[\s\S]*?-->/g, '')               // drop the enrichment marker
+                    .trim();
+                return new Response(JSON.stringify({ ok: true, name: safe, markdown }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }

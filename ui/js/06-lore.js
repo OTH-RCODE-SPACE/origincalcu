@@ -7,7 +7,7 @@ let loreNotes = null;
 let currentLoreTab = 'spine';
 
 function switchLoreTab(tab) {
-    const tabs = ['spine', 'nawals', 'trecenas', 'numbers', 'hdTypes', 'zodiac', 'planets', 'houses', 'aspects', 'vedic', 'chinese'];
+    const tabs = ['spine', 'channels', 'nawals', 'trecenas', 'numbers', 'hdTypes', 'zodiac', 'planets', 'houses', 'aspects', 'vedic', 'chinese'];
     tabs.forEach(t => {
         const el = document.getElementById(`lore-tab-${t}`);
         if (el) {
@@ -33,10 +33,10 @@ async function loadLoreTab(tab) {
             if (!data.ok) throw new Error(data.error);
             container.innerHTML = `<section>
                 <h3 class="text-2xl font-bold text-violet-400 mb-2">🧵 The 64-Codon Spine</h3>
-                <p class="text-gray-500 text-sm mb-6">One number, three tongues: gate = hexagram = Gene Key. Cards with woven commentary open their cited sources.</p>
+                <p class="text-gray-500 text-sm mb-6">One number, three tongues: gate = hexagram = Gene Key. Tap any gate for its full reading; the 📜 link opens woven cited sources.</p>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 ${data.spine.map(e => `
-                    <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 ${e.hasCommentary ? 'hover:border-violet-500/50 cursor-pointer' : ''} transition-all" ${e.hasCommentary ? `onclick="openCommentary('${e.number} ${esc(e.hexagram)}')"` : ''}>
+                    <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-violet-500/50 cursor-pointer transition-all" onclick="openNote('spine', '${e.number} ${esc(e.hexagram)}', '${e.number} — ${esc(e.gate)}')">
                         <div class="flex justify-between items-baseline mb-1">
                             <span class="text-lg font-bold text-white">${e.number} <span class="text-violet-300">${e.gate}</span></span>
                             <span class="text-xs text-gray-500">${e.center}</span>
@@ -44,7 +44,37 @@ async function loadLoreTab(tab) {
                         <div class="text-sm text-gray-400">☯ ${e.hexagram}</div>
                         <div class="text-xs text-gray-500 mt-2">${e.codex.shadow} → <span class="text-emerald-400">${e.codex.gift}</span> → ${e.codex.siddhi}</div>
                         ${e.rudd ? `<div class="text-xs text-gray-600 mt-0.5">Rudd: ${e.rudd.shadow} → ${e.rudd.gift} → ${e.rudd.siddhi}</div>` : ''}
-                        ${e.hasCommentary ? '<div class="text-xs text-violet-400 mt-2">📜 commentary →</div>' : ''}
+                        <div class="text-xs mt-2 flex gap-3">
+                            <span class="text-violet-400">open reading →</span>
+                            ${e.hasCommentary ? `<span class="text-violet-400/70 hover:text-violet-300" onclick="event.stopPropagation(); openCommentary('${e.number} ${esc(e.hexagram)}')">📜 sources</span>` : ''}
+                        </div>
+                    </div>`).join('')}
+                </div></section>`;
+        } catch (e) {
+            container.innerHTML = `<div class="text-center py-12 text-red-400">Error: ${e.message}</div>`;
+        }
+        return;
+    }
+
+    // The 36 channels read from the engine; each card opens its full vault note.
+    if (tab === 'channels') {
+        container.innerHTML = '<div class="text-center py-12 text-gray-600">Wiring the channels…</div>';
+        try {
+            const res = await fetch('/api/channels');
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.error);
+            container.innerHTML = `<section>
+                <h3 class="text-2xl font-bold text-cyan-400 mb-2">⚡ The 36 Channels</h3>
+                <p class="text-gray-500 text-sm mb-6">Each channel joins two gates across two centers into a defined circuit. Tap one for its full reading — circuit, gift, shadow, and lived experience.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                ${data.channels.map(c => `
+                    <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-cyan-500/50 cursor-pointer transition-all" onclick="openNote('channels', '${esc(c.note)}', 'Channel ${c.gates.join('-')} — ${esc(c.name)}')">
+                        <div class="flex justify-between items-baseline mb-1">
+                            <span class="text-lg font-bold text-white">${c.gates.join('–')} <span class="text-cyan-300">${c.name}</span></span>
+                        </div>
+                        <div class="text-sm text-gray-400 italic">${c.theme}</div>
+                        <div class="text-xs text-gray-500 mt-2">${c.centers.join(' ↔ ')}</div>
+                        <div class="text-xs text-cyan-400 mt-2">open reading →</div>
                     </div>`).join('')}
                 </div></section>`;
         } catch (e) {
@@ -265,6 +295,24 @@ async function openCommentary(about) {
     content.innerHTML = '<div class="text-gray-600 text-center py-12">Gathering the sources…</div>';
     try {
         const res = await fetch('/api/commentary?about=' + encodeURIComponent(about));
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        content.innerHTML = renderMarkdown(data.markdown);
+    } catch (e) {
+        content.innerHTML = `<div class="text-gray-400 text-center py-12">${e.message}</div>`;
+    }
+}
+
+// Open a full vault note (a gate or channel) in the same overlay, rendered
+// from its markdown. `title` is a friendly heading shown while it loads.
+async function openNote(room, name, title) {
+    const overlay = document.getElementById('commentaryOverlay');
+    const content = document.getElementById('commentaryContent');
+    if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
+    overlay.classList.remove('hidden');
+    content.innerHTML = `<div class="text-gray-600 text-center py-12">Reading ${title || name}…</div>`;
+    try {
+        const res = await fetch(`/api/note?room=${encodeURIComponent(room)}&name=${encodeURIComponent(name)}`);
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
         content.innerHTML = renderMarkdown(data.markdown);

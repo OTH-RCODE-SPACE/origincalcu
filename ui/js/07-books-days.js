@@ -238,10 +238,25 @@ function renderMarkdown(md) {
         .replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-medium">$1</strong>')
         .replace(/\*([^*]+)\*/g, '<em class="text-gray-300">$1</em>');
     const lines = md.replace(/<!--[\s\S]*?-->/g, '').split('\n');
-    let html = '', list = false;
+    let html = '', list = false, tbl = [];
     const closeList = () => { if (list) { html += '</ul>'; list = false; } };
+    const cells = (row) => row.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(c => c.trim());
+    const isSep = (row) => cells(row).every(c => /^:?-+:?$/.test(c));
+    const flushTable = () => {
+        if (!tbl.length) return;
+        const rows = tbl; tbl = [];
+        const hasHeader = rows.length > 1 && isSep(rows[1]);
+        const head = hasHeader ? cells(rows[0]) : null;
+        const body = (hasHeader ? rows.slice(2) : rows).filter(r => !isSep(r)).map(cells);
+        html += '<div class="overflow-x-auto my-4"><table class="w-full text-sm border-collapse">';
+        if (head) html += `<thead><tr>${head.map(c => `<th class="text-left text-xs uppercase tracking-wider text-gray-500 border-b border-gray-700 px-3 py-1.5">${inline(c)}</th>`).join('')}</tr></thead>`;
+        html += `<tbody>${body.map(r => `<tr>${r.map(c => `<td class="text-gray-300 border-b border-gray-800/60 px-3 py-1.5">${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+        html += '</table></div>';
+    };
     for (const raw of lines) {
         const line = raw.trimEnd();
+        if (/^\s*\|.*\|\s*$/.test(line)) { closeList(); tbl.push(line); continue; }   // accumulate table rows
+        flushTable();
         if (!line.trim()) { closeList(); continue; }
         let m;
         if ((m = line.match(/^###\s+(.*)/))) { closeList(); html += `<h3 class="text-lg font-medium text-amber-200 mt-8 mb-2">${inline(m[1])}</h3>`; }
@@ -251,6 +266,7 @@ function renderMarkdown(md) {
         else if ((m = line.match(/^[-*]\s+(.*)/))) { if (!list) { html += '<ul class="space-y-1.5 my-4 list-none">'; list = true; } html += `<li class="text-gray-300 pl-4 border-l border-gray-800">${inline(m[1])}</li>`; }
         else { closeList(); html += `<p class="text-gray-300 leading-relaxed my-4">${inline(line)}</p>`; }
     }
+    flushTable();
     closeList();
     return html;
 }
