@@ -17,7 +17,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { SPINE } from '../core/spine.js';
+import { SPINE, WHEEL } from '../core/spine.js';
 import { CENTERS, CHANNELS } from 'natalengine/humandesign';
 
 const VAULT = path.join(import.meta.dir, '..', '..', 'ORIGIN-LORE');
@@ -37,12 +37,24 @@ const channelLink = (c) => `[[Channel ${c.gates.join('-')} ${sanitize(c.name)}|C
 const lc = (s) => (s ? String(s).charAt(0).toLowerCase() + String(s).slice(1) : s);   // sentence: first char only
 const lcw = (s) => (s ? String(s).toLowerCase() : s);                                  // noun phrase: every word
 
+// Programming Partner — the gate 180° opposite on the I Ching wheel (32 of 64
+// positions away). This is the Gene Keys "Programming Partner": the polarity
+// that holds the gate in tension. The relation is symmetric (n ⇄ partner).
+function programmingPartner(n) {
+    const order = WHEEL?.GATE_ORDER;
+    if (!Array.isArray(order) || order.length !== 64) return null;
+    const i = order.indexOf(n);
+    return i === -1 ? null : order[(i + 32) % 64];
+}
+
 // The narrative body appended below the marker, woven from one gate's data.
 function enrichment(n) {
     const e = SPINE[n];
     const { name, center, theme } = e.gate;
     const { shadow, gift, siddhi, meaning: gkMeaning } = e.geneKey;
     const hexMeaning = e.hexagram.meaning || '';
+    const { shadow: hexShadow, gift: hexGift } = e.hexagram;
+    const { shadow: ruddS, gift: ruddG, siddhi: ruddSid } = e.voices?.rudd || {};
     const cName = centerName(center);
     const cTheme = CENTERS[center]?.theme || theme;
     const chans = CHANNELS.filter((c) => c.gates.includes(n));
@@ -76,7 +88,27 @@ The spectrum runs **${shadow} → ${gift} → ${siddhi}** — one frequency clim
 
 A person with Gate ${n} defined carries **${lcw(theme)}** as a constant hum, whether or not they name it — the ${lcw(cTheme)} of the [[${cName}]] always pressing toward ${lcw(gift)}. ${chans.length ? `The energy wants to move through its wiring: ${channelLines.length === 1 ? channelLines[0] : channelLines.join('; ')}. Where the channel is whole in their own design it runs on its own; where only this half is defined, it stays latent until someone who holds the other gate brings it briefly online — borrowed wiring, vivid while it lasts.` : channelProse}`;
 
-    return [gift_, shadow_, climb_, lived_].join('\n\n') + '\n';
+    // Programming partner — the gate's polar opposite on the wheel.
+    const p = programmingPartner(n);
+    const partner_ = p ? `## Programming Partner
+
+Across the wheel sits **Gate ${p}**, [[${spineFile(p)}]] — Gate ${n}'s *programming partner*, the hexagram exactly opposite in the I Ching round. The two are read as a single axis: the ${lcw(theme)} of this gate is held in tension by the opposite pole, each the other's counterweight. What one end asserts, the other receives; neither is fully understood alone.` : '';
+
+    // Cross-system bridge — the three lenses this codex holds on every gate,
+    // each grounded in its own data field, plus the wiring that reaches the body.
+    const hexLens = (hexShadow && hexGift)
+        ? `- **I Ching (hexagram)** — *${e.hexagram.name}*: ${hexShadow} → ${hexGift}`
+        : `- **I Ching (hexagram)** — *${e.hexagram.name}*`;
+    const ruddVoice = ruddS && ruddG && ruddSid
+        ? `\n- **Gene Keys (Rudd voice)** — ${ruddS} → ${ruddG} → ${ruddSid}`
+        : '';
+    const bridge_ = `## Cross-System Bridge
+
+${hexLens}
+- **Gene Keys (codex)** — ${shadow} → ${gift} → ${siddhi}${ruddVoice}
+- **Human Design** — Gate ${n}, *${name}*, seated in the [[${cName}]] (${lcw(cTheme)})${chans.length ? `, wired through ${channelLines.length === 1 ? channelLines[0] : `${chans.length} channels`}` : ''}${p ? `\n- **Programming partner** — [[${spineFile(p)}]] (Gate ${p}), the opposite pole on the wheel` : ''}`;
+
+    return [gift_, shadow_, climb_, lived_, partner_, bridge_].filter(Boolean).join('\n\n') + '\n';
 }
 
 let updated = 0;
