@@ -114,6 +114,76 @@ function renderSpine(coordinate) {
 }
 
 // ── Transits: where today's sky touches this design ──
+// ── Transit synthesis ───────────────────────────────────────────────────────
+// What each transiting body presses on when it crosses a natal gate.
+const TRANSIT_BODY_LENS = {
+    sun: 'your core identity and vitality',
+    moon: 'your moods, instincts, and what you need to feel safe',
+    mercury: 'how you think, learn, and put things into words',
+    venus: 'what you value and who you draw close',
+    mars: 'your drive and the way you assert yourself',
+    jupiter: 'where life wants to expand and find meaning',
+    saturn: 'discipline, limits, and the slow work of time',
+    uranus: 'sudden insight and the urge to break the old form',
+    neptune: 'dream, intuition, and the dissolving of edges',
+    pluto: 'deep transformation and what is ready to be released',
+    northnode: 'your growth-edge — the direction your soul is leaning',
+    southnode: 'old gifts and familiar patterns you already carry',
+    earth: 'your grounding and the body that carries you',
+    chiron: 'the tender wound that is becoming your medicine',
+};
+// The six lines, read as archetypes (the digit after the dot in a key-line).
+const LINE_KEYNOTE = {
+    '1': 'a 1st line — go to the root and build the foundation before you move',
+    '2': 'a 2nd line — a natural gift that others have to call out of you',
+    '3': 'a 3rd line — wisdom won by trial, error, and bumping into things',
+    '4': 'a 4th line — it travels through your friendships and your network',
+    '5': 'a 5th line — others project onto you and look to you to solve it',
+    '6': 'a 6th line — the role model, stepping back for the long view',
+};
+
+// Weave the available threads (body + gate/line + Gene Key sequence + the fact
+// that it lands on the natal chart) into a short reading. Pure client-side.
+function synthActivation(a) {
+    const key = String(a.body || '').toLowerCase().replace(/[^a-z]/g, '');
+    const lens = TRANSIT_BODY_LENS[key] || 'this part of your design';
+    const line = String(a.keyLine || '').split('.')[1];
+    const lineNote = LINE_KEYNOTE[line];
+    const gk = a.geneKey || {};
+    const parts = [];
+    parts.push(`<p>As <b class="text-cyan-300">${a.body}</b> crosses your Gate ${a.keyLine} — <b>${a.name}</b>, the sky is pressing on <b>${lens}</b>${a.theme ? `. The current running here is <i>${a.theme}</i>` : ''}.</p>`);
+    if (lineNote) parts.push(`<p>This is ${lineNote}.</p>`);
+    if (gk.shadow && gk.gift) {
+        parts.push(`<p>Its path runs <b>${gk.shadow}</b> → <b>${gk.gift}</b>${gk.siddhi ? ` → <b>${gk.siddhi}</b>` : ''}. The invitation today is to notice where <b>${gk.shadow}</b> still has its grip, and to lean — even a degree — toward <b>${gk.gift}</b>${gk.siddhi ? `. Held long enough, that same current opens all the way to <b>${gk.siddhi}</b>` : ''}.</p>`);
+    }
+    parts.push(`<p class="text-gray-500">Because this lands directly on a gate you were born with, it isn't passing weather — it's the sky sounding a note already written into your design.</p>`);
+    return parts.join('');
+}
+
+// A bridge is a channel that comes online *only* while a transiting body sits on
+// its far gate — a temporary circuit between sky and natal. Weave that meaning.
+function synthBridge(b) {
+    const key = String(b.body || '').toLowerCase().replace(/[^a-z]/g, '');
+    const lens = TRANSIT_BODY_LENS[key] || 'this part of your design';
+    const parts = [];
+    parts.push(`<p>Right now <b class="text-cyan-300">${b.body}</b> is parked on Gate ${b.transitGate}, the missing half of your natal Gate ${b.natalGate}. Together they close the <b>Channel of ${b.channel}</b>${b.theme ? ` — <i>${b.theme}</i>` : ''}.</p>`);
+    parts.push(`<p>You carry one end of this circuit but not the other, so it normally stays quiet. While ${b.body} holds that far gate, the whole channel lights up: ${b.body}'s passage lends you <b>${lens}</b>, and for as long as it lasts you can act through a definition you don't usually have.</p>`);
+    parts.push(`<p class="text-gray-500">Use it while the window is open — a bridged channel is borrowed wiring, not native. When the body moves on, the channel goes dark again.</p>`);
+    return parts.join('');
+}
+
+// Expand/collapse a card's synthesized reading. Works for both activation and
+// bridge cards (same .actReading / .actHint structure).
+function toggleActivation(card) {
+    const reading = card.querySelector('.actReading');
+    if (!reading) return;
+    const closed = reading.classList.toggle('hidden');   // true => now hidden
+    const hint = card.querySelector('.actHint');
+    if (hint) hint.textContent = closed ? 'tap to read' : 'tap to close';
+    card.classList.toggle('ring-1', !closed);
+    card.classList.toggle('ring-cyan-400/40', !closed);
+}
+
 async function loadTransits(natal, panelId = 'transitPanel') {
     const el = document.getElementById(panelId);
     if (!el) return;
@@ -127,14 +197,26 @@ async function loadTransits(natal, panelId = 'transitPanel') {
         if (!data.ok) throw new Error(data.error);
         const t = data.transit;
         const acts = (t.activations || []).map(a =>
-            `<div class="p-3 bg-gray-800 rounded-xl border border-gray-700 text-sm">
-                <span class="text-cyan-300 font-semibold">${a.body}</span> sits on your Gate ${a.keyLine} — ${a.name}
-                <span class="text-xs text-gray-500 block">${a.geneKey?.shadow || ''} → ${a.geneKey?.gift || ''} → ${a.geneKey?.siddhi || ''}</span>
+            `<div onclick="toggleActivation(this)" class="group p-3 bg-gray-800 rounded-xl border border-gray-700 text-sm cursor-pointer hover:border-cyan-500/40 transition-all">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span class="text-cyan-300 font-semibold">${a.body}</span> sits on your Gate ${a.keyLine} — ${a.name}
+                        <span class="text-xs text-gray-500 block">${a.geneKey?.shadow || ''} → ${a.geneKey?.gift || ''} → ${a.geneKey?.siddhi || ''}</span>
+                    </div>
+                    <span class="actHint text-[10px] uppercase tracking-widest text-cyan-400/50 group-hover:text-cyan-400/90 whitespace-nowrap shrink-0 mt-0.5">tap to read</span>
+                </div>
+                <div class="actReading hidden mt-3 pt-3 border-t border-gray-700/70 text-[13px] leading-relaxed space-y-2 text-gray-300">${synthActivation(a)}</div>
             </div>`).join('');
         const bridges = (t.bridges || []).map(b =>
-            `<div class="p-3 bg-gray-800 rounded-xl border border-gray-700 text-sm">
-                <span class="text-cyan-300 font-semibold">${b.body}</span> at Gate ${b.transitGate} completes your Gate ${b.natalGate} → <span class="text-white">Channel of ${b.channel}</span>
-                <span class="text-xs text-gray-500 block">${b.theme}</span>
+            `<div onclick="toggleActivation(this)" class="group p-3 bg-gray-800 rounded-xl border border-gray-700 text-sm cursor-pointer hover:border-cyan-500/40 transition-all">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span class="text-cyan-300 font-semibold">${b.body}</span> at Gate ${b.transitGate} completes your Gate ${b.natalGate} → <span class="text-white">Channel of ${b.channel}</span>
+                        <span class="text-xs text-gray-500 block">${b.theme}</span>
+                    </div>
+                    <span class="actHint text-[10px] uppercase tracking-widest text-cyan-400/50 group-hover:text-cyan-400/90 whitespace-nowrap shrink-0 mt-0.5">tap to read</span>
+                </div>
+                <div class="actReading hidden mt-3 pt-3 border-t border-gray-700/70 text-[13px] leading-relaxed space-y-2 text-gray-300">${synthBridge(b)}</div>
             </div>`).join('');
         const L = t.lunar;
         const lunarHtml = L ? `
