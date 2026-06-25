@@ -407,7 +407,14 @@ const handler = {
                 if (!sub) return new Response(JSON.stringify({ ok: false, error: 'Unknown room.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
                 const safe = path.basename(name).replace(/[\\/]/g, '');   // defang traversal
                 const dir = path.join(writeRoot(), sub);
-                const file = path.join(dir, `${safe}.md`);
+                let file = path.join(dir, `${safe}.md`);
+                // Fallback: resolve a note by its leading number (e.g. a gate by
+                // number alone — "63" → "63 After Completion.md"). Callers that
+                // know a gate's number but not its hexagram name rely on this.
+                if (!fs.existsSync(file) && /^\d+$/.test(safe)) {
+                    const match = fs.existsSync(dir) && fs.readdirSync(dir).find(f => f.startsWith(`${safe} `) && f.endsWith('.md'));
+                    if (match) file = path.join(dir, match);
+                }
                 if (!file.startsWith(dir + path.sep) || !fs.existsSync(file)) {
                     return new Response(JSON.stringify({ ok: false, error: 'Note not found.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
                 }
