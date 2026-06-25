@@ -113,6 +113,169 @@ function systemPageShell(glyph, title, accent, graphHtml, bodyHtml, data) {
         </div>`;
 }
 
+// ── Interactive BodyGraph ───────────────────────────────────────────────────
+// A fully client-rendered, clickable bodygraph: all 64 gates as dots coloured
+// by Design (red) / Personality (light) activation, 36 channels split-coloured
+// per gate, 9 clickable centres, and a planetary activation table. Every gate
+// opens its hexagram note, every active channel its channel note, every centre
+// its centre note. The classic global scope gives us openNote() for free.
+
+const HD_GATE_NAME = {1:'The Creative',2:'The Receptive',3:'Difficulty at the Beginning',4:'Youthful Folly',5:'Waiting',6:'Conflict',7:'The Army',8:'Holding Together',9:'The Taming Power of the Small',10:'Treading',11:'Peace',12:'Standstill',13:'Fellowship',14:'Great Possession',15:'Modesty',16:'Enthusiasm',17:'Following',18:'Work on the Decay',19:'Approach',20:'Contemplation',21:'Biting Through',22:'Grace',23:'Splitting Apart',24:'Return',25:'Innocence',26:'Great Taming',27:'The Corners of the Mouth',28:'Great Preponderance',29:'The Abysmal',30:'The Clinging',31:'Influence',32:'Duration',33:'Retreat',34:'Great Power',35:'Progress',36:'Darkening of the Light',37:'The Family',38:'Opposition',39:'Obstruction',40:'Deliverance',41:'Decrease',42:'Increase',43:'Breakthrough',44:'Coming to Meet',45:'Gathering Together',46:'Pushing Upward',47:'Oppression',48:'The Well',49:'Revolution',50:'The Cauldron',51:'The Arousing',52:'Keeping Still',53:'Gradual Progress',54:'The Marrying Maiden',55:'Abundance',56:'The Wanderer',57:'The Gentle',58:'The Joyous',59:'Dispersion',60:'Limitation',61:'Inner Truth',62:'Small Excess',63:'After Completion',64:'Before Completion'};
+
+// gate → [x, y] within a 360×600 viewBox
+const HD_GATE_XY = {
+    64:[162,70],61:[180,72],63:[198,70],
+    47:[160,92],24:[180,86],4:[200,92],17:[160,142],43:[180,148],11:[200,142],
+    62:[160,174],23:[180,172],56:[200,174],16:[150,194],20:[150,214],12:[210,194],45:[210,214],31:[160,232],8:[176,234],33:[192,232],35:[208,230],
+    7:[168,268],1:[192,268],13:[150,288],10:[140,300],15:[150,312],25:[212,300],2:[168,332],46:[192,332],
+    26:[240,310],51:[238,326],21:[264,308],40:[262,334],
+    48:[70,366],44:[86,364],57:[88,386],50:[94,400],32:[72,416],28:[60,424],18:[84,420],
+    34:[150,392],5:[166,390],14:[182,390],29:[198,392],59:[206,400],27:[150,446],3:[166,448],42:[182,448],9:[198,446],
+    36:[262,396],22:[258,410],37:[258,426],6:[268,444],49:[292,394],55:[296,420],30:[296,446],
+    58:[152,494],38:[160,494],54:[168,494],53:[176,492],60:[184,492],52:[192,494],19:[200,494],39:[208,502],41:[206,516],
+};
+
+// 36 channels: [gateA, gateB, name] — order matches the channel note filenames.
+const HD_CHANNELS = [
+    [1,8,'Inspiration'],[2,14,'The Beat'],[3,60,'Mutation'],[4,63,'Logic'],[5,15,'Rhythm'],[6,59,'Intimacy'],[7,31,'Alpha'],[9,52,'Concentration'],[10,20,'Awakening'],[10,34,'Exploration'],[10,57,'Perfected Form'],[11,56,'Curiosity'],[12,22,'Openness'],[13,33,'The Prodigal'],[16,48,'The Wavelength'],[17,62,'Acceptance'],[18,58,'Judgement'],[19,49,'Synthesis'],[20,34,'Charisma'],[20,57,'The Brainwave'],[21,45,'Money'],[23,43,'Structuring'],[24,61,'Awareness'],[25,51,'Initiation'],[26,44,'Surrender'],[27,50,'Preservation'],[28,38,'Struggle'],[29,46,'Discovery'],[30,41,'Recognition'],[32,54,'Transformation'],[34,57,'Power'],[35,36,'Transitoriness'],[37,40,'Community'],[39,55,'Emoting'],[42,53,'Maturation'],[47,64,'Abstraction'],
+];
+
+// 9 centres: id → { name, file, points (polygon), label position }
+const HD_CENTERS_GEO = {
+    head:   { name:'Head',         file:'Head Center',        pts:'180,18 150,72 210,72',              lx:180, ly:56 },
+    ajna:   { name:'Ajna',         file:'Ajna Center',        pts:'180,80 216,116 180,152 144,116',    lx:180, ly:120 },
+    throat: { name:'Throat',       file:'Throat Center',      pts:'148,172 212,172 212,234 148,234',   lx:180, ly:206 },
+    g:      { name:'G Center',     file:'G Center',           pts:'180,258 222,300 180,342 138,300',   lx:180, ly:303 },
+    heart:  { name:'Heart / Ego',  file:'Heart-Ego Center',   pts:'232,322 270,304 270,340',           lx:256, ly:326 },
+    spleen: { name:'Spleen',       file:'Spleen Center',      pts:'98,396 44,362 44,430',              lx:62,  ly:399 },
+    sacral: { name:'Sacral',       file:'Sacral Center',      pts:'148,388 212,388 212,448 148,448',   lx:180, ly:420 },
+    solar:  { name:'Solar Plexus', file:'Solar Plexus Center',pts:'252,418 300,386 300,450',           lx:285, ly:420 },
+    root:   { name:'Root',         file:'Root Center',        pts:'148,490 212,490 212,548 148,548',   lx:180, ly:521 },
+};
+
+// which centre each gate belongs to (for the channel-note lookups & glow)
+const HD_GATE_CENTER = {
+    64:'head',61:'head',63:'head',
+    47:'ajna',24:'ajna',4:'ajna',17:'ajna',43:'ajna',11:'ajna',
+    62:'throat',23:'throat',56:'throat',16:'throat',20:'throat',12:'throat',45:'throat',31:'throat',8:'throat',33:'throat',35:'throat',
+    7:'g',1:'g',13:'g',10:'g',15:'g',25:'g',2:'g',46:'g',
+    26:'heart',51:'heart',21:'heart',40:'heart',
+    48:'spleen',44:'spleen',57:'spleen',50:'spleen',32:'spleen',28:'spleen',18:'spleen',
+    34:'sacral',5:'sacral',14:'sacral',29:'sacral',59:'sacral',27:'sacral',3:'sacral',42:'sacral',9:'sacral',
+    36:'solar',22:'solar',37:'solar',6:'solar',49:'solar',55:'solar',30:'solar',
+    58:'root',38:'root',54:'root',53:'root',60:'root',52:'root',19:'root',39:'root',41:'root',
+};
+
+const HD_PLANETS = [['sun','☉','Sun'],['earth','⊕','Earth'],['moon','☽','Moon'],['northNode','☊','N. Node'],['southNode','☋','S. Node'],['mercury','☿','Mercury'],['venus','♀','Venus'],['mars','♂','Mars'],['jupiter','♃','Jupiter'],['saturn','♄','Saturn'],['uranus','♅','Uranus'],['neptune','♆','Neptune'],['pluto','♇','Pluto']];
+
+// state of a gate: 'both' | 'design' | 'personality' | 'none'
+function _hdGateState(g, pSet, dSet) {
+    const p = pSet.has(g), d = dSet.has(g);
+    return d && p ? 'both' : d ? 'design' : p ? 'personality' : 'none';
+}
+// the colour a gate / its channel-half is drawn in
+function _hdStateColor(state) {
+    return state === 'design' || state === 'both' ? '#ef4444'
+         : state === 'personality' ? '#e5e7eb' : '#2a1f4d';
+}
+
+function renderBodygraphInteractive(hd) {
+    const f = hd.fullData || {};
+    const pers = f.gates?.personality || {};
+    const des = f.gates?.design || {};
+    const pSet = new Set(Object.values(pers).filter(Boolean).map(g => g.gate));
+    const dSet = new Set(Object.values(des).filter(Boolean).map(g => g.gate));
+    const definedSet = new Set((f.centers?.definedNames) || (f.centers?.defined || []).map(c => c.id || c.name));
+    const activeChannelKeys = new Set((f.channels || []).map(c => c.gates.slice().sort((a, b) => a - b).join('-')));
+
+    let svg = `<svg viewBox="0 0 360 600" width="100%" style="max-width:340px;display:block;margin:0 auto;font-family:Inter,sans-serif;">`;
+
+    // — Channels (drawn first, beneath everything) —
+    for (const [a, b, name] of HD_CHANNELS) {
+        const A = HD_GATE_XY[a], B = HD_GATE_XY[b];
+        if (!A || !B) continue;
+        const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
+        const sa = _hdGateState(a, pSet, dSet), sb = _hdGateState(b, pSet, dSet);
+        const active = sa !== 'none' && sb !== 'none';
+        const w = active ? 5 : (sa !== 'none' || sb !== 'none') ? 4 : 2.5;
+        const op = active ? 1 : (sa !== 'none' || sb !== 'none') ? 0.9 : 0.45;
+        const halves =
+            `<line x1="${A[0]}" y1="${A[1]}" x2="${mx}" y2="${my}" stroke="${_hdStateColor(sa)}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>` +
+            `<line x1="${mx}" y1="${my}" x2="${B[0]}" y2="${B[1]}" stroke="${_hdStateColor(sb)}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`;
+        if (active) {
+            const fileName = `Channel ${a}-${b} ${name}`;
+            svg += `<g style="cursor:pointer" onclick="openNote('channels','${_q(fileName)}','Channel ${a}-${b} — ${_q(name)}')"><title>Channel ${a}–${b} · ${name} (defined)</title>${halves}</g>`;
+        } else {
+            svg += halves;
+        }
+    }
+
+    // — Centres —
+    for (const [id, c] of Object.entries(HD_CENTERS_GEO)) {
+        const isDef = definedSet.has(id);
+        const fill = isDef ? 'rgba(124,58,237,0.55)' : 'rgba(30,27,75,0.55)';
+        const stroke = isDef ? '#a78bfa' : '#4c1d95';
+        const dash = isDef ? '' : 'stroke-dasharray="4,3"';
+        svg += `<g style="cursor:pointer" onclick="openNote('hd-centers','${_q(c.file)}','${_q(c.file)}')"><title>${c.name} Center — ${isDef ? 'defined' : 'open'}</title>`;
+        svg += `<polygon points="${c.pts}" fill="${fill}" stroke="${stroke}" stroke-width="2" ${dash}/>`;
+        svg += `<text x="${c.lx}" y="${c.ly}" text-anchor="middle" font-size="8.5" fill="${isDef ? '#ede9fe' : '#8b7bc7'}" style="pointer-events:none">${c.name}</text></g>`;
+    }
+
+    // — Gates (dots on top) —
+    for (const [gStr, xy] of Object.entries(HD_GATE_XY)) {
+        const g = +gStr;
+        const state = _hdGateState(g, pSet, dSet);
+        let fill, stroke, sw, txt;
+        if (state === 'none')        { fill = '#1b1438'; stroke = '#3a2a63'; sw = 1; txt = '#6b5ca8'; }
+        else if (state === 'design') { fill = '#ef4444'; stroke = '#fca5a5'; sw = 1.5; txt = '#fff'; }
+        else if (state === 'personality') { fill = '#e5e7eb'; stroke = '#cbd5e1'; sw = 1.5; txt = '#1e1b3a'; }
+        else /* both */              { fill = '#e5e7eb'; stroke = '#ef4444'; sw = 2.5; txt = '#1e1b3a'; }
+        const label = state === 'none' ? 'undefined' : state === 'both' ? 'Design + Personality' : state.charAt(0).toUpperCase() + state.slice(1);
+        svg += `<g style="cursor:pointer" onclick="openNote('spine','${g}','${g} — ${_q(HD_GATE_NAME[g])}')"><title>Gate ${g} · ${HD_GATE_NAME[g]} — ${label}</title>`;
+        svg += `<circle cx="${xy[0]}" cy="${xy[1]}" r="9" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        svg += `<text x="${xy[0]}" y="${xy[1] + 3}" text-anchor="middle" font-size="8.5" font-weight="600" fill="${txt}" style="pointer-events:none">${g}</text></g>`;
+    }
+
+    svg += `</svg>`;
+
+    const legend = `
+        <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 mt-3 text-[10px] text-gray-400">
+            <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full" style="background:#ef4444"></span>Design</span>
+            <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full" style="background:#e5e7eb"></span>Personality</span>
+            <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full" style="background:#e5e7eb;border:2px solid #ef4444"></span>Both</span>
+            <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full" style="background:#7c3aed"></span>Defined centre</span>
+        </div>
+        <p class="text-[10px] text-gray-600 text-center mt-1.5">✦ tap any gate, channel or centre to open its full lore.</p>`;
+    return `<div class="w-full">${svg}${legend}</div>`;
+}
+
+// The Design/Personality planetary activation table — the two halves of the chart.
+function renderHDActivations(hd) {
+    const f = hd.fullData || {};
+    const pers = f.gates?.personality || {};
+    const des = f.gates?.design || {};
+    const cell = (act, color) => {
+        if (!act) return '<span class="text-gray-700">—</span>';
+        return `<button onclick="openNote('spine','${act.gate}','${act.gate} — ${_q(HD_GATE_NAME[act.gate] || '')}')" class="font-mono ${color} hover:text-white hover:underline decoration-dotted">${act.gate}.${act.line}</button>`;
+    };
+    const rows = HD_PLANETS.map(([key, glyph, label]) => `
+        <tr class="border-b border-gray-800/40 last:border-0">
+            <td class="py-1 pr-2 text-right">${cell(des[key], 'text-red-400')}</td>
+            <td class="py-1 text-center text-gray-500 text-sm w-8" title="${label}">${glyph}</td>
+            <td class="py-1 pl-2 text-left">${cell(pers[key], 'text-gray-100')}</td>
+        </tr>`).join('');
+    return `
+        <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700">
+            <div class="grid grid-cols-3 text-[10px] uppercase tracking-widest mb-1.5">
+                <span class="text-red-400 text-right">▲ Design</span>
+                <span class="text-gray-500 text-center">Planet</span>
+                <span class="text-gray-300 text-left">Personality ▼</span>
+            </div>
+            <table class="w-full text-xs"><tbody>${rows}</tbody></table>
+            <p class="text-[10px] text-gray-600 mt-2">Design (red, the body ~88 days before birth) and Personality (the conscious mind at birth). Each cell is gate.line — tap to read the gate.</p>
+        </div>`;
+}
+
 // ── Per-system page bodies ──────────────────────────────────────────────────
 function sysHumanDesign(data) {
     const { hd, bodygraphSvg } = data;
@@ -161,8 +324,11 @@ function sysHumanDesign(data) {
         ${circuits ? `<div class="flex flex-wrap gap-2">${circuits}</div>` : ''}
         ${_prose(`Your strategy is <b class="text-white">${hd.strategy}</b>; your inner authority — <b class="text-white">${hd.authority}</b> — is the body's truer yes/no than the mind. The ${hd.profile.numbers} profile${hd.profile.theme ? ` (${hd.profile.theme})` : ''} describes how you meet the world.`)}
         ${f.type?.notSelf ? `<p class="text-xs text-gray-500">Not-self theme: <span class="text-rose-300/80">${f.type.notSelf}</span> · signature: <span class="text-emerald-300/80">${f.type.signature || ''}</span></p>` : ''}
+        ${(f.gates?.personality || f.gates?.design) ? renderHDActivations(hd) : ''}
         ${_hint}`;
-    return systemPageShell('✨', 'Human Design', 'purple', bodygraphSvg ? `<div class="max-w-[260px] w-full">${bodygraphSvg}</div>` : '', body, data);
+    const graph = (f.gates || f.centers) ? renderBodygraphInteractive(hd)
+        : (bodygraphSvg ? `<div class="max-w-[260px] w-full">${bodygraphSvg}</div>` : '');
+    return systemPageShell('✨', 'Human Design', 'purple', graph, body, data);
 }
 
 function sysAstrology(data) {
