@@ -710,7 +710,8 @@ function displayBlueprint(data, coordinate) {
     document.getElementById('calcEmpty').classList.add('hidden');
     const resultsDiv = document.getElementById('results');
     resultsDiv.classList.remove('hidden');
-    resultsDiv.innerHTML = buildBlueprintHTML(data, coordinate, 'transitPanel') + `
+    // Per-system paged view (Origin Circle overview + a page per tradition).
+    resultsDiv.innerHTML = renderSystemsPaged(data, coordinate, { prefix: 'sys', transitId: 'transitPanel' }) + `
         <div class="text-center">
             <button id="saveBtn" class="py-4 px-10 bg-gradient-to-r from-purple-600 via-orange-600 to-indigo-600 text-white rounded-2xl font-bold text-xl transition-all transform hover:scale-105 shadow-2xl">
                 Weave into ORIGIN-LORE 🕸️

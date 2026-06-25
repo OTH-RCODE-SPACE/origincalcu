@@ -1,0 +1,248 @@
+// ══════════════════════════════════════════════════
+// SYSTEM PAGES — a dedicated, detailed page per tradition
+// ══════════════════════════════════════════════════
+// One reusable component, mounted three ways: on a fresh Natal Portal
+// calculation, on the saved Self (the Systems nav), and — in a general
+// variant — in the Lore Codex. Each page shows that system's graph, a
+// detailed reading, and the shared Origin Circle for context.
+//
+// Graph helpers (renderNatalWheel, renderMayanCross, renderHexagram,
+// renderKundali, renderBazi, renderOriginCircle, renderFindings, renderSpine)
+// live in 03-calculator.js — classic scripts share one global scope, so they
+// are callable here at run time regardless of file order.
+
+const _sign = (b) => b?.sign?.name || (typeof b?.sign === 'string' ? b.sign : '—');
+const _fact = (label, value) => value ? `
+    <div class="p-3 bg-gray-800 rounded-2xl border border-gray-700">
+        <span class="text-gray-500 block text-[10px] uppercase tracking-widest mb-1">${label}</span>
+        <span class="text-lg font-semibold text-white">${value}</span>
+    </div>` : '';
+const _spectrum = (gift, shadow) => `
+    <div class="flex flex-wrap gap-2">
+        ${gift ? `<span class="px-3 py-1 rounded-full bg-emerald-900/30 border border-emerald-500/20 text-emerald-200 text-xs">gift — ${gift}</span>` : ''}
+        ${shadow ? `<span class="px-3 py-1 rounded-full bg-rose-900/30 border border-rose-500/20 text-rose-200 text-xs">shadow — ${shadow}</span>` : ''}
+    </div>`;
+const _prose = (s) => s ? `<p class="text-gray-300 leading-relaxed">${s}</p>` : '';
+
+// A compact restatement of the Origin coordinate, shown atop each system page.
+function originHeartMini(data) {
+    const { mayan, astro, bazi, chinese } = data;
+    return `
+        <div class="flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-br from-indigo-900/40 via-purple-900/30 to-orange-900/30 border border-white/10">
+            <div class="shrink-0 w-16 h-16 rounded-full bg-black/30 border border-white/15 flex flex-col items-center justify-center text-center">
+                <div class="text-[8px] uppercase tracking-widest text-purple-300/70">Origin</div>
+                <div class="text-sm font-bold text-white leading-none">${mayan ? mayan.tone + ' ' + mayan.nawal : ''}</div>
+            </div>
+            <div class="text-xs text-gray-400 leading-relaxed">
+                ${astro ? `☉ ${_sign(astro.sun)} · ☽ ${_sign(astro.moon)} · ${_sign(astro.rising)} ↑<br>` : ''}
+                ${bazi ? `${bazi.dayMaster.label}` : ''}${chinese ? ` · ${CHINESE_GLYPH[chinese.animal] || ''} ${chinese.animal}` : ''}
+            </div>
+        </div>`;
+}
+
+// Wrap a system page: heading, the compact heart, graph, and reading body.
+function systemPageShell(glyph, title, accent, graphHtml, bodyHtml, data) {
+    return `
+        <div class="space-y-6 fade-in">
+            <div class="flex items-baseline gap-3">
+                <h3 class="text-3xl font-bold text-${accent}-400 flex items-center gap-2"><span>${glyph}</span> ${title}</h3>
+            </div>
+            ${originHeartMini(data)}
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                <div class="bg-gray-900/60 rounded-3xl border border-${accent}-500/20 p-6 flex items-center justify-center min-h-[260px]">${graphHtml || '<span class="text-gray-600 text-sm">No chart for this system.</span>'}</div>
+                <div class="space-y-5">${bodyHtml}</div>
+            </div>
+        </div>`;
+}
+
+// ── Per-system page bodies ──────────────────────────────────────────────────
+function sysHumanDesign(data) {
+    const { hd, bodygraphSvg } = data;
+    if (!hd) return '';
+    const f = hd.fullData || {};
+    const vars = hd.variables ? `
+        <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700">
+            <span class="text-gray-500 block text-[10px] uppercase tracking-widest mb-2">Variables · the 4 Arrows</span>
+            <div class="grid grid-cols-2 gap-2 text-xs text-gray-300">
+                <div><span class="text-purple-400">Determination:</span> ${hd.variables.determination}</div>
+                <div><span class="text-purple-400">Environment:</span> ${hd.variables.environment}</div>
+                <div><span class="text-purple-400">Awareness:</span> ${hd.variables.awareness}</div>
+                <div><span class="text-purple-400">Perspective:</span> ${hd.variables.perspective}</div>
+            </div>
+        </div>` : '';
+    const circuitLabels = { individual: 'Individual (Knowing)', tribal: 'Tribal (Defense/Ego)', collective: 'Collective (Logic/Abstract)' };
+    const circuits = (hd.circuitries || []).map(c => `<span class="px-3 py-1 rounded-full bg-purple-900/40 text-purple-300 text-xs border border-purple-500/30">${circuitLabels[c] || c}</span>`).join(' ');
+    const body = `
+        <div class="grid grid-cols-2 gap-3">
+            ${_fact('Type', hd.type)}${_fact('Strategy', hd.strategy)}
+            ${_fact('Authority', hd.authority)}${_fact('Profile', `${hd.profile.numbers} ${hd.profile.name || ''}`)}
+            ${_fact('Definition', hd.definition || '—')}${_fact('Cognition', hd.cognition)}
+        </div>
+        ${hd.incarnationCross ? `<div class="p-4 bg-gray-800 rounded-2xl border border-gray-700"><span class="text-gray-500 block text-[10px] uppercase tracking-widest mb-1">Incarnation Cross</span><span class="text-white font-medium">${hd.incarnationCross.fullName || hd.incarnationCross.name}</span></div>` : ''}
+        ${vars}
+        ${circuits ? `<div class="flex flex-wrap gap-2">${circuits}</div>` : ''}
+        ${_prose(f.type?.strategy ? `Your strategy is <b class="text-white">${hd.strategy}</b>; your inner authority — <b class="text-white">${hd.authority}</b> — is the body's truer yes/no than the mind. The ${hd.profile.numbers} profile (${hd.profile.theme || hd.profile.name || ''}) describes how you meet the world.` : '')}
+        ${f.type?.notSelf ? `<p class="text-xs text-gray-500">Not-self theme: <span class="text-rose-300/80">${f.type.notSelf}</span> · signature: <span class="text-emerald-300/80">${f.type.signature || ''}</span></p>` : ''}`;
+    return systemPageShell('✨', 'Human Design', 'purple', bodygraphSvg ? `<div class="max-w-[260px] w-full">${bodygraphSvg}</div>` : '', body, data);
+}
+
+function sysAstrology(data) {
+    const { astro } = data;
+    if (!astro) return '';
+    const planetRows = Object.entries(astro.planets || {}).map(([k, v]) =>
+        `<div class="flex justify-between text-sm"><span class="text-gray-400 capitalize">${PLANET_GLYPH[k] || ''} ${k}</span><span class="text-gray-200">${_sign(v)} ${v.degree || ''}</span></div>`).join('');
+    const body = `
+        <div class="grid grid-cols-3 gap-3">
+            ${_fact('☉ Sun', _sign(astro.sun))}${_fact('☽ Moon', _sign(astro.moon))}${_fact('↑ Rising', _sign(astro.rising) + (astro.rising?.accurate === false ? ' *' : ''))}
+        </div>
+        ${astro.bigThree ? _prose(astro.bigThree) : ''}
+        ${astro.sun?.meaning ? `<p class="text-xs text-gray-500">☉ ${astro.sun.meaning}</p>` : ''}
+        <div class="p-4 bg-gray-800 rounded-2xl border border-gray-700">
+            <span class="text-gray-500 block text-[10px] uppercase tracking-widest mb-1">Balance</span>
+            <span class="text-white">${astro.balance?.dominantElement?.name || '—'} · ${astro.balance?.dominantModality?.name || '—'}</span>
+        </div>
+        ${planetRows ? `<div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 space-y-1.5"><span class="text-gray-500 block text-[10px] uppercase tracking-widest mb-2">The Planets</span>${planetRows}</div>` : ''}
+        ${astro.rising?.accurate === false ? '<p class="text-[10px] text-amber-400/70">* rising approximate — needs an exact birth time + place</p>' : ''}`;
+    return systemPageShell('🌟', 'Western Astrology', 'blue', astro.planets ? renderNatalWheel(astro) : '', body, data);
+}
+
+function sysMayan(data) {
+    const { mayan, longCount, haab } = data;
+    if (!mayan) return '';
+    const cross = mayan.cross;
+    const body = `
+        <div class="text-center p-4 bg-gray-800 rounded-2xl border border-orange-500/20">
+            <span class="text-gray-500 text-[10px] uppercase tracking-widest">Birth Kin</span>
+            <div class="text-3xl font-bold text-white">${mayan.kin} · ${mayan.tone} ${mayan.nawal}</div>
+            <div class="text-orange-300 text-sm">${cross?.center?.english || mayan.english} · ${mayan.element}</div>
+        </div>
+        ${_prose(`The center of your cross is <b class="text-white">${mayan.nawal}</b> (${cross?.center?.english || mayan.english}), carried on galactic tone <b class="text-white">${mayan.tone}</b>. The four directions hold your conception (north), challenge (west), gift (east), and destiny (south).`)}
+        ${longCount ? `<div class="grid grid-cols-2 gap-3">
+            <div class="p-3 bg-gray-800 rounded-2xl border border-amber-500/20"><span class="text-[10px] uppercase tracking-widest text-amber-400/80 block mb-1">Long Count</span><span class="text-white font-bold tracking-wider">${longCount.notation}</span></div>
+            <div class="p-3 bg-gray-800 rounded-2xl border ${haab && haab.isWayeb ? 'border-rose-500/40' : 'border-gray-700'}"><span class="text-[10px] uppercase tracking-widest text-amber-400/80 block mb-1">Haab'</span><span class="text-white font-bold">${haab ? haab.notation : '—'}</span></div>
+        </div>` : ''}`;
+    return systemPageShell('☀️', "Mayan Cholq'ij", 'orange', cross ? renderMayanCross(cross) : '', body, data);
+}
+
+function sysIChing(data) {
+    const { iching } = data;
+    if (!iching || !iching.number) return '';
+    const body = `
+        <div class="text-center">
+            <div class="text-xl text-emerald-300 font-semibold">${iching.number} — ${iching.name || iching.hexagram || ''}</div>
+        </div>
+        ${_prose(iching.meaning)}
+        ${_spectrum(iching.gift, iching.shadow)}
+        <p class="text-xs text-gray-500">The birth hexagram is the I Ching face of your Sun gate — read bottom line to top.</p>`;
+    return systemPageShell('☯️', 'I Ching', 'emerald', renderHexagram(iching), body, data);
+}
+
+function sysVedic(data) {
+    const { vedic } = data;
+    if (!vedic) return '';
+    const nak = vedic.moon?.nakshatra;
+    const pan = vedic.panchanga || {};
+    const body = `
+        <div class="grid grid-cols-2 gap-3">
+            ${_fact('☉ Sun rāśi', vedic.sun?.rashi?.english)}${_fact('☽ Moon rāśi', vedic.moon?.rashi?.english)}
+            ${_fact('Nakshatra', nak ? `${nak.name}${nak.pada ? ' · pada ' + nak.pada : ''}` : '')}${_fact('Ayanāṁśa', vedic.ayanamsa ? vedic.ayanamsa.toFixed(2) + '°' : '')}
+        </div>
+        ${_prose(`In the sidereal sky your Moon sits in <b class="text-white">${vedic.moon?.rashi?.english || '—'}</b>, in the lunar mansion <b class="text-white">${nak?.name || '—'}</b> — the Janma Nakshatra that colours your instinct and emotional nature.`)}
+        ${pan.tithi || pan.nakshatra ? `<div class="p-4 bg-gray-800 rounded-2xl border border-gray-700 text-sm text-gray-300 space-y-1">
+            <span class="text-gray-500 block text-[10px] uppercase tracking-widest mb-1">Pañcāṅga · the 5 limbs</span>
+            ${pan.tithi ? `<div>Tithi — ${pan.tithi.name || pan.tithi}</div>` : ''}
+            ${pan.vara ? `<div>Vāra — ${pan.vara}</div>` : ''}
+            ${pan.yoga ? `<div>Yoga — ${pan.yoga.name || pan.yoga}</div>` : ''}
+            ${pan.karana ? `<div>Karaṇa — ${pan.karana.name || pan.karana}</div>` : ''}
+        </div>` : ''}`;
+    return systemPageShell('🕉️', 'Vedic · Jyotish', 'rose', renderKundali(vedic), body, data);
+}
+
+function sysChinese(data) {
+    const { chinese, bazi } = data;
+    if (!chinese) return '';
+    const body = `
+        <div class="text-center p-4 bg-gradient-to-br from-red-900/40 to-amber-900/30 rounded-2xl border border-red-500/20">
+            <div class="text-4xl">${CHINESE_GLYPH[chinese.animal] || '🐾'}</div>
+            <div class="text-2xl font-bold text-white">${chinese.sexagenary}</div>
+            <div class="text-sm text-red-200/80">${chinese.animalCn} · ${chinese.elementCn} · year ${chinese.year}</div>
+        </div>
+        ${_prose(`${chinese.traits}.`)}
+        ${_spectrum(chinese.strength, chinese.shadow)}
+        <p class="text-xs text-gray-500">${chinese.trine} trine · secret friend ${CHINESE_GLYPH[chinese.secretFriend] || ''} ${chinese.secretFriend} · clashes with ${CHINESE_GLYPH[chinese.clash] || ''} ${chinese.clash}</p>
+        ${bazi ? renderBazi(bazi) : ''}`;
+    return systemPageShell('🐉', 'Chinese · 八字', 'red', bazi ? renderBaziTile(bazi) : `<div class="text-6xl">${CHINESE_GLYPH[chinese.animal] || '🐉'}</div>`, body, data);
+}
+
+function sysMoon(data) {
+    const { moonPhase } = data;
+    if (!moonPhase) return '';
+    const graph = `<div class="text-center"><div class="text-7xl mb-2">${moonPhase.glyph}</div><div class="text-2xl font-bold text-white">${moonPhase.name}</div><div class="text-sm text-indigo-200/80">${moonPhase.illumination}% lit · ${moonPhase.hemisphere}</div></div>`;
+    const body = `
+        <div class="p-4 bg-gray-800 rounded-2xl border border-indigo-500/20"><span class="text-gray-500 block text-[10px] uppercase tracking-widest mb-1">Archetype</span><span class="text-white font-medium">${moonPhase.archetype}</span></div>
+        ${_prose(moonPhase.meaning)}
+        ${_spectrum(moonPhase.gift, moonPhase.shadow)}`;
+    return systemPageShell(moonPhase.glyph, 'Moon Phase', 'indigo', graph, body, data);
+}
+
+// The ordered set of system pages, with presence tests.
+const SYSTEM_PAGES = [
+    { key: 'hd', label: 'Human Design', glyph: '✨', has: (d) => !!d.hd, render: sysHumanDesign },
+    { key: 'astro', label: 'Astrology', glyph: '🌟', has: (d) => !!d.astro, render: sysAstrology },
+    { key: 'mayan', label: 'Mayan', glyph: '☀️', has: (d) => !!d.mayan, render: sysMayan },
+    { key: 'iching', label: 'I Ching', glyph: '☯️', has: (d) => !!(d.iching && d.iching.number), render: sysIChing },
+    { key: 'vedic', label: 'Vedic', glyph: '🕉️', has: (d) => !!d.vedic, render: sysVedic },
+    { key: 'chinese', label: 'Chinese', glyph: '🐉', has: (d) => !!d.chinese, render: sysChinese },
+    { key: 'moon', label: 'Moon', glyph: '🌙', has: (d) => !!d.moonPhase, render: sysMoon },
+];
+
+// Stash the current reading so tab switches don't refetch.
+let _systemsData = null, _systemsCoord = null, _systemsPrefix = 'sys';
+
+// Build the whole paged view: a tab bar + the Origin Circle overview + one page
+// per present system. `transitId` lets the overview host a transit panel.
+function renderSystemsPaged(data, coordinate, { prefix = 'sys', transitId = 'transitPanel' } = {}) {
+    _systemsData = data; _systemsCoord = coordinate; _systemsPrefix = prefix;
+    const pages = SYSTEM_PAGES.filter(p => p.has(data));
+    const tab = (key, glyph, label, active) =>
+        `<button id="${prefix}-tab-${key}" onclick="systemTab('${key}')" class="px-3.5 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${active ? 'nav-active' : 'nav-inactive'}">${glyph} ${label}</button>`;
+    const tabs = `<div class="flex flex-wrap gap-2 mb-6">
+        ${tab('origin', '✺', 'Origin Circle', true)}
+        ${pages.map(p => tab(p.key, p.glyph, p.label, false)).join('')}
+    </div>`;
+
+    // The overview page — synthesis, the full Origin Circle, findings, spine, transit.
+    const synthesisParas = String(data.synthesis || '').split('\n\n')
+        .map(p => `<p class="text-lg font-medium text-white leading-relaxed">${p}</p>`).join('');
+    const overview = `
+        <div id="${prefix}-page-origin" class="space-y-8 fade-in">
+            <div class="bg-gradient-to-br from-indigo-900 via-purple-900 to-orange-900 p-8 rounded-3xl border border-white/20 shadow-2xl text-center space-y-4">
+                <h3 class="text-sm uppercase tracking-[0.3em] text-indigo-300 mb-1">Your Origin Story</h3>
+                <p class="text-xs italic text-indigo-200/60 mb-4">— as the elders would read the sky of your arrival —</p>
+                ${synthesisParas}
+            </div>
+            ${renderOriginCircle(data)}
+            ${typeof renderFindings === 'function' ? renderFindings(data.findings) : ''}
+            ${coordinate && typeof renderSpine === 'function' ? renderSpine(coordinate) : ''}
+            <div id="${transitId}" class="bg-gray-900 p-8 rounded-3xl border border-cyan-500/30 shadow-xl">
+                <div class="text-gray-600 text-sm">Reading today's sky against this design…</div>
+            </div>
+        </div>`;
+    const systemPages = pages.map(p =>
+        `<div id="${prefix}-page-${p.key}" class="hidden">${p.render(data)}</div>`).join('');
+
+    return `<div>${tabs}<div id="${prefix}-pages">${overview}${systemPages}</div></div>`;
+}
+
+// Switch the active system page.
+function systemTab(key) {
+    const prefix = _systemsPrefix;
+    const all = ['origin', ...SYSTEM_PAGES.map(p => p.key)];
+    all.forEach(k => {
+        const page = document.getElementById(`${prefix}-page-${k}`);
+        const btn = document.getElementById(`${prefix}-tab-${k}`);
+        if (page) page.classList.toggle('hidden', k !== key);
+        if (btn) { btn.classList.toggle('nav-active', k === key); btn.classList.toggle('nav-inactive', k !== key); }
+    });
+    window.scrollTo({ top: document.getElementById(`${prefix}-pages`)?.offsetTop - 90 || 0, behavior: 'smooth' });
+}
