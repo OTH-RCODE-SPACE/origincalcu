@@ -219,25 +219,34 @@ async function loadTransits(natal, panelId = 'transitPanel') {
                 <div class="actReading hidden mt-3 pt-3 border-t border-gray-700/70 text-[13px] leading-relaxed space-y-2 text-gray-300">${synthBridge(b)}</div>
             </div>`).join('');
         const L = t.lunar;
+        // Each moon card opens its full enriched reading: the phase cards open the
+        // moon-phase note, the lunar-return card opens the natal Moon sign's note.
+        const q = (s) => String(s).replace(/'/g, "\\'");   // safe inside a single-quoted JS arg
+        const moonCard = (label, room, name, title, headline, sub) => {
+            const clickable = !!name;
+            const open = clickable ? `onclick="openNote('${q(room)}', '${q(name)}', '${q(title)}')"` : '';
+            return `<div ${open} class="group p-3 bg-gray-800 rounded-xl border border-indigo-500/20 ${clickable ? 'cursor-pointer hover:border-indigo-400/50 transition-all' : ''}">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">${label}</div>
+                    ${clickable ? `<span class="text-[10px] uppercase tracking-widest text-indigo-400/50 group-hover:text-indigo-400/90 whitespace-nowrap shrink-0">tap to read</span>` : ''}
+                </div>
+                <div class="text-white">${headline}</div>
+                ${sub ? `<div class="text-xs text-indigo-300/80 mt-1">${sub}</div>` : ''}
+            </div>`;
+        };
         const lunarHtml = L ? `
             <div class="mt-4 pt-4 border-t border-gray-800">
                 <div class="text-xs uppercase tracking-widest text-indigo-300/80 mb-3">🌙 The Moon now</div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-                    ${L.current ? `<div class="p-3 bg-gray-800 rounded-xl border border-indigo-500/20">
-                        <div class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Sky tonight</div>
-                        <div class="text-white">${L.current.phase.glyph} ${L.current.phase.name} <span class="text-gray-500">· ${L.current.phase.illumination}% lit</span></div>
-                        ${L.current.relation ? `<div class="text-xs text-indigo-300/80 mt-1">${L.current.relation.kind} to your natal ${L.natal?.glyph || ''}</div>` : ''}
-                    </div>` : ''}
-                    ${L.progressed ? `<div class="p-3 bg-gray-800 rounded-xl border border-indigo-500/20">
-                        <div class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Progressed soul-phase · age ${L.progressed.ageYears}</div>
-                        <div class="text-white">${L.progressed.phase.glyph} ${L.progressed.phase.name}</div>
-                        <div class="text-xs text-indigo-300/80 mt-1">${L.progressed.returned ? 'a full progressed return — a new inner cycle' : `${L.progressed.movement?.kind || ''} from your natal ${L.natal?.glyph || ''}`}</div>
-                    </div>` : ''}
-                    ${L.nextReturn ? `<div class="p-3 bg-gray-800 rounded-xl border border-indigo-500/20">
-                        <div class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Next lunar return</div>
-                        <div class="text-white">${L.nextReturn.date}</div>
-                        <div class="text-xs text-indigo-300/80 mt-1">in ${L.nextReturn.daysAway} day${L.nextReturn.daysAway === 1 ? '' : 's'} · Moon home to ${L.nextReturn.natalMoonSign || 'its natal seat'}</div>
-                    </div>` : ''}
+                    ${L.current ? moonCard('Sky tonight', 'moon-phases', L.current.phase.name, L.current.phase.name,
+                        `${L.current.phase.glyph} ${L.current.phase.name} <span class="text-gray-500">· ${L.current.phase.illumination}% lit</span>`,
+                        L.current.relation ? `${L.current.relation.kind} to your natal ${L.natal?.glyph || ''}` : '') : ''}
+                    ${L.progressed ? moonCard(`Progressed soul-phase · age ${L.progressed.ageYears}`, 'moon-phases', L.progressed.phase.name, L.progressed.phase.name,
+                        `${L.progressed.phase.glyph} ${L.progressed.phase.name}`,
+                        L.progressed.returned ? 'a full progressed return — a new inner cycle' : `${L.progressed.movement?.kind || ''} from your natal ${L.natal?.glyph || ''}`) : ''}
+                    ${L.nextReturn ? moonCard('Next lunar return', 'zodiac', L.nextReturn.natalMoonSign, L.nextReturn.natalMoonSign ? `${L.nextReturn.natalMoonSign} — your natal Moon` : '',
+                        `${L.nextReturn.date}`,
+                        `in ${L.nextReturn.daysAway} day${L.nextReturn.daysAway === 1 ? '' : 's'} · Moon home to ${L.nextReturn.natalMoonSign || 'its natal seat'}`) : ''}
                 </div>
             </div>` : '';
         el.innerHTML = `
