@@ -11,6 +11,53 @@
 // live in 03-calculator.js — classic scripts share one global scope, so they
 // are callable here at run time regardless of file order.
 
+// ── Reference lore: what each tradition IS (general, not personal) ──────────
+// Used by the Lore Codex "Systems" tab.
+const SYSTEM_LORE = [
+    { key: 'hd', glyph: '✨', name: 'Human Design', accent: 'purple', origin: 'Synthesised 1987 by Ra Uru Hu',
+      desc: 'A modern synthesis of the I Ching, astrology, the Kabbalah, the chakra system and quantum physics. It maps the moment of your birth — and the moment ~88 days before — onto a body of nine energy centres.',
+      reveals: 'Energetic Type, Strategy & Authority — how you are designed to make decisions and use your energy.', chart: 'The BodyGraph — 9 centres, 64 gates, 36 channels.' },
+    { key: 'astro', glyph: '🌟', name: 'Western Astrology', accent: 'blue', origin: 'Hellenistic & Babylonian, ~2000+ years',
+      desc: 'The tropical zodiac read from the sky at your birth. Planets are the actors, signs the costumes, houses the stages, and aspects the dialogue between them.',
+      reveals: 'The architecture of the psyche — Sun (self), Moon (feeling), Rising (mask), and the planets through twelve houses.', chart: 'The natal wheel.' },
+    { key: 'mayan', glyph: '☀️', name: "Mayan Cholq'ij", accent: 'orange', origin: 'Mesoamerican sacred count, pre-Columbian',
+      desc: 'The 260-day sacred calendar — 20 day-signs (nawals) turning against 13 galactic tones. Each person carries a nawal and a cross of five directions.',
+      reveals: 'Your day-sign destiny and the five-fold cross — conception, challenge, gift, and destiny around a centre.', chart: 'The five-direction cross.' },
+    { key: 'iching', glyph: '☯️', name: 'I Ching', accent: 'emerald', origin: 'Ancient China, the Book of Changes',
+      desc: 'The oldest of the Chinese classics — 64 hexagrams, each six lines of yin or yang, describing every archetypal situation of change.',
+      reveals: 'The birth hexagram — the shape of the moment you arrived, and the gift hidden inside its shadow.', chart: 'The six-line hexagram.' },
+    { key: 'vedic', glyph: '🕉️', name: 'Vedic · Jyotish', accent: 'rose', origin: 'Vedic India, the science of light',
+      desc: 'Sidereal astrology measured against the fixed stars, corrected by the ayanāṁśa. Built on 27 nakshatras (lunar mansions), 12 rāśis, and the pañcāṅga.',
+      reveals: 'Your Moon sign and Janma Nakshatra — the deep instinctual nature the Western chart often misses.', chart: 'The rāśi kundali.' },
+    { key: 'chinese', glyph: '🐉', name: 'Chinese · 八字', accent: 'red', origin: 'Chinese sexagenary cycle, Four Pillars',
+      desc: 'The 60-year cycle of ten stems and twelve branches. Bāzì — the Four Pillars of Destiny — reads the stems and branches of your year, month, day and hour.',
+      reveals: 'Your animal, fixed element and Day Master — the balance of the five elements across your chart.', chart: 'The Four Pillars (八字).' },
+    { key: 'moon', glyph: '🌙', name: 'Moon Phase', accent: 'indigo', origin: 'The lunar archetypes',
+      desc: 'The eight phases of the Moon, from New to Balsamic. The phase you were born under colours the rhythm of how you grow, act and rest.',
+      reveals: 'Your soul-phase archetype — the emotional and creative cadence you move through.', chart: 'The lit disc of the Moon.' },
+];
+
+function renderSystemsReference() {
+    return `<section>
+        <h3 class="text-2xl font-bold text-purple-300 mb-2">✺ The Seven Traditions</h3>
+        <p class="text-gray-500 text-sm mb-6">The systems woven into every ORIGIN reading — what each one is, what it reveals, and the chart it draws. For <em>your</em> reading of each, visit <button onclick="switchView('systems')" class="text-purple-400 hover:text-purple-300 underline decoration-dotted">Systems</button>.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${SYSTEM_LORE.map(s => `
+            <div class="p-5 bg-gray-800 rounded-2xl border border-gray-700 hover:border-${s.accent}-500/40 transition-all">
+                <div class="flex items-baseline justify-between mb-1">
+                    <span class="text-xl font-bold text-white">${s.glyph} ${s.name}</span>
+                    <span class="text-[10px] uppercase tracking-widest text-${s.accent}-300/70">${s.origin}</span>
+                </div>
+                <p class="text-gray-300 text-sm leading-relaxed mt-2">${s.desc}</p>
+                <div class="mt-3 pt-3 border-t border-gray-700/60 space-y-1.5 text-xs">
+                    <div><span class="text-${s.accent}-300/80 uppercase tracking-widest text-[10px]">Reveals</span><span class="text-gray-400"> — ${s.reveals}</span></div>
+                    <div><span class="text-${s.accent}-300/80 uppercase tracking-widest text-[10px]">Chart</span><span class="text-gray-400"> — ${s.chart}</span></div>
+                </div>
+            </div>`).join('')}
+        </div>
+    </section>`;
+}
+
 const _sign = (b) => b?.sign?.name || (typeof b?.sign === 'string' ? b.sign : '—');
 const _fact = (label, value) => value ? `
     <div class="p-3 bg-gray-800 rounded-2xl border border-gray-700">

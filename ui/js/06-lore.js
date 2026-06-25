@@ -19,7 +19,7 @@ const GENERIC_ROOMS = {
 };
 
 function switchLoreTab(tab) {
-    const tabs = ['spine', 'channels', 'nawals', 'trecenas', 'tones', 'numerology', 'hdTypes', 'hdCenters', 'hdAuthorities', 'hdProfiles', 'zodiac', 'planets', 'houses', 'aspects', 'vedic', 'kabbalah', 'elements', 'medicineWheel', 'chinese'];
+    const tabs = ['systems', 'spine', 'channels', 'nawals', 'trecenas', 'tones', 'numerology', 'hdTypes', 'hdCenters', 'hdAuthorities', 'hdProfiles', 'zodiac', 'planets', 'houses', 'aspects', 'vedic', 'kabbalah', 'elements', 'medicineWheel', 'chinese'];
     tabs.forEach(t => {
         const el = document.getElementById(`lore-tab-${t}`);
         if (el) {
@@ -35,6 +35,12 @@ async function loadLoreTab(tab) {
     switchLoreTab(tab);
     currentLoreTab = tab;
     const container = document.getElementById('loreContainer');
+
+    // The seven traditions — a general reference page (no calculation needed).
+    if (tab === 'systems') {
+        container.innerHTML = renderSystemsReference();
+        return;
+    }
 
     // The spine reads the vault directly (with both voices + commentary flags).
     if (tab === 'spine') {
