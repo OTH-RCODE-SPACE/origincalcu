@@ -205,7 +205,7 @@ function renderSystemsPaged(data, coordinate, { prefix = 'sys', transitId = 'tra
     _systemsData = data; _systemsCoord = coordinate; _systemsPrefix = prefix;
     const pages = SYSTEM_PAGES.filter(p => p.has(data));
     const tab = (key, glyph, label, active) =>
-        `<button id="${prefix}-tab-${key}" onclick="systemTab('${key}')" class="px-3.5 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${active ? 'nav-active' : 'nav-inactive'}">${glyph} ${label}</button>`;
+        `<button id="${prefix}-tab-${key}" onclick="systemTab('${prefix}','${key}')" class="px-3.5 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${active ? 'nav-active' : 'nav-inactive'}">${glyph} ${label}</button>`;
     const tabs = `<div class="flex flex-wrap gap-2 mb-6">
         ${tab('origin', '✺', 'Origin Circle', true)}
         ${pages.map(p => tab(p.key, p.glyph, p.label, false)).join('')}
@@ -234,9 +234,47 @@ function renderSystemsPaged(data, coordinate, { prefix = 'sys', transitId = 'tra
     return `<div>${tabs}<div id="${prefix}-pages">${overview}${systemPages}</div></div>`;
 }
 
-// Switch the active system page.
-function systemTab(key) {
-    const prefix = _systemsPrefix;
+// ── Systems nav — mount the same paged view on the saved Self ────────────────
+let _systemsLoaded = false;
+async function loadSystems() {
+    const host = document.getElementById('systemsContainer');
+    if (!host) return;
+    host.innerHTML = '<div class="text-center py-12 text-gray-600">Reading your traditions…</div>';
+    try {
+        const selfRes = await fetch('/api/self');
+        const selfData = await selfRes.json();
+        const self = selfData.ok ? selfData.self : null;
+        if (!self || !self.date) {
+            host.innerHTML = `<div class="text-center py-16">
+                <div class="text-6xl mb-4">✺</div>
+                <h3 class="text-xl text-gray-300 mb-2">No Self woven yet</h3>
+                <p class="text-gray-500 text-sm mb-5">Set your own ORIGIN PROFILE as Self, and your seven traditions appear here.</p>
+                <button onclick="switchView('portal')" class="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold">Go to the Natal Portal →</button>
+            </div>`;
+            return;
+        }
+        const res = await fetch('/api/calculate', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date: self.date, time: self.time || '12:00', city: self.anchorCity || self.birthplace || '', timezone: self.anchorTz ?? 0 }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'calculation failed');
+        const coordRes = await fetch('/api/coordinate', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date: self.date, time: self.time || '12:00', city: self.anchorCity || self.birthplace || '', timezone: self.anchorTz ?? 0 }),
+        }).then(r => r.json()).catch(() => ({ ok: false }));
+        host.innerHTML = `<p class="text-xs text-gray-600 mb-4">${self.name} · born ${self.date}${self.time ? ' at ' + self.time : ''}${self.birthplace ? ' · ' + self.birthplace : ''}</p>`
+            + renderSystemsPaged(data, coordRes.ok ? coordRes.coordinate : null, { prefix: 'sysnav', transitId: 'systemsTransit' });
+        loadTransits({ date: self.date, time: self.time, city: self.anchorCity || self.birthplace, timezone: self.anchorTz }, 'systemsTransit');
+        _systemsLoaded = true;
+    } catch (e) {
+        host.innerHTML = `<div class="text-center py-12 text-red-400">Could not read your traditions: ${e.message}</div>`;
+    }
+}
+
+// Switch the active system page. `prefix` scopes the lookup so multiple paged
+// views (Natal Portal + Systems nav) can coexist without colliding.
+function systemTab(prefix, key) {
     const all = ['origin', ...SYSTEM_PAGES.map(p => p.key)];
     all.forEach(k => {
         const page = document.getElementById(`${prefix}-page-${k}`);
@@ -244,5 +282,6 @@ function systemTab(key) {
         if (page) page.classList.toggle('hidden', k !== key);
         if (btn) { btn.classList.toggle('nav-active', k === key); btn.classList.toggle('nav-inactive', k !== key); }
     });
-    window.scrollTo({ top: document.getElementById(`${prefix}-pages`)?.offsetTop - 90 || 0, behavior: 'smooth' });
+    const pages = document.getElementById(`${prefix}-pages`);
+    if (pages) window.scrollTo({ top: pages.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' });
 }

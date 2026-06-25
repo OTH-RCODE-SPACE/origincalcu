@@ -102,6 +102,9 @@
                 <button onclick="switchView('portal')" id="nav-portal" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
                     <span class="w-5 text-center shrink-0">🔮</span><span class="nav-label-wrap"><span>Natal Portal</span><span class="nav-alias">the Origin Point &amp; the Weaving</span></span>
                 </button>
+                <button onclick="switchView('systems')" id="nav-systems" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span class="w-5 text-center shrink-0">✺</span><span class="nav-label-wrap"><span>Systems</span><span class="nav-alias">the Seven Traditions</span></span>
+                </button>
                 <button onclick="switchView('people')" id="nav-people" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
                     <span class="w-5 text-center shrink-0">🫂</span><span class="nav-label-wrap"><span>People</span><span class="nav-alias">the Circle &amp; the Living Weave</span></span>
                 </button>
@@ -424,6 +427,16 @@
                     </button>
                     <div id="synResults" class="hidden space-y-6 fade-in"></div>
                 </div><!-- /#portalBond -->
+            </div>
+
+            <!-- ═══ SYSTEMS (per-tradition pages, driven by Self) ═══ -->
+            <div id="view-systems" class="hidden space-y-8 fade-in">
+                <div>
+                    <h2 class="text-3xl font-bold text-white">✺ Systems</h2>
+                    <p class="view-alias">the Seven Traditions</p>
+                    <p class="text-gray-500">Your Self, read tradition by tradition — each with its graph, its detailed reading, and the Origin Circle.</p>
+                </div>
+                <div id="systemsContainer" class="text-gray-600">Loading your traditions…</div>
             </div>
 
             <!-- ═══ LORE CODEX ═══ -->

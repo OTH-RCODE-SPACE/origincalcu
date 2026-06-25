@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════
 // NAVIGATION
 // ══════════════════════════════════════════════════
-const views = ['dashboard', 'portal', 'journey', 'people', 'daybook', 'lore', 'forge', 'profiles', 'settings'];
+const views = ['dashboard', 'portal', 'systems', 'journey', 'people', 'daybook', 'lore', 'forge', 'profiles', 'settings'];
 
 function switchView(view) {
     views.forEach(v => {
@@ -17,6 +17,7 @@ function switchView(view) {
     if (view === 'people') { loadPeople(); loadConnect(); }   // Connect is folded into People
     if (view === 'settings') loadSettings();
     if (view === 'portal') portalTab('single');              // default to the single-chart tab
+    if (view === 'systems') loadSystems();
     if (view === 'daybook') loadDaybook();
     if (view === 'lore') loadLoreTab(currentLoreTab || 'spine');
     if (view === 'forge') loadForge();
