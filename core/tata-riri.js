@@ -18,6 +18,7 @@ import { calculateMayan, getCurrentTzolkinDate, calculateDailyResonance, kinToTz
 import { NAWAL_LORE, NUMBER_LORE } from '../api/interpret.js';
 import { TRECENA_LORE } from '../api/trecena-lore.js';
 import { listPeople } from './profile.js';
+import { originDayNameForDate } from './day-name.js';
 
 const NAWAL_LIST = ['Imox', "Iq'", "Aq'ab'al", "K'at", 'Kan', 'Kame', 'Kej', "Q'anil", 'Toj', "Tz'i'", "B'atz'", 'E', 'Aj', 'Ix', "Tz'ikin", 'Ajmaq', "No'j", 'Tijax', 'Kawoq', 'Ajpu'];
 
@@ -70,6 +71,7 @@ export function drawDay(dateStr = todayStr()) {
         center,
         cross: mayan.cross,
         trecena,
+        originName: originDayNameForDate(dateStr),
         ...reading,
     };
 }

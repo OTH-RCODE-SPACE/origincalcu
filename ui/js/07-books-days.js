@@ -221,9 +221,12 @@ async function renderEarlier() {
         if (!past.length) { host.innerHTML = ''; return; }
         host.innerHTML = `<div class="text-xs uppercase tracking-widest text-gray-600 mb-3">— earlier —</div>
             <div class="space-y-1">${past.map(d => `
-                <button onclick="openDay('${d.date}')" class="w-full text-left flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800/40 transition-colors group">
-                    <span class="text-sm text-gray-400 group-hover:text-gray-200">${prettyDate(d.date)}</span>
-                    <span class="text-xs text-gray-600">${d.tone} ${d.nawal}</span>
+                <button onclick="openDay('${d.date}')" class="w-full text-left flex items-center justify-between gap-3 px-3 py-2 rounded-lg hover:bg-gray-800/40 transition-colors group">
+                    <span class="min-w-0">
+                        <span class="block text-sm text-amber-200/90 group-hover:text-amber-100 truncate" style="font-variant:small-caps">${d.originName ? d.originName.title.toLowerCase() : `${d.tone} ${d.nawal}`}</span>
+                        <span class="block text-xs text-gray-600">${prettyDate(d.date)} · ${d.tone} ${d.nawal}</span>
+                    </span>
+                    <span class="text-gray-700 group-hover:text-amber-400/60 shrink-0">→</span>
                 </button>`).join('')}</div>`;
     } catch (e) { host.innerHTML = ''; }
 }

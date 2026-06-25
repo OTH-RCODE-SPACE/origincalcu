@@ -99,12 +99,34 @@ async function loadDashboard() {
     } catch (e) {
         console.error('Dashboard error:', e);
     }
+    loadOriginDayName();
     loadWeaver();
     loadNextStep();
     loadLoreHealth();
     loadTataRiri();
     loadTodayPractice();
     loadPanchanga();
+}
+
+// ── ORIGIN DAY NAME ──────────────────────────────────────────────────────────
+// The synthesized name of today — title, epithet, woven essence, and the raw
+// day-sign line — drawn from /api/today's `originName`.
+async function loadOriginDayName() {
+    const host = document.getElementById('originDayName');
+    if (!host) return;
+    try {
+        const data = await (await fetch('/api/today')).json();
+        const n = data.ok && data.originName;
+        if (!n) { host.innerHTML = ''; return; }
+        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        host.innerHTML = `<div class="glow-card mb-6" style="background:linear-gradient(135deg,rgba(120,53,15,.22),rgba(76,29,149,.18))">
+            <div class="text-[10px] uppercase tracking-[0.2em] text-amber-300/70 mb-1">✦ The ORIGIN Day Name</div>
+            <div class="text-2xl md:text-3xl font-bold text-white" style="font-variant:small-caps">${esc(n.title.toLowerCase())}</div>
+            ${n.epithet ? `<div class="text-sm text-amber-200/80 italic mt-0.5">${esc(n.epithet)}</div>` : ''}
+            ${n.essence ? `<p class="text-sm text-gray-300 leading-relaxed mt-3 max-w-3xl">${esc(n.essence)}</p>` : ''}
+            ${n.line ? `<div class="text-xs text-gray-500 mt-3">${esc(n.line)}</div>` : ''}
+        </div>`;
+    } catch (e) { host.innerHTML = ''; }
 }
 
 // ── Journey-aware nudge ──────────────────────────────────────────────────────

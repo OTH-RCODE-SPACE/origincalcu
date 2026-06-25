@@ -25,6 +25,7 @@ import { corpusStats, listExtraFolders, addExtraFolder, removeExtraFolder, books
 import { loadUserTopics, addUserTopic, DEFAULT_TOPICS, DEFAULT_PAGES, harvestUrl } from '../core/lore-engine/harvesters.js';
 import { unifiedShelf, upsertShelf } from '../core/lore-engine/shelf.js';
 import { drawDay, circleToday, weaveDay, listDays, readDay } from '../core/tata-riri.js';
+import { originDayName, originDayNameForDate } from '../core/day-name.js';
 // Journal storage now flows through the vault façade (per-account in multi-user
 // mode, legacy filesystem otherwise) — see core/vault-access.js.
 import { geocodeCity, utcOffsetHours } from '../core/geocode.js';
@@ -534,7 +535,8 @@ const handler = {
                     ok: true,
                     hd: c.humanDesign,
                     mayan: c.tzolkin,
-                    cross: c.tzolkin.cross
+                    cross: c.tzolkin.cross,
+                    originName: originDayName(c)
                 }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
@@ -676,7 +678,14 @@ const handler = {
 
         if (req.method === 'GET' && url.pathname === '/api/journal/history') {
             try {
-                return new Response(JSON.stringify({ ok: true, history: await vault.journalHistory() }), { headers: { 'Content-Type': 'application/json' } });
+                // Attach each day's ORIGIN DAY NAME (deterministic from its date)
+                // so the Daybook's "earlier" list can show it per row.
+                const history = (await vault.journalHistory()).map(d => {
+                    if (!d?.date) return d;
+                    const { title, line } = originDayNameForDate(d.date);
+                    return { ...d, originName: { title, line } };
+                });
+                return new Response(JSON.stringify({ ok: true, history }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }
