@@ -9,7 +9,6 @@ let currentLoreTab = 'spine';
 // Tabs that list a vault room directly and open each note's full enriched
 // reading. Keyed by UI tab id; `room` is the /api/note + /api/room sandbox key.
 const GENERIC_ROOMS = {
-    tones: { room: 'tones', icon: '🌀', title: 'The Thirteen Tones', label: 'tones', blurb: 'The galactic tones of the Tzolk’in — the thirteen-beat rhythm every day-sign moves through. Tap one for its full reading.', heading: 'text-amber-400', accent: 'text-amber-400', hover: 'border-amber-500/50' },
     numerology: { room: 'numerology', icon: '🔯', title: 'The Numerology Roots', label: 'roots', blurb: 'The root numbers 1–9 and the master numbers 11, 22, 33 — the archetypal lesson each carries. Tap one for its full reading.', heading: 'text-indigo-400', accent: 'text-indigo-400', hover: 'border-indigo-500/50' },
     kabbalah: { room: 'kabbalah', icon: '🌳', title: 'The Tree of Life', label: 'sephirot', blurb: 'The ten sephirot — the vessels the lightning-flash of creation passes through. Tap one for its full reading.', heading: 'text-lime-400', accent: 'text-lime-400', hover: 'border-lime-500/50' },
     elements: { room: 'elements', icon: '🔥', title: 'The Four Elements', label: 'elements', blurb: 'Fire, Earth, Air, Water — the temperaments beneath every system. Tap one for its full reading.', heading: 'text-orange-400', accent: 'text-orange-400', hover: 'border-orange-500/50' },
@@ -20,7 +19,7 @@ const GENERIC_ROOMS = {
 };
 
 function switchLoreTab(tab) {
-    const tabs = ['spine', 'channels', 'nawals', 'trecenas', 'tones', 'numbers', 'numerology', 'hdTypes', 'hdCenters', 'hdAuthorities', 'hdProfiles', 'zodiac', 'planets', 'houses', 'aspects', 'vedic', 'kabbalah', 'elements', 'medicineWheel', 'chinese'];
+    const tabs = ['spine', 'channels', 'nawals', 'trecenas', 'tones', 'numerology', 'hdTypes', 'hdCenters', 'hdAuthorities', 'hdProfiles', 'zodiac', 'planets', 'houses', 'aspects', 'vedic', 'kabbalah', 'elements', 'medicineWheel', 'chinese'];
     tabs.forEach(t => {
         const el = document.getElementById(`lore-tab-${t}`);
         if (el) {
@@ -196,12 +195,16 @@ async function loadLoreTab(tab) {
             html += `</div></section>`;
             break;
 
-        case 'numbers':
-            html = `<section><h3 class="text-2xl font-bold text-indigo-400 mb-6">🔢 The Number Keys</h3><div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">`;
+        // The 13 day-numbers of the Tzolk'in — the Mayan galactic tones (tonales).
+        // NUMBER_LORE is the engine's canonical tone set (tata-riri reads it as
+        // `toneMeaning`); each card opens the full enriched Tone note.
+        case 'tones':
+            html = `<section><h3 class="text-2xl font-bold text-amber-400 mb-2">🔢 The Thirteen Tones</h3><p class="text-gray-500 text-sm mb-6">The galactic tones — the day-numbers of the Tzolk'in (Mayan <em>tonales</em>) that pulse through the twenty nawals. The energy seeds at Tone 1 and completes at Tone 13. Tap one for its full reading.</p><div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">`;
             html += Object.entries(loreData.numbers).map(([n, v]) => `
-                <div class="p-3 bg-gray-800 rounded-xl border border-gray-700 text-center hover:border-indigo-500/50 transition-all">
+                <div class="p-3 bg-gray-800 rounded-xl border border-gray-700 text-center hover:border-amber-500/50 cursor-pointer transition-all" onclick="openNote('tones', 'Tone ${esc(n)}', 'Tone ${esc(n)}')">
                     <div class="text-2xl font-bold text-white mb-1">${n}</div>
                     <p class="text-gray-400 text-xs leading-tight">${v.meaning}</p>
+                    <div class="text-[11px] text-amber-400 mt-2">open reading →</div>
                 </div>
             `).join('');
             html += `</div></section>`;
