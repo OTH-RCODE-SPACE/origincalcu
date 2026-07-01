@@ -37,7 +37,7 @@ const byStrength = (a, b) => (b.strength || 0) - (a.strength || 0);
 // The selectable systems (the board's "system selector"). The spine —
 // the gate=hexagram=geneKey backbone — is always on: it is the
 // unification the whole codex rests on, not one lens among many.
-export const ALL_SYSTEMS = ['human-design', 'mayan', 'gene-keys', 'astrology', 'iching', 'vedic', 'chinese'];
+export const ALL_SYSTEMS = ['human-design', 'mayan', 'gene-keys', 'astrology', 'iching', 'vedic', 'chinese', 'moon', 'numerology'];
 
 // Map a claim's source to the system that owns it. 'spine' claims are
 // the shared connective tissue and survive any selection.
@@ -46,6 +46,11 @@ const SOURCE_SYSTEM = {
     cholqij: 'mayan',
     'human-design': 'human-design',
     spine: 'spine',
+    vedic: 'vedic',
+    chinese: 'chinese',
+    'gene-keys': 'gene-keys',
+    'moon-phase': 'moon',
+    numerology: 'numerology',
 };
 
 export function normalizeSystems(systems) {

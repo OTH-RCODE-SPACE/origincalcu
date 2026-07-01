@@ -1,0 +1,426 @@
+{
+  "manila": [
+    {
+      "axis": "element",
+      "value": "Water",
+      "statement": "Sun in Pisces",
+      "source": "astrology",
+      "weight": 1,
+      "provenance": [
+        "sun.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Fire",
+      "statement": "Moon in Aries",
+      "source": "astrology",
+      "weight": 1,
+      "provenance": [
+        "moon.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Water",
+      "statement": "Rising in Pisces",
+      "source": "astrology",
+      "weight": 1,
+      "provenance": [
+        "ascendant.longitude"
+      ]
+    },
+    {
+      "axis": "tempo",
+      "value": "adapting",
+      "statement": "Mutable Sun in Pisces",
+      "source": "astrology",
+      "weight": 1,
+      "provenance": [
+        "sun.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Air",
+      "statement": "Birth nawal Tz'ikin (Bird)",
+      "source": "cholqij",
+      "weight": 1,
+      "provenance": [
+        "birth.daycount"
+      ]
+    },
+    {
+      "axis": "tone",
+      "value": 4,
+      "statement": "Galactic tone 4",
+      "source": "cholqij",
+      "weight": 1,
+      "provenance": [
+        "birth.daycount"
+      ]
+    },
+    {
+      "axis": "tempo",
+      "value": "adapting",
+      "statement": "Projector by design",
+      "source": "human-design",
+      "weight": 1,
+      "provenance": [
+        "hd.centers"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 63,
+      "statement": "sun in Gate 63 (Doubt)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "sun.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 51,
+      "statement": "moon in Gate 51 (Shock)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "moon.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 55,
+      "statement": "mercury in Gate 55 (Spirit)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "mercury.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 60,
+      "statement": "venus in Gate 60 (Limitation)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "venus.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 27,
+      "statement": "mars in Gate 27 (Caring)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "mars.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 25,
+      "statement": "jupiter in Gate 25 (Innocence)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "jupiter.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 26,
+      "statement": "saturn in Gate 26 (The Trickster)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "saturn.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 11,
+      "statement": "uranus in Gate 11 (Ideas)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "uranus.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 58,
+      "statement": "neptune in Gate 58 (Vitality)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "neptune.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 44,
+      "statement": "pluto in Gate 44 (Coming to Meet)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "pluto.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 21,
+      "statement": "northNode in Gate 21 (The Hunter)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "northNode.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 48,
+      "statement": "southNode in Gate 48 (Depth)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "southNode.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 37,
+      "statement": "ascendant in Gate 37 (Friendship)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "ascendant.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 5,
+      "statement": "midheaven in Gate 5 (Fixed Rhythms)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "midheaven.longitude"
+      ]
+    }
+  ],
+  "london": [
+    {
+      "axis": "element",
+      "value": "Air",
+      "statement": "Sun in Gemini",
+      "source": "astrology",
+      "weight": 1,
+      "provenance": [
+        "sun.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Fire",
+      "statement": "Moon in Aries",
+      "source": "astrology",
+      "weight": 1,
+      "provenance": [
+        "moon.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Fire",
+      "statement": "Rising in Leo",
+      "source": "astrology",
+      "weight": 1,
+      "provenance": [
+        "ascendant.longitude"
+      ]
+    },
+    {
+      "axis": "tempo",
+      "value": "adapting",
+      "statement": "Mutable Sun in Gemini",
+      "source": "astrology",
+      "weight": 1,
+      "provenance": [
+        "sun.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Fire",
+      "statement": "Birth nawal Aj (Cane)",
+      "source": "cholqij",
+      "weight": 1,
+      "provenance": [
+        "birth.daycount"
+      ]
+    },
+    {
+      "axis": "tone",
+      "value": 9,
+      "statement": "Galactic tone 9",
+      "source": "cholqij",
+      "weight": 1,
+      "provenance": [
+        "birth.daycount"
+      ]
+    },
+    {
+      "axis": "tempo",
+      "value": "adapting",
+      "statement": "Projector by design",
+      "source": "human-design",
+      "weight": 1,
+      "provenance": [
+        "hd.centers"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 12,
+      "statement": "sun in Gate 12 (Caution)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "sun.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 17,
+      "statement": "moon in Gate 17 (Opinions)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "moon.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 12,
+      "statement": "mercury in Gate 12 (Caution)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "mercury.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 24,
+      "statement": "venus in Gate 24 (Rationalization)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "venus.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 26,
+      "statement": "mars in Gate 26 (The Trickster)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "mars.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 12,
+      "statement": "jupiter in Gate 12 (Caution)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "jupiter.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 16,
+      "statement": "saturn in Gate 16 (Skills)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "saturn.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 30,
+      "statement": "uranus in Gate 30 (Recognition of Feelings)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "uranus.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 19,
+      "statement": "neptune in Gate 19 (Wanting)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "neptune.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 5,
+      "statement": "pluto in Gate 5 (Fixed Rhythms)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "pluto.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 52,
+      "statement": "northNode in Gate 52 (Stillness)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "northNode.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 58,
+      "statement": "southNode in Gate 58 (Vitality)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "southNode.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 4,
+      "statement": "ascendant in Gate 4 (Formulization)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "ascendant.longitude"
+      ]
+    },
+    {
+      "axis": "archetype",
+      "value": 24,
+      "statement": "midheaven in Gate 24 (Rationalization)",
+      "source": "spine",
+      "weight": 1,
+      "provenance": [
+        "midheaven.longitude"
+      ]
+    }
+  ]
+}
