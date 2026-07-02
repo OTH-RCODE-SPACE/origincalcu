@@ -284,7 +284,7 @@ const handler = {
         if (req.method === 'POST' && url.pathname === '/api/calculate') {
             try {
                 const body = await req.json();
-                const { date, time, city, timezone, systems, gender } = body;
+                const { date, time, city, timezone, systems, gender, evidence } = body;
 
                 const hd = calculateHD(date, time, city, timezone);
                 const mayan = calculateMayan(date, time, city, timezone);
@@ -309,7 +309,7 @@ const handler = {
                 const moonPhase = coordinate.moonPhase;
                 const lunarPhase = moonPhase ? moonPhase.label : calculateLunarPhase(date);
                 const naturalRhythm = { sabbat, lunarPhase, totem };
-                const reading = readingFromCoordinate(coordinate, { systems });
+                const reading = readingFromCoordinate(coordinate, { systems, evidence: !!evidence });
                 const synthesisText = renderShort(coordinate, reading);
                 const bodygraphSvg = generateBodygraph(hd);
 
@@ -937,9 +937,9 @@ const handler = {
 
         if (req.method === 'POST' && url.pathname === '/api/reading') {
             try {
-                const { date, time, city, timezone, systems } = await req.json();
+                const { date, time, city, timezone, systems, evidence } = await req.json();
                 const coordinate = cosmicCoordinate(date, time, city, timezone);
-                return new Response(JSON.stringify({ ok: true, reading: readingFromCoordinate(coordinate, { systems }) }), { headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, reading: readingFromCoordinate(coordinate, { systems, evidence: !!evidence }) }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Reading error:', error);
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });

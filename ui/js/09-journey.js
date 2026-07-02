@@ -66,7 +66,7 @@ async function journeyReading() {
     const results = document.getElementById('jResults');
     results.innerHTML = '<div class="glow-card text-center py-12 text-gray-500">The codex is reading the sky…</div>';
     try {
-        const payload = JSON.stringify({ date: jState.date, time: jState.time, city: jState.city, timezone: jState.timezone, systems: jState.systems });
+        const payload = JSON.stringify({ date: jState.date, time: jState.time, city: jState.city, timezone: jState.timezone, systems: jState.systems, evidence: true });
         const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload };
         const [calcRes, coordRes] = await Promise.all([fetch('/api/calculate', opts), fetch('/api/coordinate', opts)]);
         const data = await calcRes.json();

@@ -19,7 +19,7 @@ async function calculateOrigin() {
     try {
         const systems = selectedSystems();
         const gender = document.getElementById('calcGender')?.value || undefined;
-        const payload = JSON.stringify({ date, time, city, timezone: parseFloat(timezone), systems, gender });
+        const payload = JSON.stringify({ date, time, city, timezone: parseFloat(timezone), systems, gender, evidence: true });
         const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload };
         const [calcRes, coordRes] = await Promise.all([
             fetch('/api/calculate', opts),
@@ -47,6 +47,21 @@ const FINDING_STYLES = {
     dissonance: { border: 'border-amber-500/40', label: 'text-amber-300', icon: '⚡', title: 'Dissonance — a tension to hold' },
     polyphony:  { border: 'border-pink-500/40', label: 'text-pink-300', icon: '🗣️', title: 'Polyphony — the traditions disagree' },
 };
+
+// A collapsed "sources" drawer beneath a finding — the cited corpus quotes the
+// reading rests on. Renders nothing when the finding carries no evidence.
+function renderEvidence(evidence) {
+    if (!evidence || !evidence.length) return '';
+    const items = evidence.map(e => `
+        <div class="mt-2">
+            <span class="text-gray-300 italic">“${e.quote}”</span>
+            <span class="text-gray-600"> — ${e.source}${e.locator ? ', ' + e.locator : ''}</span>
+        </div>`).join('');
+    return `<details class="mt-3 text-xs text-gray-500">
+        <summary class="cursor-pointer hover:text-gray-300 select-none">📜 sources</summary>
+        <div class="mt-1 space-y-1 pl-3 border-l border-gray-700">${items}</div>
+    </details>`;
+}
 
 function renderFindings(findings) {
     if (!findings || !findings.length) return '';
@@ -77,6 +92,7 @@ function renderFindings(findings) {
         return `<div class="p-5 bg-gray-900 rounded-2xl border ${s.border}">
             <div class="text-xs uppercase tracking-widest ${s.label} mb-2">${s.icon} ${s.title}</div>
             ${body}
+            ${renderEvidence(f.evidence)}
         </div>`;
     }).join('');
     return `<div>

@@ -6,6 +6,7 @@
 
 import { claimsFromCoordinate } from './lenses.js';
 import { detectResonance, detectDissonance, detectIdentity, detectPolyphony, detectVedicMoon, detectChinese } from './detect.js';
+import { evidenceFor } from './language/evidence.js';
 import { synastry } from './compare.js';
 import { ashtakuta } from '../systems/vedic/kuta.js';
 import { NAKSHATRA_LORE } from '../api/vedic-lore.js';
@@ -67,8 +68,12 @@ function filterClaims(claims, selected) {
     });
 }
 
-/** Natal reading: one coordinate through all four detectors. */
-export function readingFromCoordinate(coord, { systems } = {}) {
+/**
+ * Natal reading: one coordinate through all four detectors. Pass
+ * `{ evidence: true }` to attach cited corpus quotes to each finding — an
+ * opt-in, so the default payload is unchanged.
+ */
+export function readingFromCoordinate(coord, { systems, evidence = false } = {}) {
     const selected = normalizeSystems(systems);
     const claims = filterClaims(claimsFromCoordinate(coord), selected);
     const resonance = detectResonance(claims).sort(byStrength);
@@ -79,12 +84,14 @@ export function readingFromCoordinate(coord, { systems } = {}) {
         ...(selected.includes('chinese') ? detectChinese(coord) : []),
     ];
     const polyphony = selected.includes('gene-keys') ? detectPolyphony(coord) : [];
+    const findings = [...identity, ...resonance, ...dissonance, ...polyphony];
+    if (evidence) for (const f of findings) f.evidence = evidenceFor(f);
     return {
         schema: 'reading/1',
         context: 'natal',
         systems: selected,
         claims,
-        findings: [...identity, ...resonance, ...dissonance, ...polyphony],
+        findings,
         top: {
             identity: identity[0] || null,
             resonance: resonance[0] || null,

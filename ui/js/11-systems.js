@@ -610,7 +610,7 @@ async function loadSystems() {
         }
         const res = await fetch('/api/calculate', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ date: self.date, time: self.time || '12:00', city: self.anchorCity || self.birthplace || '', timezone: self.anchorTz ?? 0 }),
+            body: JSON.stringify({ date: self.date, time: self.time || '12:00', city: self.anchorCity || self.birthplace || '', timezone: self.anchorTz ?? 0, evidence: true }),
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'calculation failed');
