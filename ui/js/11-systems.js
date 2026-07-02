@@ -462,16 +462,93 @@ function sysMoon(data) {
     return systemPageShell(moonPhase.glyph, 'Moon Phase', 'indigo', graph, body, data);
 }
 
+function sysGeneKeys(data) {
+    const gk = data.geneKeys;
+    if (!gk) return '';
+    const spheres = [
+        ['lifeWork', "Life's Work", 'how you are here to shine'],
+        ['evolution', 'Evolution', 'the challenge that grows you'],
+        ['radiance', 'Radiance', 'the wellbeing you broadcast'],
+        ['purpose', 'Purpose', 'the core you quietly serve'],
+    ];
+    const card = ([field, label, gloss]) => {
+        const s = gk[field];
+        if (!s) return '';
+        return `
+        <button onclick="openNote('spine','${s.key}','${s.key} — ${_q(s.name)}')" class="text-left p-4 bg-gray-800 rounded-2xl border border-gray-700 hover:border-amber-400/40 hover:bg-gray-800/70 transition-all w-full group">
+            <div class="flex items-baseline justify-between">
+                <span class="text-gray-500 text-[10px] uppercase tracking-widest">${label}</span>
+                <span class="text-amber-300/90 text-sm font-mono">${s.keyLine} <span class="text-[10px] text-gray-600 group-hover:text-gray-300">↗</span></span>
+            </div>
+            <div class="text-white font-semibold mt-1">Gene Key ${s.key} — ${s.name}</div>
+            <div class="text-xs text-gray-500 mb-2">${gloss}</div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded-full bg-rose-900/30 border border-rose-500/20 text-rose-200">${s.shadow}</span>
+                <span class="text-gray-600">→</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-900/30 border border-amber-500/20 text-amber-200">${s.gift}</span>
+                <span class="text-gray-600">→</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-900/30 border border-emerald-500/20 text-emerald-200">${s.siddhi}</span>
+            </div>
+        </button>`;
+    };
+    const graph = `<div class="text-center">
+        <div class="text-6xl mb-3">🗝️</div>
+        <div class="text-[10px] uppercase tracking-widest text-amber-300/70 mb-1">Prime Gifts</div>
+        <div class="text-sm text-amber-100/90">${(gk.primeGifts || []).join(' · ')}</div>
+    </div>`;
+    const body = `
+        <p class="text-gray-400 text-sm">Your Activation Sequence — the four spheres of your genius. Each is a Gene Key read as <span class="text-rose-300">shadow</span> → <span class="text-amber-300">gift</span> → <span class="text-emerald-300">siddhi</span>, and each is a face of your spine gate.</p>
+        <div class="grid gap-3">${spheres.map(card).join('')}</div>
+        ${_hint}`;
+    return systemPageShell('🗝️', 'Gene Keys', 'amber', graph, body, data);
+}
+
+function sysNumerology(data) {
+    const num = data.numerology;
+    if (!num || num.lifePath == null) return '';
+    const n = num.lifePath;
+    const master = [11, 22, 33].includes(n);
+    const graph = `<div class="text-center">
+        <div class="text-7xl font-bold text-white leading-none mb-2">${n}</div>
+        <div class="text-sm text-cyan-200/80">Life Path${master ? ' · master number' : ''}</div>
+    </div>`;
+    const body = `
+        ${_factLink('Life Path', String(n), 'numerology', 'Root ' + n, 'Root ' + n)}
+        <p class="text-gray-400 text-sm">Your birth date reduced digit by digit to a single keynote${master ? ', held whole as a master number' : ''} — one frequency for a whole incarnation. Open the root to read its medicine.</p>
+        ${_hint}`;
+    return systemPageShell('🔢', 'Numerology', 'cyan', graph, body, data);
+}
+
 // The ordered set of system pages, with presence tests.
 const SYSTEM_PAGES = [
     { key: 'hd', label: 'Human Design', glyph: '✨', has: (d) => !!d.hd, render: sysHumanDesign },
     { key: 'astro', label: 'Astrology', glyph: '🌟', has: (d) => !!d.astro, render: sysAstrology },
     { key: 'mayan', label: 'Mayan', glyph: '☀️', has: (d) => !!d.mayan, render: sysMayan },
     { key: 'iching', label: 'I Ching', glyph: '☯️', has: (d) => !!(d.iching && d.iching.number), render: sysIChing },
+    { key: 'gk', label: 'Gene Keys', glyph: '🗝️', has: (d) => !!d.geneKeys, render: sysGeneKeys },
     { key: 'vedic', label: 'Vedic', glyph: '🕉️', has: (d) => !!d.vedic, render: sysVedic },
     { key: 'chinese', label: 'Chinese', glyph: '🐉', has: (d) => !!d.chinese, render: sysChinese },
     { key: 'moon', label: 'Moon', glyph: '🌙', has: (d) => !!d.moonPhase, render: sysMoon },
+    { key: 'numerology', label: 'Numerology', glyph: '🔢', has: (d) => !!(d.numerology && d.numerology.lifePath != null), render: sysNumerology },
 ];
+
+// Life-path root of a birth date — digit reduction, master numbers 11/22/33
+// kept whole. Mirrors the numerology lens in core/language/lenses/.
+function _lifePath(dateStr) {
+    const digits = String(dateStr || '').replace(/\D/g, '');
+    if (!digits) return null;
+    let sum = [...digits].reduce((a, d) => a + Number(d), 0);
+    while (sum > 9 && ![11, 22, 33].includes(sum)) sum = [...String(sum)].reduce((a, d) => a + Number(d), 0);
+    return sum;
+}
+
+// Fold the coordinate's Gene Keys and life-path number into the page data, so
+// every caller (Natal Portal, Systems nav) lights the same tabs from one source.
+function augmentSystemsData(data, coordinate) {
+    const geneKeys = data.geneKeys || coordinate?.geneKeys || null;
+    const n = data.numerology?.lifePath ?? _lifePath(coordinate?.moment?.date || data.date);
+    return { ...data, geneKeys, numerology: n != null ? { lifePath: n } : (data.numerology || null) };
+}
 
 // Stash the current reading so tab switches don't refetch.
 let _systemsData = null, _systemsCoord = null, _systemsPrefix = 'sys';
@@ -479,6 +556,7 @@ let _systemsData = null, _systemsCoord = null, _systemsPrefix = 'sys';
 // Build the whole paged view: a tab bar + the Origin Circle overview + one page
 // per present system. `transitId` lets the overview host a transit panel.
 function renderSystemsPaged(data, coordinate, { prefix = 'sys', transitId = 'transitPanel' } = {}) {
+    data = augmentSystemsData(data, coordinate);
     _systemsData = data; _systemsCoord = coordinate; _systemsPrefix = prefix;
     const pages = SYSTEM_PAGES.filter(p => p.has(data));
     const tab = (key, glyph, label, active) =>
