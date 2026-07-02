@@ -73,21 +73,25 @@ async function runSynastry() {
         const relation = document.getElementById('synRelation').value || null;
         const res = await fetch('/api/synastry', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ a, b, relation })
+            body: JSON.stringify({ a, b, relation, evidence: true })
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
         const s = data.synastry;
         const lens = data.lens || {};
         const relLabel = lens.relation ? `A ${lens.relation} bond` : 'This bond';
+        // Each channel card cites the library through its matching finding.
+        const findingFor = (channel) => (data.findings || []).find(f => f.axis === 'channel' && f.value === channel);
         const channels = (s.channels || []).map(c => {
             const st = BOND_STYLES[c.kind] || BOND_STYLES.companionship;
             const voice = lens.channelVoice && lens.channelVoice[c.kind];
+            const ev = typeof renderEvidence === 'function' ? renderEvidence(findingFor(c.channel)?.evidence) : '';
             return `<div class="p-4 bg-gray-900 rounded-2xl border ${st.cls.split(' ')[0]}">
                 <div class="text-xs uppercase tracking-widest ${st.cls.split(' ')[1]} mb-1">${st.label}</div>
                 <div class="text-white font-semibold">Channel of ${c.channel} <span class="text-gray-500 text-sm">(${c.gates.join('–')})</span></div>
                 <div class="text-xs text-gray-500">${c.theme} · ${st.desc}</div>
                 ${voice ? `<div class="text-xs text-purple-300/80 mt-1.5 italic">${relLabel} reads this as ${voice}.</div>` : ''}
+                ${ev}
             </div>`;
         }).join('');
         const shared = (s.sharedGates || []).map(g =>

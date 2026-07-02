@@ -57,6 +57,7 @@ const SOURCE_SYSTEM = {
     season: 'astrology',
     'mayan-direction': 'mayan',
     'hd-center': 'human-design',
+    'tzolkin-number': 'mayan',
 };
 
 export function normalizeSystems(systems) {
@@ -189,7 +190,7 @@ export function weatherReading(natalCoord, momentCoord = coordinateNow()) {
  * Pair reading (the Void Bond): the same finding vocabulary over two
  * coordinates, built from the comparison layer's mechanics.
  */
-export function readingFromPair(a, b, relation = null) {
+export function readingFromPair(a, b, relation = null, { evidence = false } = {}) {
     const s = synastry(a, b);
     const profile = relationProfile(relation);
     const L = profile.lens;
@@ -274,6 +275,7 @@ export function readingFromPair(a, b, relation = null) {
         f.strength = Number(((f.strength || 0) * (emphasis[f.axis] ?? 1)).toFixed(3));
     }
     findings.sort(byStrength);
+    if (evidence) for (const f of findings) f.evidence = evidenceFor(f);
     // Ashtakuta — the Vedic 36-point compatibility, when both have a vedic block.
     const vedic = (a.vedic && b.vedic) ? ashtakuta(a.vedic, b.vedic) : null;
     const [kinA, kinB] = s.tzolkin.kins;

@@ -566,10 +566,10 @@ const handler = {
 
         if (req.method === 'POST' && url.pathname === '/api/synastry') {
             try {
-                const { a, b, relation } = await req.json();
+                const { a, b, relation, evidence } = await req.json();
                 const ca = cosmicCoordinate(a.date, a.time, a.city, a.timezone);
                 const cb = cosmicCoordinate(b.date, b.time, b.city, b.timezone);
-                const pair = readingFromPair(ca, cb, relation || null);
+                const pair = readingFromPair(ca, cb, relation || null, { evidence: !!evidence });
                 const chinese = chineseCompatibility(calculateChinese(a.date), calculateChinese(b.date));
                 const bazi = baziCompatibility(calculateBazi(a.date, a.time), calculateBazi(b.date, b.time));
                 return new Response(JSON.stringify({ ok: true, synastry: pair.synastry, vedic: pair.vedic, findings: pair.findings, lens: pair.lens, relation: pair.relation, chinese, bazi, top: pair.top }), { headers: { 'Content-Type': 'application/json' } });
