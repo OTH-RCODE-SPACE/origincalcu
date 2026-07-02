@@ -35,6 +35,18 @@ function truncate(text, max = 300) {
     return t;
 }
 
+// A source label fit for the reader. Books are named by filename, so a bad
+// ingest can leave a converter suffix or a bare content hash; strip the noise
+// rather than show it. (The corpus itself carries the real title once a book is
+// named properly — this is the belt for anything that slips through.)
+function prettySource(source) {
+    const s = String(source || '').trim();
+    if (!s) return "Keeper's shelf — untitled";
+    const cleaned = s.replace(/_md_full$/i, '').trim();
+    if (/^[0-9a-f]{16,}$/i.test(cleaned)) return "Keeper's shelf — untitled";
+    return cleaned || "Keeper's shelf — untitled";
+}
+
 /** Build a BM25 index over the given chunks (defaults to the whole corpus). */
 export function buildEvidenceIndex(chunks = loadCorpus()) {
     return chunks && chunks.length ? buildIndex(chunks) : null;
@@ -47,7 +59,7 @@ export function evidenceFrom(index, finding, k = 2) {
     if (!q) return [];
     return search(index, q, k).map(({ chunk }) => ({
         quote: truncate(chunk.text),
-        source: chunk.source,
+        source: prettySource(chunk.source),
         locator: chunk.locator || null,
         url: chunk.url || null,
         license: chunk.license || null,
