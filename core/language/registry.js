@@ -14,6 +14,8 @@ import * as chinese from './lenses/chinese.js';
 import * as geneKeys from './lenses/gene-keys.js';
 import * as moonPhase from './lenses/moon-phase.js';
 import * as numerology from './lenses/numerology.js';
+import * as direction from './lenses/direction.js';
+import * as center from './lenses/center.js';
 
 export const LENSES = {
     astrology,
@@ -25,6 +27,8 @@ export const LENSES = {
     'gene-keys': geneKeys,
     'moon-phase': moonPhase,
     numerology,
+    direction,
+    center,
 };
 
 /** All claims a single natal coordinate makes about a person. */

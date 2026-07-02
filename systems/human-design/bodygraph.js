@@ -14,7 +14,7 @@ export const CENTERS = [
 ];
 
 // Each channel connects two centers via their gate positions
-const CHANNEL_DEFS = [
+export const CHANNEL_DEFS = [
   { gates: [61, 24], centers: ["head", "ajna"] },
   { gates: [17, 62], centers: ["ajna", "throat"] },
   { gates: [11, 56], centers: ["ajna", "throat"] },

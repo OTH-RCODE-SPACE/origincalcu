@@ -53,6 +53,10 @@ const SOURCE_SYSTEM = {
     'gene-keys': 'gene-keys',
     'moon-phase': 'moon',
     numerology: 'numerology',
+    // Newly-woken axes ride under their parent tradition's selector.
+    season: 'astrology',
+    'mayan-direction': 'mayan',
+    'hd-center': 'human-design',
 };
 
 export function normalizeSystems(systems) {
