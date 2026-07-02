@@ -7,6 +7,7 @@
 import { claimsFromCoordinate } from './lenses.js';
 import { detectResonance, detectDissonance, detectIdentity, detectPolyphony, detectVedicMoon, detectChinese } from './detect.js';
 import { evidenceFor } from './language/evidence.js';
+import { livedClaims } from './language/lived.js';
 import { synastry } from './compare.js';
 import { ashtakuta } from '../systems/vedic/kuta.js';
 import { NAKSHATRA_LORE } from '../api/vedic-lore.js';
@@ -97,6 +98,31 @@ export function readingFromCoordinate(coord, { systems, evidence = false } = {})
             resonance: resonance[0] || null,
             dissonance: dissonance[0] || null,
             polyphony: polyphony[0] || null,
+        },
+    };
+}
+
+/**
+ * Synthesis reading: the natal blueprint held against how the person has been
+ * living. Natal claims and lived claims (from the distilled journal) run
+ * through the same resonance/dissonance detectors; a finding counts as
+ * Synthesis only when a lived claim meets a natal one — the moment the
+ * operational life echoes, or strains against, the original design.
+ */
+export function synthesisReading(coord, { sinceDays = 90 } = {}) {
+    const lived = livedClaims(sinceDays);
+    const claims = [...claimsFromCoordinate(coord), ...lived];
+    const involvesLived = (f) => Array.isArray(f.sources) && f.sources.includes('lived');
+    const resonance = detectResonance(claims).filter(involvesLived).sort(byStrength);
+    const dissonance = detectDissonance(claims).filter(involvesLived).sort(byStrength);
+    return {
+        schema: 'reading/synthesis/1',
+        context: 'synthesis',
+        livedDays: new Set(lived.map(c => c.provenance[0])).size,
+        findings: [...resonance, ...dissonance],
+        top: {
+            resonance: resonance[0] || null,
+            dissonance: dissonance[0] || null,
         },
     };
 }

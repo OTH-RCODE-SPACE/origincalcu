@@ -12,6 +12,7 @@ import fs from 'fs';
 import path from 'path';
 import { writeRoot, parseFrontmatter } from './vault.js';
 import { calculateMayan } from '../systems/mayan-cross/logic.js';
+import { cosmicCoordinate } from './coordinate.js';
 import { TRECENA_LORE } from '../api/trecena-lore.js';
 
 const NAWAL_LIST = ['Imox', "Iq'", "Aq'ab'al", "K'at", 'Kan', 'Kame', 'Kej', "Q'anil", 'Toj', "Tz'i'", "B'atz'", 'E', 'Aj', 'Ix', "Tz'ikin", 'Ajmaq', "No'j", 'Tijax', 'Kawoq', 'Ajpu'];
@@ -109,6 +110,19 @@ export function distillToLore(dateStr = todayStr()) {
         throw new Error('Nothing to distill yet — write a reflection for this day first.');
     }
     const s = stampFor(dateStr);
+    // The sky the day was written under, as spine gates — the transit that lets
+    // a lived day resonate with the natal blueprint (see core/language/lived.js).
+    // Noon UTC, location-independent: the Sun and Moon gates don't need a place.
+    let sunGate, moonGate;
+    try {
+        const tc = cosmicCoordinate(dateStr, '12:00', null, 0);
+        sunGate = tc.bodies?.sun?.spine?.gate;
+        moonGate = tc.bodies?.moon?.spine?.gate;
+    } catch { /* transit gates are optional */ }
+    const transitLines = [
+        Number.isInteger(sunGate) ? `transit-sun-gate: ${sunGate}` : '',
+        Number.isInteger(moonGate) ? `transit-moon-gate: ${moonGate}` : '',
+    ].filter(Boolean).join('\n');
     const dir = path.join(writeRoot(), 'weavings', 'distillations');
     fs.mkdirSync(dir, { recursive: true });
     const title = `${dateStr} — ${s.tone} ${s.nawal}`;
@@ -119,7 +133,7 @@ date: ${dateStr}
 kin: ${s.kin}
 tone: ${s.tone}
 nawal: ${s.nawal}
-trecena-nawal: ${s.trecenaNawal}
+trecena-nawal: ${s.trecenaNawal}${transitLines ? '\n' + transitLines : ''}
 source: journal
 distilled: ${todayStr()}
 ---

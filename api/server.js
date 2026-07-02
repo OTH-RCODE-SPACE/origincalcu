@@ -13,7 +13,7 @@ import { renderShort, renderOdyssey, LoreCodex, NAWAL_LORE, NUMBER_LORE, HD_STOR
 import { ZODIAC_SIGNS } from 'natalengine/astrology';
 import { cosmicCoordinate } from '../core/coordinate.js';
 import { coordinateNow, transits } from '../core/compare.js';
-import { readingFromCoordinate, readingFromPair } from '../core/reading.js';
+import { readingFromCoordinate, readingFromPair, synthesisReading } from '../core/reading.js';
 import { weaveBookOfOrigin } from '../core/weave.js';
 import { RELATIONS } from '../core/profile.js';
 import { isConfigured, accountFromToken, publicConfig, admin as supabaseAdmin } from '../core/supabase.js';
@@ -889,6 +889,26 @@ const handler = {
                     today: { kin: today.kin, tone: today.tone, nawal: today.nawal, english: today.english },
                     resonance,
                 }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        // The Synthesis — the saved Self's blueprint held against the distilled
+        // journal. Lived days that echo (or strain against) the natal design.
+        if (req.method === 'GET' && url.pathname === '/api/synthesis') {
+            try {
+                const people = await vault.listPeople();
+                const self = people.find(p => p.relation === 'Self') || null;
+                if (!self || !self.date) {
+                    return new Response(JSON.stringify({ ok: false, error: 'Weave a Self with a birth date to see the Synthesis.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+                }
+                const coordinate = cosmicCoordinate(self.date, self.time || '12:00', self.anchorCity || self.birthplace || null, self.anchorTz ?? 0);
+                const synthesis = synthesisReading(coordinate);
+                if (!synthesis.livedDays) {
+                    return new Response(JSON.stringify({ ok: false, error: 'No distilled days yet — distill a journal entry to begin the Synthesis.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+                }
+                return new Response(JSON.stringify({ ok: true, synthesis }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }

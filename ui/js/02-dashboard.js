@@ -100,6 +100,7 @@ async function loadDashboard() {
         console.error('Dashboard error:', e);
     }
     loadOriginDayName();
+    loadSynthesis();
     loadWeaver();
     loadNextStep();
     loadLoreHealth();
@@ -125,6 +126,35 @@ async function loadOriginDayName() {
             ${n.epithet ? `<div class="text-sm text-amber-200/80 italic mt-0.5">${esc(n.epithet)}</div>` : ''}
             ${n.essence ? `<p class="text-sm text-gray-300 leading-relaxed mt-3 max-w-3xl">${esc(n.essence)}</p>` : ''}
             ${n.line ? `<div class="text-xs text-gray-500 mt-3">${esc(n.line)}</div>` : ''}
+        </div>`;
+    } catch (e) { host.innerHTML = ''; }
+}
+
+// ── The Synthesis ────────────────────────────────────────────────────────────
+// The saved Self's blueprint held against the distilled journal: lived days
+// whose sky echoed a natal archetype or tone. Silent until there is something
+// to show (no Self, or no distilled days yet).
+async function loadSynthesis() {
+    const host = document.getElementById('synthesisPanel');
+    if (!host) return;
+    try {
+        const data = await (await fetch('/api/synthesis')).json();
+        if (!data.ok || !data.synthesis?.findings?.length) { host.innerHTML = ''; return; }
+        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        const rows = data.synthesis.findings.slice(0, 5).map(f => {
+            const lived = (f.claims || []).find(c => /^Lived /.test(c)) || (f.claims || [])[0] || '';
+            const natal = (f.claims || []).find(c => !/^Lived /.test(c)) || '';
+            const tone = f.kind === 'dissonance' ? 'text-amber-200/80' : 'text-emerald-200/80';
+            const icon = f.kind === 'dissonance' ? '⇄' : '↔';
+            return `<div class="flex items-start gap-2 text-sm">
+                <span class="${tone} mt-0.5">${icon}</span>
+                <span class="text-gray-300">${esc(lived)}${natal ? ` <span class="text-gray-500">— echoes</span> ${esc(natal)}` : ''}</span>
+            </div>`;
+        }).join('');
+        host.innerHTML = `<div class="glow-card mb-6" style="background:linear-gradient(135deg,rgba(6,78,59,.18),rgba(76,29,149,.16))">
+            <div class="text-[10px] uppercase tracking-[0.2em] text-emerald-300/70 mb-1">🕸️ The Synthesis</div>
+            <p class="text-xs text-gray-500 mb-3">Across ${data.synthesis.livedDays} distilled day${data.synthesis.livedDays === 1 ? '' : 's'}, where your living has echoed your design.</p>
+            <div class="space-y-2">${rows}</div>
         </div>`;
     } catch (e) { host.innerHTML = ''; }
 }
