@@ -13,7 +13,7 @@ import { renderShort, renderOdyssey, LoreCodex, NAWAL_LORE, NUMBER_LORE, HD_STOR
 import { ZODIAC_SIGNS } from 'natalengine/astrology';
 import { cosmicCoordinate } from '../core/coordinate.js';
 import { coordinateNow, transits } from '../core/compare.js';
-import { readingFromCoordinate, readingFromPair, synthesisReading } from '../core/reading.js';
+import { readingFromCoordinate, readingFromPair, synthesisReading, weatherReading } from '../core/reading.js';
 import { weaveBookOfOrigin } from '../core/weave.js';
 import { RELATIONS } from '../core/profile.js';
 import { isConfigured, accountFromToken, publicConfig, admin as supabaseAdmin } from '../core/supabase.js';
@@ -557,7 +557,7 @@ const handler = {
                 const momentCoord = moment
                     ? cosmicCoordinate(moment.date, moment.time, moment.city, moment.timezone)
                     : coordinateNow();
-                return new Response(JSON.stringify({ ok: true, transit: transits(natalCoord, momentCoord) }), { headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, transit: transits(natalCoord, momentCoord), weather: weatherReading(natalCoord, momentCoord).findings }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Transit error:', error);
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });

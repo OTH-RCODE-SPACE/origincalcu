@@ -234,6 +234,27 @@ async function loadTransits(natal, panelId = 'transitPanel') {
                 </div>
                 <div class="actReading hidden mt-3 pt-3 border-t border-gray-700/70 text-[13px] leading-relaxed space-y-2 text-gray-300">${synthBridge(b)}</div>
             </div>`).join('');
+        // Elemental weather — today's sky speaking the claim language against
+        // this design (element/tempo/tone/gate resonance and tension).
+        const weatherLine = (f) => {
+            const today = (f.claims || []).find(c => /^Today — /.test(c)) || (f.claims || [])[0] || '';
+            const yours = (f.claims || []).find(c => !/^Today — /.test(c)) || '';
+            const dis = f.kind === 'dissonance';
+            const icon = dis ? '⇄' : '↔';
+            const tone = dis ? 'text-amber-300' : 'text-cyan-300';
+            const verb = dis ? 'pulls against' : 'meets';
+            const todayTxt = today.replace(/^Today — /, "Today's ");
+            return `<div class="flex items-start gap-2 text-sm">
+                <span class="${tone} mt-0.5">${icon}</span>
+                <span class="text-gray-300">${todayTxt} <span class="text-gray-500">${verb}</span> ${yours}${dis && f.medicine ? ` <span class="text-amber-200/70 italic">— ${f.medicine}</span>` : ''}</span>
+            </div>`;
+        };
+        const weather = (data.weather || []).slice(0, 6).map(weatherLine).join('');
+        const weatherHtml = weather ? `
+            <div class="mt-4 pt-4 border-t border-gray-800">
+                <div class="text-xs uppercase tracking-widest text-cyan-300/80 mb-3">🌤️ Elemental weather</div>
+                <div class="space-y-2">${weather}</div>
+            </div>` : '';
         const L = t.lunar;
         // Each moon card opens its full enriched reading: the phase cards open the
         // moon-phase note, the lunar-return card opens the natal Moon sign's note.
@@ -271,6 +292,7 @@ async function loadTransits(natal, panelId = 'transitPanel') {
             ${acts ? `<div class="mb-3"><div class="text-xs uppercase tracking-widest text-gray-500 mb-2">Activations</div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${acts}</div></div>` : ''}
             ${bridges ? `<div><div class="text-xs uppercase tracking-widest text-gray-500 mb-2">Bridged channels</div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${bridges}</div></div>` : ''}
             ${!acts && !bridges ? '<p class="text-gray-600 text-sm">No direct activations today — a quiet sky.</p>' : ''}
+            ${weatherHtml}
             ${lunarHtml}`;
     } catch (e) {
         el.innerHTML = `<p class="text-gray-600 text-sm">Transits unavailable: ${e.message}</p>`;

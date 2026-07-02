@@ -8,7 +8,7 @@ import { claimsFromCoordinate } from './lenses.js';
 import { detectResonance, detectDissonance, detectIdentity, detectPolyphony, detectVedicMoon, detectChinese } from './detect.js';
 import { evidenceFor } from './language/evidence.js';
 import { livedClaims } from './language/lived.js';
-import { synastry } from './compare.js';
+import { synastry, coordinateNow } from './compare.js';
 import { ashtakuta } from '../systems/vedic/kuta.js';
 import { NAKSHATRA_LORE } from '../api/vedic-lore.js';
 import { kinToTzolkin } from '../systems/mayan-cross/logic.js';
@@ -119,6 +119,60 @@ export function synthesisReading(coord, { sinceDays = 90 } = {}) {
         schema: 'reading/synthesis/1',
         context: 'synthesis',
         livedDays: new Set(lived.map(c => c.provenance[0])).size,
+        findings: [...resonance, ...dissonance],
+        top: {
+            resonance: resonance[0] || null,
+            dissonance: dissonance[0] || null,
+        },
+    };
+}
+
+// Today's sky, spoken as claims: the same lens registry over the transit
+// coordinate, with every provenance id prefixed 'transit.' so a transit claim
+// and its natal twin are always disjoint (uniform prefix over per-id renaming —
+// simpler, and the honesty is in the disjointness, not the string), and weight
+// halved — the sky is a passing mood, not a birth. Statements are prefixed so
+// they read as the weather, not the chart.
+function transitClaims(momentCoord) {
+    return claimsFromCoordinate(momentCoord)
+        // A moment in the sky has no aura type and no birthplace, so the
+        // human-design (type) and ascendant claims are meaningless as weather —
+        // they are birth properties, not properties of the day. Drop them;
+        // everything else (where the Sun/Moon/planets are, the day's nawal and
+        // tone, the year's element) is genuine weather.
+        .filter(c => c.source !== 'human-design' && !c.provenance.some(p => p.startsWith('ascendant')))
+        .map(c => ({
+            ...c,
+            statement: `Today — ${c.statement}`,
+            provenance: c.provenance.map(p => `transit.${p}`),
+            weight: c.weight * 0.5,
+        }));
+}
+
+// A finding is weather only when the sky (transit) meets the chart (natal):
+// its provenance must carry both a transit id and a non-transit one. The
+// synthesis loop filters by source ('lived'); weather filters by provenance,
+// because transit claims keep their lens's source.
+const involvesTransit = (f) => {
+    const prov = f.provenance || [];
+    return prov.some(p => String(p).startsWith('transit.')) && prov.some(p => !String(p).startsWith('transit.'));
+};
+
+/**
+ * Weather reading: today's sky held against the natal blueprint. The transit
+ * coordinate speaks the same claim language, run through the same detectors; a
+ * finding counts as weather only when a transit claim meets a natal one — the
+ * moment the sky echoes, or pulls against, who you are. Identity and polyphony
+ * are natal-only concepts and don't apply.
+ */
+export function weatherReading(natalCoord, momentCoord = coordinateNow()) {
+    const claims = [...claimsFromCoordinate(natalCoord), ...transitClaims(momentCoord)];
+    const resonance = detectResonance(claims).filter(involvesTransit).sort(byStrength);
+    const dissonance = detectDissonance(claims).filter(involvesTransit).sort(byStrength);
+    return {
+        schema: 'reading/weather/1',
+        context: 'weather',
+        date: momentCoord.moment?.date || null,
         findings: [...resonance, ...dissonance],
         top: {
             resonance: resonance[0] || null,
