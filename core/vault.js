@@ -61,6 +61,43 @@ export function parseFrontmatter(text) {
 }
 
 /**
+ * Axis definitions from the vault's language/ room: { axis -> { axis, values,
+ * map, tension } }. The correspondence tables and tension prose that used to
+ * be hardcoded in the lenses and detectors live here as authorable notes, so
+ * the language of the codex is itself lore. `map`, `tension` and `values` are
+ * JSON-encoded in the note frontmatter (the flat parser leaves them as
+ * strings; we parse them here). Missing room = empty map; every consumer keeps
+ * a built-in fallback, so the codex works with no vault at all.
+ */
+let _axesCache = null;
+export function loadAxes(dir) {
+    const isDefault = dir === undefined;
+    if (isDefault && _axesCache) return _axesCache;
+    const root = dir || path.join(VAULT_DIR, 'language');
+    const axes = {};
+    if (fs.existsSync(root)) {
+        const json = (s) => {
+            if (s === undefined || s === null) return undefined;
+            if (typeof s !== 'string') return s;
+            try { return JSON.parse(s); } catch { return undefined; }
+        };
+        for (const file of fs.readdirSync(root)) {
+            if (!file.endsWith('.md')) continue;
+            const f = parseFrontmatter(fs.readFileSync(path.join(root, file), 'utf-8'));
+            if (!f.axis) continue;
+            axes[f.axis] = {
+                axis: f.axis,
+                values: json(f.values),
+                map: json(f.map),
+                tension: json(f.tension),
+            };
+        }
+    }
+    if (isDefault) _axesCache = axes;
+    return axes;
+}
+
+/**
  * Spine overrides from the vault: { number -> { gateName, theme, hexagram,
  * shadow, gift, siddhi, rudd: {...} } }. Missing vault = empty map; the
  * engine falls back to its built-in lore.

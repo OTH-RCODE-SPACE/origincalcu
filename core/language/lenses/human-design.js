@@ -3,9 +3,11 @@
  * bodygraph's center topology, one composite measurement distinct from any
  * single longitude.
  */
+import { loadAxes } from '../../vault.js';
 import { claim } from '../claim.js';
 
-const TYPE_TEMPO = {
+// Authored in ORIGIN-LORE/language/tempo.md; the literal is the fallback.
+const TYPE_TEMPO = loadAxes().tempo?.map?.['human-design.type'] || {
     'Manifestor': 'initiating',
     'Generator': 'sustaining',
     'Manifesting Generator': 'sustaining',

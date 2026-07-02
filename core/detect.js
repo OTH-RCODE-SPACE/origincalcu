@@ -10,6 +10,8 @@
  * The honesty rule: resonance and dissonance require disjoint provenance.
  */
 
+import { loadAxes } from './vault.js';
+
 // Classical element relations: fire+air and earth+water flow together;
 // every other cross-pairing is a lived tension worth naming.
 const ELEMENT_TENSION = {
@@ -23,7 +25,14 @@ const TEMPO_TENSION = {
     'adapting|initiating': 'One voice in you starts the race, another waits for the weather to turn. Neither is wrong — learn which moment belongs to which.',
 };
 
-const TENSION_TABLES = { element: ELEMENT_TENSION, tempo: TEMPO_TENSION };
+// The tension prose is authored in ORIGIN-LORE/language/. Each vault axis note
+// overrides the built-in table; a missing note falls back to the literal above,
+// so the detectors work with no vault at all.
+const _axes = loadAxes();
+const TENSION_TABLES = {
+    element: _axes.element?.tension || ELEMENT_TENSION,
+    tempo: _axes.tempo?.tension || TEMPO_TENSION,
+};
 
 const tensionKey = (a, b) => [String(a), String(b)].sort().join('|');
 const provDisjoint = (a, b) => !a.some(p => b.includes(p));

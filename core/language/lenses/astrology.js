@@ -2,13 +2,17 @@
  * Astrology lens — element per luminary, tempo from the Sun's modality.
  */
 import { ZODIAC_SIGNS } from 'natalengine/astrology';
+import { loadAxes } from '../../vault.js';
 import { claim } from '../claim.js';
 
 const SIGN_ELEMENT = Object.fromEntries(ZODIAC_SIGNS.map(s => [s.name, s.element]));
 const SIGN_MODALITY = Object.fromEntries(ZODIAC_SIGNS.map(s => [s.name, s.modality]));
 
-// How a system says you move through time.
-const MODALITY_TEMPO = { Cardinal: 'initiating', Fixed: 'sustaining', Mutable: 'adapting' };
+// How a system says you move through time. The correspondence is authored in
+// ORIGIN-LORE/language/tempo.md; the literal here is the fallback when the
+// vault note is absent.
+const MODALITY_TEMPO = loadAxes().tempo?.map?.['astrology.modality']
+    || { Cardinal: 'initiating', Fixed: 'sustaining', Mutable: 'adapting' };
 
 export function claims(coord) {
     const out = [];
