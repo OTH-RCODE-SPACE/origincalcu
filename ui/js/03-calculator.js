@@ -19,7 +19,7 @@ async function calculateOrigin() {
     try {
         const systems = selectedSystems();
         const gender = document.getElementById('calcGender')?.value || undefined;
-        const payload = JSON.stringify({ date, time, city, timezone: parseFloat(timezone), systems, gender, evidence: true });
+        const payload = JSON.stringify({ date, time, city, timezone: parseFloat(timezone), systems, gender, evidence: true, narrate: true });
         const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload };
         const [calcRes, coordRes] = await Promise.all([
             fetch('/api/calculate', opts),
@@ -42,11 +42,15 @@ async function calculateOrigin() {
 
 // ── The Weave: findings from the reading engine ──
 const FINDING_STYLES = {
-    identity:   { border: 'border-indigo-500/40', label: 'text-indigo-300', icon: '🧬', title: 'One coordinate, three tongues' },
+    identity:   { border: 'border-indigo-500/40', label: 'text-indigo-300', icon: '🧬', title: 'One string, many hats' },
     resonance:  { border: 'border-emerald-500/40', label: 'text-emerald-300', icon: '🔔', title: 'Resonance — independent agreement' },
     dissonance: { border: 'border-amber-500/40', label: 'text-amber-300', icon: '⚡', title: 'Dissonance — a tension to hold' },
-    polyphony:  { border: 'border-pink-500/40', label: 'text-pink-300', icon: '🗣️', title: 'Polyphony — the traditions disagree' },
+    polyphony:  { border: 'border-pink-500/40', label: 'text-pink-300', icon: '🗣️', title: 'Polyphony — divergent vocabularies' },
 };
+
+// Prose comes from the tongue (core/language/tongue.js) — the panel styles it,
+// it never composes it. The fallback is bare quoted claims, not a sentence.
+const narrationLine = (f) => f.narration?.line || (f.claims || []).join(' · ');
 
 // A collapsed "sources" drawer beneath a finding — the cited corpus quotes the
 // reading rests on. Renders nothing when the finding carries no evidence.
@@ -72,22 +76,17 @@ function renderFindings(findings) {
             body = `<div class="text-white font-semibold mb-1">${f.body === 'ascendant' ? 'Rising' : f.body === 'moon-vedic' ? 'The Moon, two zodiacs' : f.body[0].toUpperCase() + f.body.slice(1)}</div>
                     <ul class="text-sm text-gray-300 space-y-1">${f.hats.map(h => `<li>· ${h}</li>`).join('')}</ul>`;
         } else if (f.kind === 'resonance') {
-            const claims = (f.claims || []).join(' · ');
             body = `<div class="text-white font-semibold mb-1">${f.value}${f.axis ? ` <span class="text-xs text-gray-500">(${f.axis})</span>` : ''}</div>
-                    <p class="text-sm text-gray-300">${claims}</p>
-                    <p class="text-xs text-gray-500 mt-1">${(f.claims || []).length} independent directions — reinforced, trust it.</p>`;
+                    <p class="text-sm text-gray-300">${narrationLine(f)}</p>`;
         } else if (f.kind === 'dissonance') {
-            const poles = f.claimsByPole
-                ? f.poles.map(p => `<span class="text-white">${p}</span>: <span class="text-gray-300">${f.claimsByPole[p].join(', ')}</span>`).join(' <span class="text-amber-400 font-bold">⇄</span> ')
-                : (f.claims || []).join(' against ');
-            body = `<p class="text-sm">${poles}</p>
+            body = `<p class="text-sm text-gray-300">${narrationLine(f)}</p>
                     ${f.medicine ? `<p class="text-xs text-amber-200/80 italic mt-2">${f.medicine}</p>` : ''}`;
         } else if (f.kind === 'polyphony') {
             const rows = ['shadow', 'gift', 'siddhi'].map(k =>
                 `<tr><td class="pr-3 text-gray-500">${k}</td><td class="pr-3 text-white">${f.voices.codex[k] || '—'}</td><td class="text-pink-200">${f.voices.engine[k] || '—'}</td></tr>`).join('');
             body = `<div class="text-white font-semibold mb-2">Gene Key ${f.archetype}</div>
                     <table class="text-xs"><tr class="text-gray-500"><td></td><td class="pr-3">codex voice</td><td>engine voice</td></tr>${rows}</table>
-                    <p class="text-xs text-gray-500 mt-2 italic">Hold all of them — the disagreement is part of the teaching.</p>`;
+                    <p class="text-xs text-gray-500 mt-2 italic">${narrationLine(f)}</p>`;
         }
         return `<div class="p-5 bg-gray-900 rounded-2xl border ${s.border}">
             <div class="text-xs uppercase tracking-widest ${s.label} mb-2">${s.icon} ${s.title}</div>
@@ -235,18 +234,14 @@ async function loadTransits(natal, panelId = 'transitPanel') {
                 <div class="actReading hidden mt-3 pt-3 border-t border-gray-700/70 text-[13px] leading-relaxed space-y-2 text-gray-300">${synthBridge(b)}</div>
             </div>`).join('');
         // Elemental weather — today's sky speaking the claim language against
-        // this design (element/tempo/tone/gate resonance and tension).
+        // this design. The sentence comes from the tongue; this styles it.
         const weatherLine = (f) => {
-            const today = (f.claims || []).find(c => /^Today — /.test(c)) || (f.claims || [])[0] || '';
-            const yours = (f.claims || []).find(c => !/^Today — /.test(c)) || '';
             const dis = f.kind === 'dissonance';
             const icon = dis ? '⇄' : '↔';
             const tone = dis ? 'text-amber-300' : 'text-cyan-300';
-            const verb = dis ? 'pulls against' : 'meets';
-            const todayTxt = today.replace(/^Today — /, "Today's ");
             return `<div class="flex items-start gap-2 text-sm">
                 <span class="${tone} mt-0.5">${icon}</span>
-                <span class="text-gray-300">${todayTxt} <span class="text-gray-500">${verb}</span> ${yours}${dis && f.medicine ? ` <span class="text-amber-200/70 italic">— ${f.medicine}</span>` : ''}</span>
+                <span class="text-gray-300">${narrationLine(f)}${f.narration?.medicine ? ` <span class="text-amber-200/70 italic">— ${f.narration.medicine}</span>` : ''}</span>
             </div>`;
         };
         const weather = (data.weather || []).slice(0, 6).map(weatherLine).join('');

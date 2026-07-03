@@ -157,14 +157,15 @@ async function loadSynthesis() {
         // The loop has run; zero findings is an honest, quiet result — no coach.
         if (!data.synthesis?.findings?.length) { host.innerHTML = ''; return; }
         const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        // The sentence comes from the tongue (echoes / strains against);
+        // this panel only styles it.
         const rows = data.synthesis.findings.slice(0, 5).map(f => {
-            const lived = (f.claims || []).find(c => /^Lived /.test(c)) || (f.claims || [])[0] || '';
-            const natal = (f.claims || []).find(c => !/^Lived /.test(c)) || '';
             const tone = f.kind === 'dissonance' ? 'text-amber-200/80' : 'text-emerald-200/80';
             const icon = f.kind === 'dissonance' ? '⇄' : '↔';
+            const line = f.narration?.line || (f.claims || []).join(' · ');
             return `<div class="flex items-start gap-2 text-sm">
                 <span class="${tone} mt-0.5">${icon}</span>
-                <span class="text-gray-300">${esc(lived)}${natal ? ` <span class="text-gray-500">— echoes</span> ${esc(natal)}` : ''}</span>
+                <span class="text-gray-300">${esc(line)}${f.narration?.medicine ? ` <span class="text-amber-200/60 italic">— ${esc(f.narration.medicine)}</span>` : ''}</span>
             </div>`;
         }).join('');
         host.innerHTML = `<div class="glow-card mb-6" style="background:linear-gradient(135deg,rgba(6,78,59,.18),rgba(76,29,149,.16))">
@@ -206,14 +207,15 @@ function renderAttested(data) {
                 }).join('')}
             </div>
         </div>`).join('');
+    // The sentence comes from the tongue (in tune with / beats against);
+    // this panel only styles it.
     const findings = (data.findings || []).slice(0, 3).map(f => {
-        const mine = (f.claims || []).find(c => /^You say:/.test(c)) || '';
-        const sky = (f.claims || []).find(c => !/^You say:/.test(c)) || '';
         const tone = f.kind === 'dissonance' ? 'text-amber-200/80' : 'text-emerald-200/80';
         const icon = f.kind === 'dissonance' ? '⇄' : '↔';
+        const line = f.narration?.line || (f.claims || []).join(' · ');
         return `<div class="flex items-start gap-2 text-sm">
             <span class="${tone} mt-0.5">${icon}</span>
-            <span class="text-gray-300">${esc(mine)}${sky ? ` <span class="text-gray-500">— the sky says</span> ${esc(sky)}` : ''}</span>
+            <span class="text-gray-300">${esc(line)}${f.narration?.medicine ? ` <span class="text-amber-200/60 italic">— ${esc(f.narration.medicine)}</span>` : ''}</span>
         </div>`;
     }).join('');
     const findingsBlock = findings ? `
