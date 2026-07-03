@@ -100,6 +100,9 @@ async function journeyNorth(wove, bondsUpdated) {
     note.textContent = wove
         ? `${jState.name} is woven into the vault — ${bondsUpdated} bond${bondsUpdated === 1 ? '' : 's'} rewoven. Their thread now glows in the constellation.`
         : 'Walking North without weaving — the constellation shows the circle as it stands.';
+    // The Weaver's Account only makes sense for your own reading — offer it
+    // only when this journey just wove Self, not a third party's profile.
+    document.getElementById('jSelfAttestedLink')?.classList.toggle('hidden', !(wove && jState.relation === 'Self'));
     try {
         const res = await fetch('/api/people');
         const data = await res.json();

@@ -13,9 +13,10 @@ import { renderShort, renderOdyssey, LoreCodex, NAWAL_LORE, NUMBER_LORE, HD_STOR
 import { ZODIAC_SIGNS } from 'natalengine/astrology';
 import { cosmicCoordinate } from '../core/coordinate.js';
 import { coordinateNow, transits } from '../core/compare.js';
-import { readingFromCoordinate, readingFromPair, synthesisReading, weatherReading } from '../core/reading.js';
+import { readingFromCoordinate, readingFromPair, synthesisReading, weatherReading, selfReading } from '../core/reading.js';
 import { weaveBookOfOrigin } from '../core/weave.js';
-import { RELATIONS } from '../core/profile.js';
+import { RELATIONS, setAttested, readAttested } from '../core/profile.js';
+import { ATTESTED_QUESTIONS } from '../core/language/attested.js';
 import { isConfigured, accountFromToken, publicConfig, admin as supabaseAdmin } from '../core/supabase.js';
 import { vaultFor } from '../core/vault-access.js';
 import { ensureAccount, getAccount, updateAccount, deleteAccount } from '../core/store.js';
@@ -284,7 +285,7 @@ const handler = {
         if (req.method === 'POST' && url.pathname === '/api/calculate') {
             try {
                 const body = await req.json();
-                const { date, time, city, timezone, systems, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, evidence } = body;
+                const { date, time, city, timezone, systems, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, evidence } = body;
 
                 const hd = calculateHD(date, time, city, timezone);
                 const mayan = calculateMayan(date, time, city, timezone);
@@ -303,7 +304,7 @@ const handler = {
                 const cross = getCross(mayan);
 
                 // Synthesis is rendered from detected findings, not concatenation
-                const coordinate = cosmicCoordinate(date, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex);
+                const coordinate = cosmicCoordinate(date, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex);
                 // The precise natal phase (Sun–Moon elongation) supersedes the
                 // date-only approximation; fall back to it only if unavailable.
                 const moonPhase = coordinate.moonPhase;
@@ -341,8 +342,8 @@ const handler = {
 
         if (req.method === 'POST' && url.pathname === '/api/coordinate') {
             try {
-                const { date, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex } = await req.json();
-                const coordinate = cosmicCoordinate(date, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex);
+                const { date, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex } = await req.json();
+                const coordinate = cosmicCoordinate(date, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex);
                 return new Response(JSON.stringify({ ok: true, coordinate }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Coordinate error:', error);
@@ -505,7 +506,7 @@ const handler = {
         if (req.method === 'POST' && url.pathname === '/api/origin-card') {
             try {
                 const body = await req.json();
-                const { name, date, time, city, timezone, systems, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex } = body;
+                const { name, date, time, city, timezone, systems, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex } = body;
 
                 const hd = calculateHD(date, time, city, timezone);
                 const mayan = calculateMayan(date, time, city, timezone);
@@ -520,7 +521,7 @@ const handler = {
                 const currentTzolkin = getCurrentTzolkinDate();
                 const dailyResonance = calculateDailyResonance(mayan.kin, currentTzolkin.kin);
 
-                const coordinate = cosmicCoordinate(date, time, city, timezone, undefined, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex);
+                const coordinate = cosmicCoordinate(date, time, city, timezone, undefined, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex);
                 // Precise natal phase from the coordinate; date-only as fallback.
                 const lunarPhase = coordinate.moonPhase ? coordinate.moonPhase.label : calculateLunarPhase(date);
                 const naturalRhythm = { sabbat, lunarPhase, totem };
@@ -553,7 +554,7 @@ const handler = {
         if (req.method === 'POST' && url.pathname === '/api/transit') {
             try {
                 const { natal, moment } = await req.json();
-                const natalCoord = cosmicCoordinate(natal.date, natal.time, natal.city, natal.timezone, natal.gender, natal.enneagramType, natal.tarotCard, natal.runeIndex, natal.oghamIndex, natal.figureIndex);
+                const natalCoord = cosmicCoordinate(natal.date, natal.time, natal.city, natal.timezone, natal.gender, natal.enneagramType, natal.tarotCard, natal.runeIndex, natal.oghamIndex, natal.figureIndex, natal.nakshatraIndex, natal.sephirahIndex, natal.pathIndex);
                 const momentCoord = moment
                     ? cosmicCoordinate(moment.date, moment.time, moment.city, moment.timezone)
                     : coordinateNow();
@@ -567,8 +568,8 @@ const handler = {
         if (req.method === 'POST' && url.pathname === '/api/synastry') {
             try {
                 const { a, b, relation, evidence } = await req.json();
-                const ca = cosmicCoordinate(a.date, a.time, a.city, a.timezone, a.gender, a.enneagramType, a.tarotCard, a.runeIndex, a.oghamIndex, a.figureIndex);
-                const cb = cosmicCoordinate(b.date, b.time, b.city, b.timezone, b.gender, b.enneagramType, b.tarotCard, b.runeIndex, b.oghamIndex, b.figureIndex);
+                const ca = cosmicCoordinate(a.date, a.time, a.city, a.timezone, a.gender, a.enneagramType, a.tarotCard, a.runeIndex, a.oghamIndex, a.figureIndex, a.nakshatraIndex, a.sephirahIndex, a.pathIndex);
+                const cb = cosmicCoordinate(b.date, b.time, b.city, b.timezone, b.gender, b.enneagramType, b.tarotCard, b.runeIndex, b.oghamIndex, b.figureIndex, b.nakshatraIndex, b.sephirahIndex, b.pathIndex);
                 const pair = readingFromPair(ca, cb, relation || null, { evidence: !!evidence });
                 const chinese = chineseCompatibility(calculateChinese(a.date), calculateChinese(b.date));
                 const bazi = baziCompatibility(calculateBazi(a.date, a.time), calculateBazi(b.date, b.time));
@@ -856,6 +857,8 @@ const handler = {
                     { key: 'runes', name: 'Elder Futhark', glyph: 'ᚠ', blurb: '24 runes — the ancient Germanic oracle.' },
                     { key: 'ogham', name: 'Ogham', glyph: '᚛', blurb: '20 tree-letters — the Celtic oracle.' },
                     { key: 'geomancy', name: 'Geomancy', glyph: ':·:', blurb: '16 figures — the earth oracle.' },
+                    { key: 'nakshatra', name: 'Nakshatra', glyph: '☽', blurb: '27 lunar mansions — the Moon\'s nightly stations.' },
+                    { key: 'kabbalah', name: 'Kabbalah', glyph: 'עץ', blurb: '10 Sephiroth + 22 paths — the Tree of Life.' },
                 ]
             }), { headers: { 'Content-Type': 'application/json' } });
         }
@@ -915,6 +918,30 @@ const handler = {
                 return new Response(JSON.stringify({ ok: true, synthesis }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        // The Weaver's Account — five questions about who you are, compared
+        // against what the sky measured. GET returns the question set, what's
+        // already answered, and any confirmation/friction findings; POST saves
+        // one answer (value: null clears it) and returns the same, refreshed.
+        if (url.pathname === '/api/attested') {
+            try {
+                const people = await vault.listPeople();
+                const self = people.find(p => p.relation === 'Self') || null;
+                if (!self || !self.date) {
+                    return new Response(JSON.stringify({ ok: false, reason: 'no-self', error: 'Weave a Self with a birth date to answer the Weaver\'s Account.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+                }
+                if (req.method === 'POST') {
+                    const { axis, value } = await req.json();
+                    setAttested(self.name, axis, value ?? null);
+                }
+                const answered = readAttested(self.name);
+                const coordinate = cosmicCoordinate(self.date, self.time || '12:00', self.anchorCity || self.birthplace || null, self.anchorTz ?? 0);
+                const self_ = selfReading(coordinate, answered);
+                return new Response(JSON.stringify({ ok: true, questions: ATTESTED_QUESTIONS, answered, findings: self_.findings }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: req.method === 'POST' ? 400 : 500 });
             }
         }
 

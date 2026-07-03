@@ -18,6 +18,7 @@ import { cosmicCoordinate } from './coordinate.js';
 import { readingFromCoordinate, readingFromPair } from './reading.js';
 import { weaveBookOfOrigin } from './weave.js';
 import { renderOdyssey, renderRelationsChapter } from '../api/interpret.js';
+import { ATTESTED_QUESTIONS } from './language/attested.js';
 
 const peopleDir = () => path.join(writeRoot(), 'people');
 const sanitize = (s) => String(s).replace(/[\\/:*?"<>|]/g, '');
@@ -412,6 +413,45 @@ export function setGroups(name, groups) {
     }
     fs.writeFileSync(file, text);
     return clean;
+}
+
+/** Insert, update, or remove a single frontmatter line, anchored after `person:`
+ * when the key doesn't exist yet — the same patch-in-place style as setGroups. */
+function upsertFrontmatterLine(text, key, value) {
+    const re = new RegExp(`^${key}: .*$`, 'm');
+    if (value == null || value === '') {
+        return re.test(text) ? text.replace(new RegExp(`^${key}: .*\\n`, 'm'), '') : text;
+    }
+    const line = `${key}: ${value}`;
+    return re.test(text) ? text.replace(re, line) : text.replace(/^(person: .*)$/m, `$1\n${line}`);
+}
+
+/**
+ * Set (or clear, with value = null) one attested answer on a person's profile
+ * — the Weaver's Account testimony that lets a natal reading confirm or clash
+ * with what someone says about themselves. Same enumerated-value contract as
+ * every other claim: only a value from that question's options is accepted.
+ */
+export function setAttested(name, axis, value) {
+    const q = ATTESTED_QUESTIONS.find(x => x.axis === axis);
+    if (!q) throw new Error(`Unknown attested axis "${axis}"`);
+    if (value != null && !q.options.some(o => o.value === value)) {
+        throw new Error(`Unknown value "${value}" for axis "${axis}"`);
+    }
+    const file = path.join(peopleDir(), `${sanitize(name)}.md`);
+    if (!fs.existsSync(file)) throw new Error(`No profile named "${name}" in the vault`);
+    fs.writeFileSync(file, upsertFrontmatterLine(fs.readFileSync(file, 'utf-8'), q.key, value));
+    return readAttested(name);
+}
+
+/** A person's currently-answered attested questions, as { axis: value }. */
+export function readAttested(name) {
+    const file = path.join(peopleDir(), `${sanitize(name)}.md`);
+    if (!fs.existsSync(file)) return {};
+    const f = parseFrontmatter(fs.readFileSync(file, 'utf-8'));
+    const out = {};
+    for (const q of ATTESTED_QUESTIONS) if (f[q.key]) out[q.axis] = f[q.key];
+    return out;
 }
 
 /**

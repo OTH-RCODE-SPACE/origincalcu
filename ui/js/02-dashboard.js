@@ -101,6 +101,7 @@ async function loadDashboard() {
     }
     loadOriginDayName();
     loadSynthesis();
+    loadAttested();
     loadWeaver();
     loadNextStep();
     loadLoreHealth();
@@ -172,6 +173,71 @@ async function loadSynthesis() {
             <div class="space-y-2">${rows}</div>
         </div>`;
     } catch (e) { host.innerHTML = ''; }
+}
+
+// ── The Weaver's Account ─────────────────────────────────────────────────────
+// Five plain questions, answered right here, that become testimony claims —
+// the fourth pillar of the claim language. Silent with no Self (that's the
+// first-run arc's job); otherwise always interactive, since this widget IS
+// the way to answer. A "Your word and the sky" line appears only once an
+// answer actually confirms or clashes with something the chart measured.
+async function loadAttested() {
+    const host = document.getElementById('attestedPanel');
+    if (!host) return;
+    try {
+        const data = await (await fetch('/api/attested')).json();
+        if (!data.ok) { host.innerHTML = ''; return; }
+        renderAttested(data);
+    } catch (e) { host.innerHTML = ''; }
+}
+
+function renderAttested(data) {
+    const host = document.getElementById('attestedPanel');
+    if (!host) return;
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const answered = data.answered || {};
+    const questions = (data.questions || []).map(q => `
+        <div>
+            <div class="text-sm text-gray-300 mb-1.5">${esc(q.question)}</div>
+            <div class="flex flex-wrap gap-1.5">
+                ${q.options.map(o => {
+                    const active = answered[q.axis] === o.value;
+                    return `<button onclick="answerAttested('${q.axis}','${o.value}')" class="px-3 py-1.5 rounded-full text-xs border transition-all ${active ? 'bg-purple-600 text-white border-purple-500' : 'bg-gray-800 text-gray-400 border-gray-700 hover:border-purple-500/40'}">${esc(o.label)}</button>`;
+                }).join('')}
+            </div>
+        </div>`).join('');
+    const findings = (data.findings || []).slice(0, 3).map(f => {
+        const mine = (f.claims || []).find(c => /^You say:/.test(c)) || '';
+        const sky = (f.claims || []).find(c => !/^You say:/.test(c)) || '';
+        const tone = f.kind === 'dissonance' ? 'text-amber-200/80' : 'text-emerald-200/80';
+        const icon = f.kind === 'dissonance' ? '⇄' : '↔';
+        return `<div class="flex items-start gap-2 text-sm">
+            <span class="${tone} mt-0.5">${icon}</span>
+            <span class="text-gray-300">${esc(mine)}${sky ? ` <span class="text-gray-500">— the sky says</span> ${esc(sky)}` : ''}</span>
+        </div>`;
+    }).join('');
+    const findingsBlock = findings ? `
+        <div class="mt-4 pt-4 border-t border-gray-800">
+            <div class="text-xs uppercase tracking-widest text-purple-300/70 mb-2">Your word and the sky</div>
+            <div class="space-y-2">${findings}</div>
+        </div>` : '';
+    host.innerHTML = `<div class="glow-card mb-6" style="background:linear-gradient(135deg,rgba(88,28,135,.18),rgba(30,64,175,.14))">
+        <div class="text-[10px] uppercase tracking-[0.2em] text-purple-300/70 mb-1">🪞 The Weaver's Account</div>
+        <p class="text-xs text-gray-500 mb-3">Five quick questions — the codex compares what you say with what the sky says, honestly. Skip any of them; nothing here changes anything else.</p>
+        <div class="space-y-3">${questions}</div>
+        ${findingsBlock}
+    </div>`;
+}
+
+async function answerAttested(axis, value) {
+    try {
+        const res = await fetch('/api/attested', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ axis, value }),
+        });
+        const data = await res.json();
+        if (data.ok) renderAttested(data);
+    } catch (e) { /* leave the panel as it was */ }
 }
 
 // ── Journey-aware nudge ──────────────────────────────────────────────────────

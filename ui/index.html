@@ -183,6 +183,9 @@
                 <!-- THE SYNTHESIS — lived days that echo the natal blueprint -->
                 <div id="synthesisPanel"></div>
 
+                <!-- THE WEAVER'S ACCOUNT — your own testimony against the sky -->
+                <div id="attestedPanel"></div>
+
                 <!-- Today's Energy & Trecena -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div class="lg:col-span-2 glow-card">
@@ -645,6 +648,7 @@
                     <div class="glow-card space-y-4">
                         <h3 class="text-xl font-semibold text-white">🕸️ North — The return to all our relations</h3>
                         <p id="jNorthNote" class="text-gray-500 text-sm"></p>
+                        <button id="jSelfAttestedLink" onclick="switchView('dashboard')" class="hidden text-xs text-purple-300/80 hover:text-purple-200 underline">🪞 Answer 5 questions about yourself, on the Observatory →</button>
                         <div id="jGraphHost" class="w-full" style="height:420px;"></div>
                         <div class="flex gap-3">
                             <button onclick="startJourney()" class="flex-1 py-3 bg-gray-800 border border-gray-700 text-gray-300 rounded-2xl font-medium hover:bg-gray-700 transition-all">⊕ Another journey</button>
