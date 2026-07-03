@@ -7,6 +7,7 @@
 import { claimsFromCoordinate } from './lenses.js';
 import { detectResonance, detectDissonance, detectIdentity, detectPolyphony, detectVedicMoon, detectChinese, detectEnneagram, detectTarot, detectRunes, detectOgham, detectGeomancy, detectNakshatra, detectKabbalah, detectLenormand, detectOrphic } from './detect.js';
 import { evidenceFor } from './language/evidence.js';
+import { narrateFinding } from './language/tongue.js';
 import { livedClaims } from './language/lived.js';
 import { attestedClaims } from './language/attested.js';
 import { synastry, coordinateNow } from './compare.js';
@@ -86,10 +87,11 @@ function filterClaims(claims, selected) {
 
 /**
  * Natal reading: one coordinate through all four detectors. Pass
- * `{ evidence: true }` to attach cited corpus quotes to each finding — an
- * opt-in, so the default payload is unchanged.
+ * `{ evidence: true }` to attach cited corpus quotes to each finding, and
+ * `{ narrate: true }` to attach the tongue's narration — both opt-in, so the
+ * default payload is unchanged.
  */
-export function readingFromCoordinate(coord, { systems, evidence = false } = {}) {
+export function readingFromCoordinate(coord, { systems, evidence = false, narrate = false } = {}) {
     const selected = normalizeSystems(systems);
     const claims = filterClaims(claimsFromCoordinate(coord), selected);
     const resonance = detectResonance(claims).sort(byStrength);
@@ -111,6 +113,7 @@ export function readingFromCoordinate(coord, { systems, evidence = false } = {})
     const polyphony = selected.includes('gene-keys') ? detectPolyphony(coord) : [];
     const findings = [...identity, ...resonance, ...dissonance, ...polyphony];
     if (evidence) for (const f of findings) f.evidence = evidenceFor(f);
+    if (narrate) for (const f of findings) f.narration = narrateFinding(f);
     return {
         schema: 'reading/1',
         context: 'natal',
@@ -139,11 +142,13 @@ export function synthesisReading(coord, { sinceDays = 90 } = {}) {
     const involvesLived = (f) => Array.isArray(f.sources) && f.sources.includes('lived');
     const resonance = detectResonance(claims).filter(involvesLived).sort(byStrength);
     const dissonance = detectDissonance(claims).filter(involvesLived).sort(byStrength);
+    const findings = [...resonance, ...dissonance];
+    for (const f of findings) f.narration = narrateFinding(f);
     return {
         schema: 'reading/synthesis/1',
         context: 'synthesis',
         livedDays: new Set(lived.map(c => c.provenance[0])).size,
-        findings: [...resonance, ...dissonance],
+        findings,
         top: {
             resonance: resonance[0] || null,
             dissonance: dissonance[0] || null,
@@ -166,10 +171,12 @@ export function selfReading(coord, answers = {}) {
     const involvesAttested = (f) => Array.isArray(f.sources) && f.sources.includes('weaver');
     const resonance = detectResonance(claims).filter(involvesAttested).sort(byStrength);
     const dissonance = detectDissonance(claims).filter(involvesAttested).sort(byStrength);
+    const findings = [...resonance, ...dissonance];
+    for (const f of findings) f.narration = narrateFinding(f);
     return {
         schema: 'reading/self/1',
         context: 'self',
-        findings: [...resonance, ...dissonance],
+        findings,
         top: {
             resonance: resonance[0] || null,
             dissonance: dissonance[0] || null,
@@ -219,11 +226,13 @@ export function weatherReading(natalCoord, momentCoord = coordinateNow()) {
     const claims = [...claimsFromCoordinate(natalCoord), ...transitClaims(momentCoord)];
     const resonance = detectResonance(claims).filter(involvesTransit).sort(byStrength);
     const dissonance = detectDissonance(claims).filter(involvesTransit).sort(byStrength);
+    const findings = [...resonance, ...dissonance];
+    for (const f of findings) f.narration = narrateFinding(f);
     return {
         schema: 'reading/weather/1',
         context: 'weather',
         date: momentCoord.moment?.date || null,
-        findings: [...resonance, ...dissonance],
+        findings,
         top: {
             resonance: resonance[0] || null,
             dissonance: dissonance[0] || null,
@@ -235,7 +244,7 @@ export function weatherReading(natalCoord, momentCoord = coordinateNow()) {
  * Pair reading (the Void Bond): the same finding vocabulary over two
  * coordinates, built from the comparison layer's mechanics.
  */
-export function readingFromPair(a, b, relation = null, { evidence = false } = {}) {
+export function readingFromPair(a, b, relation = null, { evidence = false, narrate = false } = {}) {
     const s = synastry(a, b);
     const profile = relationProfile(relation);
     const L = profile.lens;
@@ -321,6 +330,7 @@ export function readingFromPair(a, b, relation = null, { evidence = false } = {}
     }
     findings.sort(byStrength);
     if (evidence) for (const f of findings) f.evidence = evidenceFor(f);
+    if (narrate) for (const f of findings) f.narration = narrateFinding(f);
     // Ashtakuta — the Vedic 36-point compatibility, when both have a vedic block.
     const vedic = (a.vedic && b.vedic) ? ashtakuta(a.vedic, b.vedic) : null;
     const [kinA, kinB] = s.tzolkin.kins;

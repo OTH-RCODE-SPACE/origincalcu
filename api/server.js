@@ -287,7 +287,7 @@ const handler = {
         if (req.method === 'POST' && url.pathname === '/api/calculate') {
             try {
                 const body = await req.json();
-                const { date, time, city, timezone, systems, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex, evidence } = body;
+                const { date, time, city, timezone, systems, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex, evidence, narrate } = body;
 
                 const hd = calculateHD(date, time, city, timezone);
                 const mayan = calculateMayan(date, time, city, timezone);
@@ -312,7 +312,7 @@ const handler = {
                 const moonPhase = coordinate.moonPhase;
                 const lunarPhase = moonPhase ? moonPhase.label : calculateLunarPhase(date);
                 const naturalRhythm = { sabbat, lunarPhase, totem };
-                const reading = readingFromCoordinate(coordinate, { systems, evidence: !!evidence });
+                const reading = readingFromCoordinate(coordinate, { systems, evidence: !!evidence, narrate: !!narrate });
                 const synthesisText = renderShort(coordinate, reading);
                 const bodygraphSvg = generateBodygraph(hd);
 
@@ -569,10 +569,10 @@ const handler = {
 
         if (req.method === 'POST' && url.pathname === '/api/synastry') {
             try {
-                const { a, b, relation, evidence } = await req.json();
+                const { a, b, relation, evidence, narrate } = await req.json();
                 const ca = cosmicCoordinate(a.date, a.time, a.city, a.timezone, a.gender, a.enneagramType, a.tarotCard, a.runeIndex, a.oghamIndex, a.figureIndex, a.nakshatraIndex, a.sephirahIndex, a.pathIndex, a.lenormandIndex, a.hymnIndex);
                 const cb = cosmicCoordinate(b.date, b.time, b.city, b.timezone, b.gender, b.enneagramType, b.tarotCard, b.runeIndex, b.oghamIndex, b.figureIndex, b.nakshatraIndex, b.sephirahIndex, b.pathIndex, b.lenormandIndex, b.hymnIndex);
-                const pair = readingFromPair(ca, cb, relation || null, { evidence: !!evidence });
+                const pair = readingFromPair(ca, cb, relation || null, { evidence: !!evidence, narrate: !!narrate });
                 const chinese = chineseCompatibility(calculateChinese(a.date), calculateChinese(b.date));
                 const bazi = baziCompatibility(calculateBazi(a.date, a.time), calculateBazi(b.date, b.time));
                 return new Response(JSON.stringify({ ok: true, synastry: pair.synastry, vedic: pair.vedic, findings: pair.findings, lens: pair.lens, relation: pair.relation, chinese, bazi, top: pair.top }), { headers: { 'Content-Type': 'application/json' } });
@@ -1013,9 +1013,9 @@ const handler = {
 
         if (req.method === 'POST' && url.pathname === '/api/reading') {
             try {
-                const { date, time, city, timezone, systems, evidence } = await req.json();
+                const { date, time, city, timezone, systems, evidence, narrate } = await req.json();
                 const coordinate = cosmicCoordinate(date, time, city, timezone);
-                return new Response(JSON.stringify({ ok: true, reading: readingFromCoordinate(coordinate, { systems, evidence: !!evidence }) }), { headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, reading: readingFromCoordinate(coordinate, { systems, evidence: !!evidence, narrate: !!narrate }) }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Reading error:', error);
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
