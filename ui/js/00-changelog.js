@@ -1,0 +1,124 @@
+// ── What's New ───────────────────────────────────────────────────────────
+// A single source of truth for the app version and its release notes. The
+// sidebar version badge reads APP_VERSION directly, so the number is never
+// out of sync between the popup and the footer. On load, if the visitor's
+// last-seen version is older than APP_VERSION, every entry they missed is
+// shown once — a first-ever visit is not "an update", so it's marked seen
+// silently instead of popping a wall of history at a stranger.
+
+const APP_VERSION = '0.4.2';
+
+const CHANGELOG = [
+    {
+        version: '0.4.2', date: '2026-07-02', title: 'The Living Codex speaks up',
+        items: [
+            "New: a What's New popup (this one) — every release now announces itself once, right here.",
+            'The claim language grew five new voices: Bazi (Day Master), Enneagram, Tarot, Ogham, and Runes — each speaking the shared element/tempo/number/direction axes alongside astrology, Human Design, and the Cholq’ij.',
+            'Human Design gained its four Variables (Cognition, Determination, Environment, Perspective) and Vedic gained rashi, Lagna, and Tithi lenses.',
+            'The polarity and element axes now cross-reference three and four independent traditions respectively, so more genuine agreements and tensions surface in every reading.',
+        ],
+    },
+    {
+        version: '0.4.1', date: '2026-07-02', title: 'The Living Codex',
+        items: [
+            "Today's sky now speaks the same claim language as your birth chart — the daily “weather” panel.",
+            'The direction and center axes woke up: Human Design centers and the four cardinal directions can now resonate across systems.',
+            'Numerology and the Cholq’ij tone now cross-talk on the number axis, and pair (synastry) readings can cite the lore library.',
+            'Backfilled transit stamps on existing journal distillations and cleaned up source citations.',
+        ],
+    },
+    {
+        version: '0.3.0', date: '2026-07-02', title: 'The Codex Tongue',
+        items: [
+            'Every system — astrology, Human Design, the spine, Vedic, Chinese, Gene Keys, moon phase, numerology — now speaks one shared claim language.',
+            'Readings can cite real passages from your own lore library, with source and license attached.',
+            'New Gene Keys and Numerology pages in the Systems view.',
+            'The Synthesis: your journal entries can now resonate against your natal blueprint.',
+        ],
+    },
+];
+
+const _CHANGELOG_KEY = 'origin.pref.lastSeenVersion';
+const _versionParts = (v) => String(v).split('.').map(Number);
+const _versionGt = (a, b) => {
+    const pa = _versionParts(a), pb = _versionParts(b);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const x = pa[i] || 0, y = pb[i] || 0;
+        if (x !== y) return x > y;
+    }
+    return false;
+};
+
+function closeChangelog() {
+    try { localStorage.setItem(_CHANGELOG_KEY, APP_VERSION); } catch (e) {}
+    const overlay = document.getElementById('changelogOverlay');
+    if (overlay) overlay.classList.add('hidden');
+}
+
+// Build (once) and populate the popup with the given entries, then reveal it.
+function _renderChangelog(entries) {
+    if (!entries.length) return;
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const sections = entries.map(entry => `
+        <div class="mb-6 last:mb-0">
+            <div class="flex items-baseline gap-2 mb-2">
+                <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-purple-900/40 text-purple-300 border border-purple-500/30">v${esc(entry.version)}</span>
+                <h4 class="text-lg font-bold text-white">${esc(entry.title)}</h4>
+            </div>
+            <ul class="space-y-1.5">
+                ${entry.items.map(i => `<li class="text-sm text-gray-300 leading-relaxed flex gap-2"><span class="text-purple-400 shrink-0">✦</span><span>${esc(i)}</span></li>`).join('')}
+            </ul>
+        </div>`).join('');
+
+    let overlay = document.getElementById('changelogOverlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'changelogOverlay';
+        overlay.innerHTML = `
+            <div class="fixed inset-0 z-[90]" style="background:rgba(2,6,23,.75)" onclick="closeChangelog()"></div>
+            <div class="fixed z-[91] left-1/2 top-1/2 w-[92%] max-w-lg max-h-[80vh] overflow-y-auto rounded-3xl border border-purple-500/30 bg-gray-950 p-7 shadow-2xl" style="transform:translate(-50%,-50%)">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <div class="text-[10px] uppercase tracking-[0.2em] text-purple-300/70">✨ What's New</div>
+                        <h3 class="text-2xl font-bold gradient-text">The codex has grown</h3>
+                    </div>
+                    <button onclick="closeChangelog()" class="text-gray-500 hover:text-white text-2xl leading-none">×</button>
+                </div>
+                <div id="changelogBody"></div>
+                <button onclick="closeChangelog()" class="w-full mt-2 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold hover:from-purple-500 hover:to-indigo-500 transition-all">Continue weaving →</button>
+            </div>`;
+        document.body.appendChild(overlay);
+    }
+    document.getElementById('changelogBody').innerHTML = sections;
+    overlay.classList.remove('hidden');
+}
+
+// Show the What's New popup if the last version this browser saw is behind
+// APP_VERSION. Never shown on a brand-new browser — nothing has "updated"
+// yet — it just silently records the current version as seen.
+function showChangelogIfNew() {
+    let lastSeen = null;
+    try { lastSeen = localStorage.getItem(_CHANGELOG_KEY); } catch (e) {}
+
+    if (!lastSeen) {
+        try { localStorage.setItem(_CHANGELOG_KEY, APP_VERSION); } catch (e) {}
+        return;
+    }
+    if (!_versionGt(APP_VERSION, lastSeen)) return;
+
+    const missed = CHANGELOG.filter(entry => _versionGt(entry.version, lastSeen));
+    if (!missed.length) { try { localStorage.setItem(_CHANGELOG_KEY, APP_VERSION); } catch (e) {} return; }
+    _renderChangelog(missed);
+}
+
+// Manually open the full release history (clicking the version badge).
+function showChangelog() {
+    _renderChangelog(CHANGELOG);
+}
+
+// Keep the sidebar badge in lockstep with APP_VERSION, so the number can only
+// ever be edited in one place.
+function syncVersionBadge() {
+    const badge = document.getElementById('appVersionBadge');
+    if (badge) badge.textContent = 'v' + APP_VERSION;
+}

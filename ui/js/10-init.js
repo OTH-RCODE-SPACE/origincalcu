@@ -446,9 +446,13 @@ async function renderAccountChip() {
 
 document.addEventListener('DOMContentLoaded', async () => {
     applyAppPrefs();
+    if (typeof syncVersionBadge === 'function') syncVersionBadge();
     await bootAuth();
     // When sign-in is required and there's no session, the overlay is up and we
     // hold off booting the app until the user authenticates.
     if (window.__AUTH.configured && !window.__AUTH.session) return;
     loadDashboard();
+    // Announce anything new since this browser last visited (silent on a
+    // first-ever visit — nothing has "updated" yet).
+    if (typeof showChangelogIfNew === 'function') showChangelogIfNew();
 });
