@@ -11,8 +11,8 @@ const fixture = JSON.parse(
 );
 
 const charts = {
-    manila: cosmicCoordinate('1987-03-03', '06:00', 'Manila', 8, undefined, 4, 0, 0, 3, 0),
-    london: cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, 7, 10, 15, 8, 4),
+    manila: cosmicCoordinate('1987-03-03', '06:00', 'Manila', 8, undefined, 4, 0, 0, 3, 0, 1, 5, 14, 23, 14),
+    london: cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, 7, 10, 15, 8, 4, 21, 0, 3, 0, 25),
 };
 
 describe('The lens registry', () => {

@@ -2,7 +2,7 @@ import { describe, test, expect } from 'bun:test';
 import { cosmicCoordinate } from '../core/coordinate.js';
 import { readingFromCoordinate, normalizeSystems, ALL_SYSTEMS } from '../core/reading.js';
 import { claimsFromCoordinate } from '../core/lenses.js';
-import { detectResonance, detectRunes, detectOgham, detectGeomancy } from '../core/detect.js';
+import { detectResonance, detectRunes, detectOgham, detectGeomancy, detectNakshatra, detectKabbalah, detectLenormand, detectOrphic } from '../core/detect.js';
 import { renderShort, renderOdyssey } from '../api/interpret.js';
 import { calculateEnneagram, isValidType } from '../systems/enneagram/logic.js';
 import { sabianForLongitude, sabianForDegree } from '../systems/sabian/logic.js';
@@ -10,6 +10,10 @@ import { calculateTarot, isValidCard, allCards } from '../systems/tarot/logic.js
 import { calculateRune, isValidRune, allRunes } from '../systems/runes/logic.js';
 import { calculateOgham, isValidOgham, allOgham } from '../systems/ogham/logic.js';
 import { calculateFigure, isValidFigure, allFigures } from '../systems/geomancy/logic.js';
+import { calculateNakshatra, isValidNakshatra, allNakshatras } from '../systems/nakshatra/logic.js';
+import { calculateSephirah, isValidSephirah, allSephiroth, calculatePath, isValidPath, allPaths } from '../systems/kabbalah/logic.js';
+import { calculateLenormand, isValidLenormand, allLenormand } from '../systems/lenormand/logic.js';
+import { calculateHymn, isValidHymn, allHymns } from '../systems/orphic/logic.js';
 
 const coord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0);
 const enneaCoord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, 4);
@@ -21,6 +25,14 @@ const oghamCoord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefine
 const oghamCoord8 = cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, undefined, undefined, undefined, 8);
 const geoCoord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, undefined, undefined, undefined, undefined, 6);
 const geoCoord14 = cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, undefined, undefined, undefined, undefined, 14);
+const nakCoord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, undefined, undefined, undefined, undefined, undefined, 3);
+const nakCoord21 = cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, undefined, undefined, undefined, undefined, undefined, 21);
+const kabbalahCoord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, undefined, undefined, undefined, undefined, undefined, undefined, 5);
+const kabbalahPathCoord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, 9);
+const lenormandCoord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, 23);
+const lenormandCoord0 = cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, 0);
+const orphicCoord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, 14);
+const orphicCoord13 = cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, 13);
 
 describe('System selection', () => {
     test('normalizeSystems defaults to all and rejects unknowns', () => {
@@ -672,6 +684,379 @@ describe('Tarot Major Arcana', () => {
         test('reading without geomancy selected excludes geomancy claims', () => {
             const r = readingFromCoordinate(geoCoord, { systems: ['mayan'] });
             expect(r.claims.some(c => c.source === 'geomancy')).toBe(false);
+        });
+    });
+
+    // -----------------------------------------------------------------
+    // Nakshatra — 27 Lunar Mansions
+    // -----------------------------------------------------------------
+    describe('Nakshatra', () => {
+        test('calculateNakshatra returns correct Rohini for index 3', () => {
+            const n = calculateNakshatra(3);
+            expect(n).not.toBeNull();
+            expect(n.idx).toBe(3);
+            expect(n.name).toBe('Rohini');
+            expect(n.lord).toBe('Moon');
+            expect(n.deity).toBe('Brahma');
+            expect(n.element).toBe('Earth');
+        });
+
+        test('calculateNakshatra returns correct Shravana for index 21', () => {
+            const n = calculateNakshatra(21);
+            expect(n).not.toBeNull();
+            expect(n.name).toBe('Shravana');
+            expect(n.lord).toBe('Moon');
+            expect(n.symbol).toBe('Ear');
+            expect(n.element).toBe('Air');
+        });
+
+        test('calculateNakshatra returns correct Revati for index 26', () => {
+            const n = calculateNakshatra(26);
+            expect(n).not.toBeNull();
+            expect(n.name).toBe('Revati');
+            expect(n.lord).toBe('Mercury');
+            expect(n.deity).toBe('Pushan');
+        });
+
+        test('calculateNakshatra returns null for invalid index', () => {
+            expect(calculateNakshatra(-1)).toBeNull();
+            expect(calculateNakshatra(27)).toBeNull();
+            expect(calculateNakshatra(null)).toBeNull();
+        });
+
+        test('isValidNakshatra validates range', () => {
+            expect(isValidNakshatra(0)).toBe(true);
+            expect(isValidNakshatra(26)).toBe(true);
+            expect(isValidNakshatra(-1)).toBe(false);
+            expect(isValidNakshatra(27)).toBe(false);
+        });
+
+        test('allNakshatras returns all 27', () => {
+            expect(allNakshatras()).toHaveLength(27);
+        });
+
+        test('allNakshatras returns distinct copies', () => {
+            const a = allNakshatras();
+            const b = allNakshatras();
+            expect(a).not.toBe(b);
+        });
+
+        test('nakshatra coordinate attaches nakshatra field', () => {
+            expect(nakCoord.nakshatra).toBeDefined();
+            expect(nakCoord.nakshatra.idx).toBe(3);
+            expect(nakCoord.nakshatra.name).toBe('Rohini');
+        });
+
+        test('nakshatra coordinate for index 21 returns Shravana', () => {
+            expect(nakCoord21.nakshatra).toBeDefined();
+            expect(nakCoord21.nakshatra.name).toBe('Shravana');
+        });
+
+        test('coordinate without nakshatraIndex has null nakshatra', () => {
+            expect(coord.nakshatra).toBeNull();
+        });
+
+        test('nakshatra lens emits number, element, planet, symbol claims', () => {
+            const r = readingFromCoordinate(nakCoord, { systems: ['nakshatra'] });
+            expect(r.claims.some(c => c.axis === 'number' && c.source === 'nakshatra')).toBe(true);
+            expect(r.claims.some(c => c.axis === 'element' && c.source === 'nakshatra')).toBe(true);
+            expect(r.claims.some(c => c.axis === 'planet' && c.source === 'nakshatra')).toBe(true);
+            expect(r.claims.some(c => c.axis === 'symbol' && c.source === 'nakshatra')).toBe(true);
+        });
+
+        test('nakshatra lens emits tempo claims', () => {
+            const r = readingFromCoordinate(nakCoord, { systems: ['nakshatra'] });
+            expect(r.claims.some(c => c.axis === 'tempo' && c.source === 'nakshatra')).toBe(true);
+        });
+
+        test('detectNakshatra returns identity finding with four hats', () => {
+            const f = detectNakshatra(nakCoord);
+            expect(f).toHaveLength(1);
+            expect(f[0].kind).toBe('identity');
+            expect(f[0].body).toBe('nakshatra');
+            expect(f[0].archetype).toBe('Rohini');
+            expect(f[0].hats).toHaveLength(4);
+            expect(f[0].provenance).toEqual(['nakshatra']);
+        });
+
+        test('detectNakshatra returns empty when no nakshatra set', () => {
+            expect(detectNakshatra(coord)).toEqual([]);
+        });
+
+        test('reading without nakshatra selected excludes nakshatra claims', () => {
+            const r = readingFromCoordinate(nakCoord, { systems: ['mayan'] });
+            expect(r.claims.some(c => c.source === 'nakshatra')).toBe(false);
+        });
+    });
+
+    // -----------------------------------------------------------------
+    // Kabbalah — Tree of Life
+    // -----------------------------------------------------------------
+    describe('Kabbalah', () => {
+        test('calculateSephirah returns correct Tiphereth for index 5', () => {
+            const s = calculateSephirah(5);
+            expect(s).not.toBeNull();
+            expect(s.name).toBe('Tiphereth');
+            expect(s.number).toBe(6);
+            expect(s.divineName).toBe("Eloah Va-Da'at");
+            expect(s.archangel).toBe('Raphael');
+            expect(s.sphere).toBe('Moral');
+            expect(s.element).toBe('Air');
+        });
+
+        test('calculateSephirah returns correct Malkuth for index 9', () => {
+            const s = calculateSephirah(9);
+            expect(s).not.toBeNull();
+            expect(s.name).toBe('Malkuth');
+            expect(s.number).toBe(10);
+            expect(s.element).toBe('Earth');
+        });
+
+        test('calculateSephirah returns null for invalid index', () => {
+            expect(calculateSephirah(-1)).toBeNull();
+            expect(calculateSephirah(10)).toBeNull();
+            expect(calculateSephirah(null)).toBeNull();
+        });
+
+        test('isValidSephirah validates range', () => {
+            expect(isValidSephirah(0)).toBe(true);
+            expect(isValidSephirah(9)).toBe(true);
+            expect(isValidSephirah(-1)).toBe(false);
+            expect(isValidSephirah(10)).toBe(false);
+        });
+
+        test('allSephiroth returns all 10', () => {
+            expect(allSephiroth()).toHaveLength(10);
+        });
+
+        test('calculatePath returns correct Yod (The Hermit) for index 9', () => {
+            const p = calculatePath(9);
+            expect(p).not.toBeNull();
+            expect(p.hebrew).toBe('Yod');
+            expect(p.letter).toBe('י');
+            expect(p.name).toBe('The Hermit');
+            expect(p.tarot).toBe(9);
+            expect(p.connecting).toBe('Chesed–Tiphereth');
+            expect(p.element).toBe('Virgo');
+        });
+
+        test('calculatePath returns null for invalid index', () => {
+            expect(calculatePath(-1)).toBeNull();
+            expect(calculatePath(22)).toBeNull();
+        });
+
+        test('isValidPath validates range', () => {
+            expect(isValidPath(0)).toBe(true);
+            expect(isValidPath(21)).toBe(true);
+            expect(isValidPath(22)).toBe(false);
+        });
+
+        test('allPaths returns all 22', () => {
+            expect(allPaths()).toHaveLength(22);
+        });
+
+        test('kabbalah coordinate attaches sephirah field', () => {
+            expect(kabbalahCoord.kabbalah).toBeDefined();
+            expect(kabbalahCoord.kabbalah.sephirah).toBeDefined();
+            expect(kabbalahCoord.kabbalah.sephirah.name).toBe('Tiphereth');
+            expect(kabbalahCoord.kabbalah.path).toBeNull();
+        });
+
+        test('kabbalah coordinate attaches path field when pathIndex set', () => {
+            expect(kabbalahPathCoord.kabbalah).toBeDefined();
+            expect(kabbalahPathCoord.kabbalah.path).toBeDefined();
+            expect(kabbalahPathCoord.kabbalah.path.name).toBe('The Hermit');
+            expect(kabbalahPathCoord.kabbalah.sephirah).toBeNull();
+        });
+
+        test('kabbalah lens emits claims for sephirah only', () => {
+            const r = readingFromCoordinate(kabbalahCoord, { systems: ['kabbalah'] });
+            expect(r.claims.some(c => c.axis === 'number' && c.source === 'kabbalah')).toBe(true);
+            expect(r.claims.some(c => c.axis === 'element' && c.source === 'kabbalah')).toBe(true);
+            expect(r.claims.some(c => c.axis === 'sphere' && c.source === 'kabbalah')).toBe(true);
+        });
+
+        test('kabbalah lens emits claims for path only', () => {
+            const r = readingFromCoordinate(kabbalahPathCoord, { systems: ['kabbalah'] });
+            expect(r.claims.some(c => c.axis === 'number' && c.source === 'kabbalah')).toBe(true);
+            expect(r.claims.some(c => c.axis === 'element' && c.source === 'kabbalah')).toBe(true);
+        });
+
+        test('detectKabbalah returns identity for sephirah', () => {
+            const f = detectKabbalah(kabbalahCoord);
+            expect(f).toHaveLength(1);
+            expect(f[0].kind).toBe('identity');
+            expect(f[0].body).toBe('kabbalah');
+            expect(f[0].archetype).toBe('Tiphereth');
+            expect(f[0].provenance).toEqual(['kabbalah']);
+        });
+
+        test('detectKabbalah returns empty when no kabbalah set', () => {
+            expect(detectKabbalah(coord)).toEqual([]);
+        });
+
+        test('reading without kabbalah selected excludes kabbalah claims', () => {
+            const r = readingFromCoordinate(kabbalahCoord, { systems: ['mayan'] });
+            expect(r.claims.some(c => c.source === 'kabbalah')).toBe(false);
+        });
+    });
+
+    // -----------------------------------------------------------------
+    // Lenormand — 36 Cards
+    // -----------------------------------------------------------------
+    describe('Lenormand', () => {
+        test('calculateLenormand returns correct Heart for index 23', () => {
+            const c = calculateLenormand(23);
+            expect(c).not.toBeNull();
+            expect(c.card).toBe(24);
+            expect(c.name).toBe('Heart');
+            expect(c.meaning).toContain('Love');
+            expect(c.element).toBe('Water');
+        });
+
+        test('calculateLenormand returns correct Rider for index 0', () => {
+            const c = calculateLenormand(0);
+            expect(c).not.toBeNull();
+            expect(c.card).toBe(1);
+            expect(c.name).toBe('Rider');
+            expect(c.element).toBe('Air');
+        });
+
+        test('calculateLenormand returns correct Cross for index 35', () => {
+            const c = calculateLenormand(35);
+            expect(c).not.toBeNull();
+            expect(c.card).toBe(36);
+            expect(c.name).toBe('Cross');
+            expect(c.element).toBe('Fire');
+        });
+
+        test('calculateLenormand returns null for invalid index', () => {
+            expect(calculateLenormand(-1)).toBeNull();
+            expect(calculateLenormand(36)).toBeNull();
+        });
+
+        test('isValidLenormand validates range', () => {
+            expect(isValidLenormand(0)).toBe(true);
+            expect(isValidLenormand(35)).toBe(true);
+            expect(isValidLenormand(36)).toBe(false);
+        });
+
+        test('allLenormand returns all 36', () => {
+            expect(allLenormand()).toHaveLength(36);
+        });
+
+        test('lenormand coordinate attaches lenormand field', () => {
+            expect(lenormandCoord.lenormand).toBeDefined();
+            expect(lenormandCoord.lenormand.name).toBe('Heart');
+        });
+
+        test('lenormand coordinate for index 0 returns Rider', () => {
+            expect(lenormandCoord0.lenormand.name).toBe('Rider');
+        });
+
+        test('coordinate without lenormandIndex has null lenormand', () => {
+            expect(coord.lenormand).toBeNull();
+        });
+
+        test('lenormand lens emits number, element claims', () => {
+            const r = readingFromCoordinate(lenormandCoord, { systems: ['lenormand'] });
+            expect(r.claims.some(c => c.axis === 'number' && c.source === 'lenormand')).toBe(true);
+            expect(r.claims.some(c => c.axis === 'element' && c.source === 'lenormand')).toBe(true);
+        });
+
+        test('detectLenormand returns identity finding', () => {
+            const f = detectLenormand(lenormandCoord);
+            expect(f).toHaveLength(1);
+            expect(f[0].kind).toBe('identity');
+            expect(f[0].body).toBe('lenormand');
+            expect(f[0].archetype).toBe('Heart');
+            expect(f[0].hats).toHaveLength(2);
+            expect(f[0].provenance).toEqual(['lenormand']);
+        });
+
+        test('detectLenormand returns empty when no lenormand set', () => {
+            expect(detectLenormand(coord)).toEqual([]);
+        });
+
+        test('reading without lenormand selected excludes lenormand claims', () => {
+            const r = readingFromCoordinate(lenormandCoord, { systems: ['mayan'] });
+            expect(r.claims.some(c => c.source === 'lenormand')).toBe(false);
+        });
+    });
+
+    // -----------------------------------------------------------------
+    // Orphic Hymns — 87 Hymns
+    // -----------------------------------------------------------------
+    describe('Orphic Hymns', () => {
+        test('calculateHymn returns correct Zeus for index 14', () => {
+            const h = calculateHymn(14);
+            expect(h).not.toBeNull();
+            expect(h.name).toBe('Zeus');
+            expect(h.epithet).toContain('King');
+            expect(h.element).toBe('Air');
+            expect(h.planet).toBe('Jupiter');
+        });
+
+        test('calculateHymn returns correct Gaia for index 25', () => {
+            const h = calculateHymn(25);
+            expect(h).not.toBeNull();
+            expect(h.name).toBe('Gaia');
+            expect(h.element).toBe('Earth');
+            expect(h.planet).toBeNull();
+        });
+
+        test('calculateHymn returns null for invalid index', () => {
+            expect(calculateHymn(-1)).toBeNull();
+            expect(calculateHymn(87)).toBeNull();
+        });
+
+        test('isValidHymn validates range', () => {
+            expect(isValidHymn(0)).toBe(true);
+            expect(isValidHymn(86)).toBe(true);
+            expect(isValidHymn(87)).toBe(false);
+        });
+
+        test('allHymns returns all 87', () => {
+            expect(allHymns()).toHaveLength(87);
+        });
+
+        test('orphic coordinate attaches orphic field', () => {
+            expect(orphicCoord.orphic).toBeDefined();
+            expect(orphicCoord.orphic.name).toBe('Zeus');
+        });
+
+        test('orphic coordinate for index 13 returns Rhea', () => {
+            expect(orphicCoord13.orphic.name).toBe('Rhea');
+        });
+
+        test('coordinate without hymnIndex has null orphic', () => {
+            expect(coord.orphic).toBeNull();
+        });
+
+        test('orphic lens emits number, element, planet claims', () => {
+            const r = readingFromCoordinate(orphicCoord, { systems: ['orphic'] });
+            expect(r.claims.some(c => c.axis === 'number' && c.source === 'orphic')).toBe(true);
+            expect(r.claims.some(c => c.axis === 'element' && c.source === 'orphic')).toBe(true);
+            expect(r.claims.some(c => c.axis === 'planet' && c.source === 'orphic')).toBe(true);
+        });
+
+        test('detectOrphic returns identity finding', () => {
+            const f = detectOrphic(orphicCoord);
+            expect(f).toHaveLength(1);
+            expect(f[0].kind).toBe('identity');
+            expect(f[0].body).toBe('orphic');
+            expect(f[0].archetype).toBe('Zeus');
+            expect(f[0].hats).toHaveLength(3);
+            expect(f[0].provenance).toEqual(['orphic']);
+        });
+
+        test('detectOrphic returns empty when no orphic set', () => {
+            expect(detectOrphic(coord)).toEqual([]);
+        });
+
+        test('reading without orphic selected excludes orphic claims', () => {
+            const r = readingFromCoordinate(orphicCoord, { systems: ['mayan'] });
+            expect(r.claims.some(c => c.source === 'orphic')).toBe(false);
         });
     });
 });

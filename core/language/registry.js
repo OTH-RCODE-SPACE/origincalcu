@@ -21,6 +21,10 @@ import * as tarot from './lenses/tarot.js';
 import * as runes from './lenses/runes.js';
 import * as ogham from './lenses/ogham.js';
 import * as geomancy from './lenses/geomancy.js';
+import * as nakshatra from './lenses/nakshatra.js';
+import * as kabbalah from './lenses/kabbalah.js';
+import * as lenormand from './lenses/lenormand.js';
+import * as orphic from './lenses/orphic.js';
 
 export const LENSES = {
     astrology,
@@ -39,6 +43,10 @@ export const LENSES = {
     runes,
     ogham,
     geomancy,
+    nakshatra,
+    kabbalah,
+    lenormand,
+    orphic,
 };
 
 /** All claims a single natal coordinate makes about a person. */

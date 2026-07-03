@@ -20,12 +20,16 @@ import { calculateTarot } from '../systems/tarot/logic.js';
 import { calculateRune } from '../systems/runes/logic.js';
 import { calculateOgham } from '../systems/ogham/logic.js';
 import { calculateFigure } from '../systems/geomancy/logic.js';
+import { calculateNakshatra } from '../systems/nakshatra/logic.js';
+import { calculateSephirah, calculatePath } from '../systems/kabbalah/logic.js';
+import { calculateLenormand } from '../systems/lenormand/logic.js';
+import { calculateHymn } from '../systems/orphic/logic.js';
 import { sabianForLongitude } from '../systems/sabian/logic.js';
 import { calculateLunarPhase } from '../systems/lunar-phase/logic.js';
 import { calculateGeneKeys } from 'natalengine/humandesign';
 import { calculateAstrology, wholeSignHouses } from '../systems/astrology/logic.js';
 
-export function cosmicCoordinate(dateStr, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex) {
+export function cosmicCoordinate(dateStr, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex) {
     const { moment, positions: pos } = positions(dateStr, time, city, timezone);
 
     const bodies = {};
@@ -51,6 +55,13 @@ export function cosmicCoordinate(dateStr, time, city, timezone, gender, enneagra
     const runes = calculateRune(runeIndex);
     const ogham = calculateOgham(oghamIndex);
     const geomancy = calculateFigure(figureIndex);
+    const nakshatra = calculateNakshatra(nakshatraIndex);
+    const kabbalah = {
+        sephirah: calculateSephirah(sephirahIndex),
+        path: calculatePath(pathIndex),
+    };
+    const lenormand = calculateLenormand(lenormandIndex);
+    const orphic = calculateHymn(hymnIndex);
     const moonPhase = calculateLunarPhase(bodies.sun?.longitude, bodies.moon?.longitude);
 
     // Western astrology — aspects, houses, and element/modality balance.
@@ -116,6 +127,10 @@ export function cosmicCoordinate(dateStr, time, city, timezone, gender, enneagra
         runes,
         ogham,
         geomancy,
+        nakshatra,
+        kabbalah,
+        lenormand,
+        orphic,
         moonPhase,
     };
 }

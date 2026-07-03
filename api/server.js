@@ -287,7 +287,7 @@ const handler = {
         if (req.method === 'POST' && url.pathname === '/api/calculate') {
             try {
                 const body = await req.json();
-                const { date, time, city, timezone, systems, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, evidence } = body;
+                const { date, time, city, timezone, systems, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex, evidence } = body;
 
                 const hd = calculateHD(date, time, city, timezone);
                 const mayan = calculateMayan(date, time, city, timezone);
@@ -306,7 +306,7 @@ const handler = {
                 const cross = getCross(mayan);
 
                 // Synthesis is rendered from detected findings, not concatenation
-                const coordinate = cosmicCoordinate(date, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex);
+                const coordinate = cosmicCoordinate(date, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex);
                 // The precise natal phase (Sun–Moon elongation) supersedes the
                 // date-only approximation; fall back to it only if unavailable.
                 const moonPhase = coordinate.moonPhase;
@@ -344,8 +344,8 @@ const handler = {
 
         if (req.method === 'POST' && url.pathname === '/api/coordinate') {
             try {
-                const { date, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex } = await req.json();
-                const coordinate = cosmicCoordinate(date, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex);
+                const { date, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex } = await req.json();
+                const coordinate = cosmicCoordinate(date, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex);
                 return new Response(JSON.stringify({ ok: true, coordinate }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Coordinate error:', error);
@@ -508,7 +508,7 @@ const handler = {
         if (req.method === 'POST' && url.pathname === '/api/origin-card') {
             try {
                 const body = await req.json();
-                const { name, date, time, city, timezone, systems, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex } = body;
+                const { name, date, time, city, timezone, systems, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex } = body;
 
                 const hd = calculateHD(date, time, city, timezone);
                 const mayan = calculateMayan(date, time, city, timezone);
@@ -523,7 +523,7 @@ const handler = {
                 const currentTzolkin = getCurrentTzolkinDate();
                 const dailyResonance = calculateDailyResonance(mayan.kin, currentTzolkin.kin);
 
-                const coordinate = cosmicCoordinate(date, time, city, timezone, undefined, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex);
+                const coordinate = cosmicCoordinate(date, time, city, timezone, undefined, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex);
                 // Precise natal phase from the coordinate; date-only as fallback.
                 const lunarPhase = coordinate.moonPhase ? coordinate.moonPhase.label : calculateLunarPhase(date);
                 const naturalRhythm = { sabbat, lunarPhase, totem };
@@ -556,7 +556,7 @@ const handler = {
         if (req.method === 'POST' && url.pathname === '/api/transit') {
             try {
                 const { natal, moment } = await req.json();
-                const natalCoord = cosmicCoordinate(natal.date, natal.time, natal.city, natal.timezone, natal.gender, natal.enneagramType, natal.tarotCard, natal.runeIndex, natal.oghamIndex, natal.figureIndex, natal.nakshatraIndex, natal.sephirahIndex, natal.pathIndex);
+                const natalCoord = cosmicCoordinate(natal.date, natal.time, natal.city, natal.timezone, natal.gender, natal.enneagramType, natal.tarotCard, natal.runeIndex, natal.oghamIndex, natal.figureIndex, natal.nakshatraIndex, natal.sephirahIndex, natal.pathIndex, natal.lenormandIndex, natal.hymnIndex);
                 const momentCoord = moment
                     ? cosmicCoordinate(moment.date, moment.time, moment.city, moment.timezone)
                     : coordinateNow();
@@ -570,8 +570,8 @@ const handler = {
         if (req.method === 'POST' && url.pathname === '/api/synastry') {
             try {
                 const { a, b, relation, evidence } = await req.json();
-                const ca = cosmicCoordinate(a.date, a.time, a.city, a.timezone, a.gender, a.enneagramType, a.tarotCard, a.runeIndex, a.oghamIndex, a.figureIndex, a.nakshatraIndex, a.sephirahIndex, a.pathIndex);
-                const cb = cosmicCoordinate(b.date, b.time, b.city, b.timezone, b.gender, b.enneagramType, b.tarotCard, b.runeIndex, b.oghamIndex, b.figureIndex, b.nakshatraIndex, b.sephirahIndex, b.pathIndex);
+                const ca = cosmicCoordinate(a.date, a.time, a.city, a.timezone, a.gender, a.enneagramType, a.tarotCard, a.runeIndex, a.oghamIndex, a.figureIndex, a.nakshatraIndex, a.sephirahIndex, a.pathIndex, a.lenormandIndex, a.hymnIndex);
+                const cb = cosmicCoordinate(b.date, b.time, b.city, b.timezone, b.gender, b.enneagramType, b.tarotCard, b.runeIndex, b.oghamIndex, b.figureIndex, b.nakshatraIndex, b.sephirahIndex, b.pathIndex, b.lenormandIndex, b.hymnIndex);
                 const pair = readingFromPair(ca, cb, relation || null, { evidence: !!evidence });
                 const chinese = chineseCompatibility(calculateChinese(a.date), calculateChinese(b.date));
                 const bazi = baziCompatibility(calculateBazi(a.date, a.time), calculateBazi(b.date, b.time));
@@ -882,6 +882,8 @@ const handler = {
                     { key: 'geomancy', name: 'Geomancy', glyph: ':·:', blurb: '16 figures — the earth oracle.' },
                     { key: 'nakshatra', name: 'Nakshatra', glyph: '☽', blurb: '27 lunar mansions — the Moon\'s nightly stations.' },
                     { key: 'kabbalah', name: 'Kabbalah', glyph: 'עץ', blurb: '10 Sephiroth + 22 paths — the Tree of Life.' },
+                    { key: 'lenormand', name: 'Lenormand', glyph: '🃏', blurb: '36 cards — the narrative oracle.' },
+                    { key: 'orphic', name: 'Orphic Hymns', glyph: '🏛️', blurb: '87 hymns — the Greek pantheon.' },
                 ]
             }), { headers: { 'Content-Type': 'application/json' } });
         }

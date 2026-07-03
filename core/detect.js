@@ -328,6 +328,97 @@ export function detectGeomancy(coord) {
 }
 
 /**
+ * The Nakshatra (lunar mansion) — a user-supplied index 0–26.
+ * Provenance is ['nakshatra']. Unlike Runes/Ogham/Geomancy, this
+ * shares the element axis with sky-based systems (the Moon's station
+ * is celestial). Wears four hats: name, lord, deity, symbol.
+ */
+export function detectNakshatra(coord) {
+    const n = coord.nakshatra;
+    if (!n) return [];
+    return [{
+        kind: 'identity',
+        body: 'nakshatra',
+        archetype: n.name,
+        hats: [
+            `Nakshatra ${n.idx + 1} — ${n.name}`,
+            `Ruled by ${n.lord}`,
+            `Deity: ${n.deity}`,
+            `${n.symbol}`,
+        ],
+        provenance: ['nakshatra'],
+        strength: 0.6,
+    }];
+}
+
+/**
+ * Kabbalah — a user-supplied Sephirah index (0–9) and/or Path index
+ * (0–21). Provenance is ['kabbalah']. Returns one finding; hats adapt
+ * to which of sephirah and path are present.
+ */
+export function detectKabbalah(coord) {
+    const k = coord.kabbalah;
+    if (!k) return [];
+    const s = k.sephirah;
+    const p = k.path;
+    if (!s && !p) return [];
+    const hats = [];
+    if (s) hats.push(`Sephirah ${s.number} — ${s.name} (${s.divineName})`);
+    if (s) hats.push(`${s.sphere} sphere · ${s.archangel}`);
+    if (p) hats.push(`Path ${p.number} — ${p.hebrew} (${p.letter}) ${p.name}`);
+    if (p) hats.push(`Connects ${p.connecting} · ${p.element}`);
+    return [{
+        kind: 'identity',
+        body: 'kabbalah',
+        archetype: s ? s.name : p.name,
+        hats,
+        provenance: ['kabbalah'],
+        strength: 0.6,
+    }];
+}
+
+/**
+ * Lenormand — a user-supplied card index (0–35). Provenance is
+ * ['lenormand']. Two hats: card number + name, and meaning.
+ */
+export function detectLenormand(coord) {
+    const c = coord.lenormand;
+    if (!c) return [];
+    return [{
+        kind: 'identity',
+        body: 'lenormand',
+        archetype: c.name,
+        hats: [
+            `Card ${c.card} — ${c.name}`,
+            `${c.meaning}`,
+        ],
+        provenance: ['lenormand'],
+        strength: 0.5,
+    }];
+}
+
+/**
+ * Orphic Hymn — a user-supplied hymn index (0–86). Provenance is
+ * ['orphic']. Three hats: hymn number + name, epithet, element.
+ */
+export function detectOrphic(coord) {
+    const h = coord.orphic;
+    if (!h) return [];
+    return [{
+        kind: 'identity',
+        body: 'orphic',
+        archetype: h.name,
+        hats: [
+            `Hymn ${h.idx + 1} — ${h.name}`,
+            `${h.epithet}`,
+            `${h.element}${h.planet ? ` · ${h.planet}` : ''}`,
+        ],
+        provenance: ['orphic'],
+        strength: 0.55,
+    }];
+}
+
+/**
  * Polyphony: where the codex's own Gene Key voice and the engine's
  * built-in spectrum disagree about the same archetype. The divergence
  * is data, not an error to resolve.
