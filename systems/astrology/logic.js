@@ -16,3 +16,37 @@ export function calculateAstrology(birthDate, birthTime, city, timezone) {
 }
 
 export { ZODIAC_SIGNS, ELEMENTS, MODALITIES, ASPECTS, PLANET_SYMBOLS };
+
+/**
+ * Whole Sign houses — the oldest and simplest house system.
+ *
+ * The Ascendant's sign IS the 1st house; each subsequent sign is the
+ * next house. Every planet falls into the house whose sign matches its
+ * own sign. No cusp interpolation is needed, making this both the most
+ * ancient and the most robust system when birth time is approximate.
+ *
+ * Returns a 12-entry array of { number, sign, planets: [body names] }.
+ */
+export function wholeSignHouses(ascendantSign, bodies) {
+    if (!ascendantSign) return null;
+    const ascIdx = ZODIAC_SIGNS.findIndex(s => s.name === ascendantSign);
+    if (ascIdx === -1) return null;
+
+    const houses = [];
+    for (let i = 0; i < 12; i++) {
+        const signIdx = (ascIdx + i) % 12;
+        const signName = ZODIAC_SIGNS[signIdx].name;
+        const planets = [];
+        if (bodies) {
+            for (const [name, body] of Object.entries(bodies)) {
+                if (body?.sign === signName) planets.push(name);
+            }
+        }
+        houses.push({
+            number: i + 1,
+            sign: signName,
+            planets,
+        });
+    }
+    return houses;
+}

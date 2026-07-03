@@ -59,7 +59,7 @@ describe('Cosmic coordinate (unified schema)', () => {
     const coord = cosmicCoordinate('2001-06-15', '10:00', 'London', 0);
 
     test('one object carries all five readings', () => {
-        expect(coord.schema).toBe('cosmic-coordinate/1');
+        expect(coord.schema).toBe('cosmic-coordinate/2');
         expect(coord.moment.place.resolved).toBe(true);
         expect(coord.bodies.sun.sign).toBe('Gemini');
         expect(coord.bodies.sun.spine.gate).toBeGreaterThan(0);

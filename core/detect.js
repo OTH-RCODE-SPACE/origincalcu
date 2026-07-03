@@ -110,24 +110,30 @@ export function detectDissonance(claims) {
 }
 
 /**
- * Identity stacks: the same longitude wearing its three spine hats.
- * Always narrated as depth — never as coincidence.
+ * Identity stacks: the same longitude wearing its spine hats (Gate,
+ * Hexagram, Gene Key) plus its Sabian Symbol — four layers of depth
+ * from one measurement. Always narrated as depth — never as coincidence.
  */
 export function detectIdentity(coord) {
     const findings = [];
     for (const body of ['sun', 'moon', 'ascendant']) {
         const s = coord.bodies?.[body]?.spine;
         if (!s) continue;
+        const sabian = coord.bodies[body]?.sabian;
+        const hats = [
+            `Gate ${s.keyLine} — ${s.name} (${s.theme})`,
+            `Hexagram ${s.gate} — ${s.hexagram.name}`,
+            `Gene Key ${s.gate} — ${s.geneKey.shadow} → ${s.geneKey.gift} → ${s.geneKey.siddhi}`,
+        ];
+        if (sabian?.symbol) {
+            hats.push(`Sabian — ${sabian.signDegree}° ${sabian.sign}: ${sabian.symbol}`);
+        }
         findings.push({
             kind: 'identity',
             body,
             archetype: s.gate,
             keyLine: s.keyLine,
-            hats: [
-                `Gate ${s.keyLine} — ${s.name} (${s.theme})`,
-                `Hexagram ${s.gate} — ${s.hexagram.name}`,
-                `Gene Key ${s.gate} — ${s.geneKey.shadow} → ${s.geneKey.gift} → ${s.geneKey.siddhi}`,
-            ],
+            hats,
             provenance: [`${body}.longitude`],
             strength: body === 'sun' ? 1 : 0.7,
         });
@@ -163,13 +169,17 @@ export function detectVedicMoon(coord, nakshatraLore = {}) {
 
 /**
  * The Chinese sexagenary year — animal, element, polarity — as an identity
- * finding. Provenance is the birth year alone (a different measurement than
- * the longitudes), so it stands as its own depth, not a cross-system clash.
+ * finding, plus the BaZi Day Master core-self identification. Both come
+ * from the Chinese solar calendar but from entirely different pillars of the
+ * chart (year vs day), so each stands on its own provenance.
  */
 export function detectChinese(coord) {
     const c = coord.chinese;
     if (!c) return [];
-    return [{
+    const findings = [];
+
+    // Year pillar identity — the animal of the birth year.
+    findings.push({
         kind: 'identity',
         body: 'chinese-year',
         archetype: c.animal,
@@ -179,6 +189,140 @@ export function detectChinese(coord) {
             `Gift ${c.strength} · Shadow ${c.shadow}`,
         ],
         provenance: ['birth.year'],
+        strength: 0.6,
+    });
+
+    // BaZi Day Master — the core self from the day pillar.
+    const b = coord.bazi;
+    if (b?.dayMaster) {
+        const dm = b.dayMaster;
+        const missing = b.missing.length ? `Missing ${b.missing.join(', ')}` : 'All phases present';
+        findings.push({
+            kind: 'identity',
+            body: 'bazi-day-master',
+            archetype: dm.label,
+            hats: [
+                `Day Master — ${dm.stem} ${dm.label}`,
+                `Favorable — ${dm.favorable.join(', ')}`,
+                `${dm.strength} (${dm.ratio}%) · ${missing}`,
+            ],
+            provenance: ['bazi.dayMaster'],
+            strength: 0.7,
+        });
+    }
+
+    return findings;
+}
+
+/**
+ * The Enneagram type — a psychologically-derived identity finding.
+ * Provenance is always ['enneagram'], disjoint from every sky-based
+ * measurement. Wears three hats: type + name, center of intelligence,
+ * and growth/stress directions.
+ */
+export function detectEnneagram(coord) {
+    const e = coord.enneagram;
+    if (!e) return [];
+    return [{
+        kind: 'identity',
+        body: 'enneagram',
+        archetype: `Type ${e.type}`,
+        hats: [
+            `Type ${e.type} — ${e.name}`,
+            `${e.center} Center — ${e.passion} → ${e.virtue}`,
+            `Integration → ${e.integrationName} · Disintegration → ${e.disintegrationName}`,
+        ],
+        provenance: ['enneagram'],
+        strength: 0.65,
+    }];
+}
+
+/**
+ * The Tarot Major Arcana card — a user-supplied archetypal key.
+ * Provenance is always ['tarot'], disjoint from every sky-based
+ * measurement. Wears three hats: card name, element + astro
+ * correspondence, and keyword.
+ */
+export function detectTarot(coord) {
+    const t = coord.tarot;
+    if (!t) return [];
+    return [{
+        kind: 'identity',
+        body: 'tarot',
+        archetype: t.name,
+        hats: [
+            `Major Arcana ${t.n} — ${t.name}`,
+            `${t.element || '—'} · ${t.astro}`,
+            `${t.keyword}`,
+        ],
+        provenance: ['tarot'],
+        strength: 0.6,
+    }];
+}
+
+/**
+ * The Elder Futhark rune — a user-supplied runic key. Provenance is
+ * always ['runes'], disjoint from every sky-based measurement. Wears
+ * three hats: name + glyph, element + ætt, and meaning.
+ */
+export function detectRunes(coord) {
+    const r = coord.runes;
+    if (!r) return [];
+    return [{
+        kind: 'identity',
+        body: 'runes',
+        archetype: r.name,
+        hats: [
+            `Rune ${r.idx + 1} — ${r.glyph} ${r.name}`,
+            `${r.element} · ${r.aett} ætt`,
+            `${r.meaning}`,
+        ],
+        provenance: ['runes'],
+        strength: 0.55,
+    }];
+}
+
+/**
+ * The Ogham tree-letter — a user-supplied Ogham key. Provenance is
+ * always ['ogham'], disjoint from every sky-based measurement. Wears
+ * three hats: letter + tree, element + aicme, and meaning.
+ */
+export function detectOgham(coord) {
+    const o = coord.ogham;
+    if (!o) return [];
+    return [{
+        kind: 'identity',
+        body: 'ogham',
+        archetype: o.name,
+        hats: [
+            `Ogham ${o.idx + 1} — ${o.letter} ${o.name} (${o.tree})`,
+            `${o.element} · ${o.aicme} aicme`,
+            `${o.meaning}`,
+        ],
+        provenance: ['ogham'],
+        strength: 0.55,
+    }];
+}
+
+/**
+ * The geomantic figure — a user-supplied figure index. Provenance is
+ * always ['geomancy'], disjoint from every sky-based measurement.
+ * Wears four hats: name + pattern, element, planet, and zodiac.
+ */
+export function detectGeomancy(coord) {
+    const g = coord.geomancy;
+    if (!g) return [];
+    return [{
+        kind: 'identity',
+        body: 'geomancy',
+        archetype: g.name,
+        hats: [
+            `Figure ${g.idx + 1} — ${g.name} (${g.pattern})`,
+            `${g.element}`,
+            `${g.planet}`,
+            `${g.zodiac}`,
+        ],
+        provenance: ['geomancy'],
         strength: 0.6,
     }];
 }

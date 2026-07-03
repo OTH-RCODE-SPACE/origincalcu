@@ -74,14 +74,20 @@ describe('Detected findings on the test chart', () => {
         }
     });
 
-    test('identity stacks wear exactly three hats and never claim resonance', () => {
+    test('identity stacks wear four hats (Gate, Hexagram, Gene Key, Sabian) on sun/moon/ascendant and never claim resonance', () => {
         const ids = reading.findings.filter(f => f.kind === 'identity');
         expect(ids.length).toBeGreaterThan(0);
         for (const f of ids) {
-            expect(f.hats.length).toBe(3);
             expect(f.provenance.length).toBe(1);
         }
-        expect(ids.find(f => f.body === 'sun').archetype).toBe(coord.bodies.sun.spine.gate);
+        for (const body of ['sun', 'moon', 'ascendant']) {
+            const f = ids.find(i => i.body === body);
+            expect(f).toBeTruthy();
+            expect(f.hats.length).toBe(4);
+            expect(f.hats[3]).toMatch(/^Sabian —/);
+        }
+        const sun = ids.find(f => f.body === 'sun');
+        expect(sun.archetype).toBe(coord.bodies.sun.spine.gate);
     });
 
     test('polyphony surfaces where codex and engine vocabularies diverge', () => {

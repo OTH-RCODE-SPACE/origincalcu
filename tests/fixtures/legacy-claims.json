@@ -42,6 +42,96 @@
     },
     {
       "axis": "element",
+      "value": "Water",
+      "statement": "Mercury in Pisces",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "mercury.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Earth",
+      "statement": "Venus in Capricorn",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "venus.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Earth",
+      "statement": "Mars in Taurus",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "mars.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Fire",
+      "statement": "Jupiter in Aries",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "jupiter.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Fire",
+      "statement": "Saturn in Sagittarius",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "saturn.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Fire",
+      "statement": "Uranus in Sagittarius",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "uranus.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Earth",
+      "statement": "Neptune in Capricorn",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "neptune.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Water",
+      "statement": "Pluto in Scorpio",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "pluto.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Water",
+      "statement": "Chart-dominant Water",
+      "source": "astrology",
+      "weight": 0.7,
+      "provenance": [
+        "balance"
+      ]
+    },
+    {
+      "axis": "element",
       "value": "Air",
       "statement": "Birth nawal Tz'ikin (Bird)",
       "source": "cholqij",
@@ -250,6 +340,96 @@
       "weight": 1,
       "provenance": [
         "sun.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Air",
+      "statement": "Mercury in Gemini",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "mercury.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Earth",
+      "statement": "Venus in Taurus",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "venus.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Fire",
+      "statement": "Mars in Sagittarius",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "mars.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Air",
+      "statement": "Jupiter in Gemini",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "jupiter.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Air",
+      "statement": "Saturn in Gemini",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "saturn.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Air",
+      "statement": "Uranus in Aquarius",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "uranus.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Air",
+      "statement": "Neptune in Aquarius",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "neptune.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Fire",
+      "statement": "Pluto in Sagittarius",
+      "source": "astrology",
+      "weight": 0.5,
+      "provenance": [
+        "pluto.longitude"
+      ]
+    },
+    {
+      "axis": "element",
+      "value": "Air",
+      "statement": "Chart-dominant Air",
+      "source": "astrology",
+      "weight": 0.7,
+      "provenance": [
+        "balance"
       ]
     },
     {

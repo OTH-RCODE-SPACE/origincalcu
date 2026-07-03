@@ -5,7 +5,7 @@
  */
 
 import { claimsFromCoordinate } from './lenses.js';
-import { detectResonance, detectDissonance, detectIdentity, detectPolyphony, detectVedicMoon, detectChinese } from './detect.js';
+import { detectResonance, detectDissonance, detectIdentity, detectPolyphony, detectVedicMoon, detectChinese, detectEnneagram, detectTarot, detectRunes, detectOgham, detectGeomancy } from './detect.js';
 import { evidenceFor } from './language/evidence.js';
 import { livedClaims } from './language/lived.js';
 import { synastry, coordinateNow } from './compare.js';
@@ -39,7 +39,7 @@ const byStrength = (a, b) => (b.strength || 0) - (a.strength || 0);
 // The selectable systems (the board's "system selector"). The spine —
 // the gate=hexagram=geneKey backbone — is always on: it is the
 // unification the whole codex rests on, not one lens among many.
-export const ALL_SYSTEMS = ['human-design', 'mayan', 'gene-keys', 'astrology', 'iching', 'vedic', 'chinese', 'moon', 'numerology'];
+export const ALL_SYSTEMS = ['human-design', 'mayan', 'gene-keys', 'astrology', 'iching', 'vedic', 'chinese', 'moon', 'numerology', 'enneagram', 'tarot', 'runes', 'ogham', 'geomancy'];
 
 // Map a claim's source to the system that owns it. 'spine' claims are
 // the shared connective tissue and survive any selection.
@@ -53,6 +53,11 @@ const SOURCE_SYSTEM = {
     'gene-keys': 'gene-keys',
     'moon-phase': 'moon',
     numerology: 'numerology',
+    enneagram: 'enneagram',
+    tarot: 'tarot',
+    runes: 'runes',
+    ogham: 'ogham',
+    geomancy: 'geomancy',
     // Newly-woken axes ride under their parent tradition's selector.
     season: 'astrology',
     'mayan-direction': 'mayan',
@@ -88,6 +93,11 @@ export function readingFromCoordinate(coord, { systems, evidence = false } = {})
         ...detectIdentity(coord),
         ...(selected.includes('vedic') ? detectVedicMoon(coord, NAKSHATRA_LORE) : []),
         ...(selected.includes('chinese') ? detectChinese(coord) : []),
+        ...(selected.includes('enneagram') ? detectEnneagram(coord) : []),
+        ...(selected.includes('tarot') ? detectTarot(coord) : []),
+        ...(selected.includes('runes') ? detectRunes(coord) : []),
+        ...(selected.includes('ogham') ? detectOgham(coord) : []),
+        ...(selected.includes('geomancy') ? detectGeomancy(coord) : []),
     ];
     const polyphony = selected.includes('gene-keys') ? detectPolyphony(coord) : [];
     const findings = [...identity, ...resonance, ...dissonance, ...polyphony];

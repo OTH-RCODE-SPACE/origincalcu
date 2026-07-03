@@ -44,6 +44,8 @@ function blueprint(coord) {
     const hd = coord.humanDesign;
     const t = coord.tzolkin;
     const b = coord.bodies;
+    const v = coord.vedic;
+    const d = coord.dasha;
     const big3 = ['sun', 'moon', 'ascendant']
         .map(k => b[k]?.sign ? `${k === 'ascendant' ? 'Rising' : k[0].toUpperCase() + k.slice(1)} ${b[k].sign}` : null)
         .filter(Boolean).join(' · ');
@@ -55,6 +57,9 @@ function blueprint(coord) {
         `| Profile | [[Profile ${String(hd.profile?.numbers || '').replace('/', '-')}]] — ${hd.profile?.name || ''} |`,
         `| Cholq'ij | ${t.tone} [[${t.nawal}]] · kin ${t.kin} |`,
         `| Astrology | ${big3} |`,
+        v?.lagna ? `| Lagna | ${v.lagna.rashi.english} (${v.lagna.rashi.name}) |` : null,
+        v?.birthNakshatra ? `| Nakshatra | [[${v.birthNakshatra.name}]] pada ${v.birthNakshatra.pada} |` : null,
+        d?.current?.mahadasha ? `| Dasha | ${d.current.mahadasha.lord} Mahadasha (${d.current.antardasha?.lord} Antardasha) |` : null,
         coord.moonPhase ? `| Moon phase | ${coord.moonPhase.glyph} [[${coord.moonPhase.name}]] — ${coord.moonPhase.archetype} |` : null,
         `| Sun gate | ${spineLink(b.sun.spine)} |`,
     ].filter(Boolean).join('\n');
@@ -62,6 +67,7 @@ function blueprint(coord) {
 
 function threads(coord, reading) {
     const t = coord.tzolkin;
+    const v = coord.vedic;
     const lines = [];
     lines.push(`- Center: [[${t.nawal}]] · [[Tone ${t.tone}]]`);
     lines.push(`- Cross: north [[${t.cross.north.nawal}]] · west [[${t.cross.west.nawal}]] · east [[${t.cross.east.nawal}]] · south [[${t.cross.south.nawal}]]`);
@@ -70,6 +76,21 @@ function threads(coord, reading) {
         if (!bd?.spine) continue;
         const label = body === 'ascendant' ? 'Rising' : body[0].toUpperCase() + body.slice(1);
         lines.push(`- ${label}: ${spineLink(bd.spine)} in [[${bd.sign}]]`);
+    }
+    // Sidereal Lagna — the Vedic self-marker.
+    if (v?.lagna) {
+        lines.push(`- Lagna: [[${v.lagna.rashi.english}]] · [[${v.lagna.nakshatra.name}]] pada ${v.lagna.nakshatra.pada}`);
+    }
+    // Key graha placements in sidereal — nakshatra + dignity.
+    if (v?.grahas) {
+        for (const key of ['jupiter', 'saturn', 'venus', 'mars']) {
+            const g = v.grahas[key];
+            if (!g) continue;
+            const name = key[0].toUpperCase() + key.slice(1);
+            const dignity = g.dignity ? ` (${g.dignity})` : '';
+            const vg = g.vargottama ? ' · vargottama' : '';
+            lines.push(`- ${name} (Jyotish): [[${g.rashi.english}]] · [[${g.nakshatra.name}]] p${g.nakshatra.pada} · D9 [[${g.navamsa.english}]]${dignity}${vg}`);
+        }
     }
     if (coord.moonPhase) {
         lines.push(`- Moon phase: ${coord.moonPhase.glyph} [[${coord.moonPhase.name}]] (${coord.moonPhase.hemisphere} · ${coord.moonPhase.illumination}% lit) — ${coord.moonPhase.archetype}`);
@@ -148,6 +169,9 @@ export function computeBlueprint({ date, time, city, near, timezone, systems }) 
             hd_type: coord.humanDesign.type,
             authority: coord.humanDesign.authority,
             sun_gate: coord.bodies?.sun?.spine?.gate ?? null,
+            nakshatra: coord.vedic?.birthNakshatra?.name || null,
+            moon_rashi: coord.vedic?.moonRashi?.english || null,
+            dasha_lord: coord.dasha?.current?.mahadasha?.lord || null,
             moon_phase: coord.moonPhase?.name || null,
             anchor_tz: place?.offsetHours ?? timezone ?? 0,
             systems: reading.systems || [],
@@ -213,6 +237,9 @@ export function weaveProfile({ name, title, date, time, city, near, timezone, sy
         `hd-type: ${coord.humanDesign.type}`,
         `authority: ${coord.humanDesign.authority}`,
         `sun-gate: ${coord.bodies?.sun?.spine?.gate}`,
+        coord.vedic?.birthNakshatra ? `nakshatra: ${coord.vedic.birthNakshatra.name}` : null,
+        coord.vedic?.moonRashi ? `moon-rashi: ${coord.vedic.moonRashi.english}` : null,
+        coord.dasha?.current?.mahadasha ? `dasha-lord: ${coord.dasha.current.mahadasha.lord}` : null,
         coord.moonPhase ? `moon-phase: ${coord.moonPhase.name}` : null,
         `systems: ${(reading.systems || []).join(', ')}`,
         `resonances: ${nRes}`,
@@ -297,6 +324,9 @@ export function listPeople() {
             hdType: f['hd-type'],
             authority: f.authority,
             sunGate: Number(f['sun-gate']),
+            nakshatra: f.nakshatra || null,
+            moonRashi: f['moon-rashi'] || null,
+            dashaLord: f['dasha-lord'] || null,
             moonPhase: f['moon-phase'] || null,
             relation: f.relation || null,
             groups: f.groups ? f.groups.split(',').map(s => s.trim()).filter(Boolean) : [],

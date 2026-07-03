@@ -3,8 +3,9 @@
  * One birth (or any moment) resolved once through the ephemeris core,
  * then read through every tradition: each body carries its zodiac
  * position AND its gate/hexagram/Gene Key from the 64-codon spine,
- * alongside the Human Design summary, the hologenetic sequences, and
- * the Tzolk'in coordinates.
+ * alongside the Human Design summary, the hologenetic sequences, the
+ * Tzolk'in coordinates, the Western astrology aspects and houses, and
+ * the Vedic grahas with their dasha timeline.
  */
 
 import { positions } from './ephemeris.js';
@@ -12,11 +13,19 @@ import { spineFromLongitude } from './spine.js';
 import { calculateHD } from '../systems/human-design/logic.js';
 import { calculateMayan } from '../systems/mayan-cross/logic.js';
 import { calculateVedic } from '../systems/vedic/logic.js';
-import { calculateChinese } from '../systems/chinese-zodiac/logic.js';
+import { vimshottariDasha } from '../systems/vedic/dasha.js';
+import { calculateChinese, calculateBazi } from '../systems/chinese-zodiac/logic.js';
+import { calculateEnneagram } from '../systems/enneagram/logic.js';
+import { calculateTarot } from '../systems/tarot/logic.js';
+import { calculateRune } from '../systems/runes/logic.js';
+import { calculateOgham } from '../systems/ogham/logic.js';
+import { calculateFigure } from '../systems/geomancy/logic.js';
+import { sabianForLongitude } from '../systems/sabian/logic.js';
 import { calculateLunarPhase } from '../systems/lunar-phase/logic.js';
 import { calculateGeneKeys } from 'natalengine/humandesign';
+import { calculateAstrology, wholeSignHouses } from '../systems/astrology/logic.js';
 
-export function cosmicCoordinate(dateStr, time, city, timezone) {
+export function cosmicCoordinate(dateStr, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex) {
     const { moment, positions: pos } = positions(dateStr, time, city, timezone);
 
     const bodies = {};
@@ -27,6 +36,7 @@ export function cosmicCoordinate(dateStr, time, city, timezone) {
             sign: body.sign,
             degree: body.degree,
             spine: spineFromLongitude(body.longitude),
+            sabian: sabianForLongitude(body.longitude),
         };
     }
 
@@ -35,7 +45,37 @@ export function cosmicCoordinate(dateStr, time, city, timezone) {
     const tzolkin = calculateMayan(dateStr, time, city, timezone);
     const vedic = calculateVedic(dateStr, time, city, timezone);
     const chinese = calculateChinese(dateStr);
+    const bazi = calculateBazi(dateStr, time, gender || 'male');
+    const enneagram = calculateEnneagram(enneagramType);
+    const tarot = calculateTarot(tarotCard);
+    const runes = calculateRune(runeIndex);
+    const ogham = calculateOgham(oghamIndex);
+    const geomancy = calculateFigure(figureIndex);
     const moonPhase = calculateLunarPhase(bodies.sun?.longitude, bodies.moon?.longitude);
+
+    // Western astrology — aspects, houses, and element/modality balance.
+    const astro = calculateAstrology(dateStr, time, city, timezone);
+    const houses = wholeSignHouses(bodies.ascendant?.sign, bodies);
+    const astrology = {
+        bigThree: astro.bigThree,
+        midheaven: astro.midheaven
+            ? { sign: astro.midheaven.sign.name, degree: astro.midheaven.degree, longitude: astro.midheaven.longitude }
+            : null,
+        aspects: (astro.aspects || []).map(a => ({
+            planet1: a.planet1, planet2: a.planet2, aspect: a.aspect,
+            symbol: a.symbol, orb: a.orb, nature: a.nature, meaning: a.meaning,
+        })),
+        balance: {
+            elements: astro.balance?.elements,
+            modalities: astro.balance?.modalities,
+            dominantElement: astro.balance?.dominantElement?.name,
+            dominantModality: astro.balance?.dominantModality?.name,
+        },
+        houses,
+    };
+
+    // Vimshottari Dasha — the 120-year planetary period timeline from Vedic.
+    const dasha = vimshottariDasha(vedic);
 
     const keyLines = (side) => Object.fromEntries(
         Object.entries(hd.fullData?.gates?.[side] || {}).map(([body, g]) => [body, `${g.gate}.${g.line}`])
@@ -47,7 +87,7 @@ export function cosmicCoordinate(dateStr, time, city, timezone) {
     )].sort((a, b) => a - b);
 
     return {
-        schema: 'cosmic-coordinate/1',
+        schema: 'cosmic-coordinate/2',
         moment,
         bodies,
         humanDesign: {
@@ -65,9 +105,17 @@ export function cosmicCoordinate(dateStr, time, city, timezone) {
             channels: (hd.fullData?.channels || []).map(c => ({ gates: c.gates, name: c.name, theme: c.theme })),
         },
         geneKeys,
+        astrology,
         tzolkin,
         vedic,
+        dasha,
         chinese,
+        bazi,
+        enneagram,
+        tarot,
+        runes,
+        ogham,
+        geomancy,
         moonPhase,
     };
 }

@@ -16,6 +16,11 @@ import * as moonPhase from './lenses/moon-phase.js';
 import * as numerology from './lenses/numerology.js';
 import * as direction from './lenses/direction.js';
 import * as center from './lenses/center.js';
+import * as enneagram from './lenses/enneagram.js';
+import * as tarot from './lenses/tarot.js';
+import * as runes from './lenses/runes.js';
+import * as ogham from './lenses/ogham.js';
+import * as geomancy from './lenses/geomancy.js';
 
 export const LENSES = {
     astrology,
@@ -29,6 +34,11 @@ export const LENSES = {
     numerology,
     direction,
     center,
+    enneagram,
+    tarot,
+    runes,
+    ogham,
+    geomancy,
 };
 
 /** All claims a single natal coordinate makes about a person. */

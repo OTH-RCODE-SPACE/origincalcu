@@ -11,8 +11,8 @@ const fixture = JSON.parse(
 );
 
 const charts = {
-    manila: cosmicCoordinate('1987-03-03', '06:00', 'Manila', 8),
-    london: cosmicCoordinate('2001-06-15', '10:00', 'London', 0),
+    manila: cosmicCoordinate('1987-03-03', '06:00', 'Manila', 8, undefined, 4, 0, 0, 3, 0),
+    london: cosmicCoordinate('2001-06-15', '10:00', 'London', 0, undefined, 7, 10, 15, 8, 4),
 };
 
 describe('The lens registry', () => {
@@ -47,6 +47,10 @@ describe('The lens registry', () => {
         // Manila is a Fire Rabbit with a Revati Moon and a New-Moon lunation.
         expect(axes.has('polarity')).toBe(true);   // chinese yin/yang
         expect(axes.has('rhythm')).toBe(true);      // moon phase
-        expect(axes.has('number')).toBe(true);      // life path
+        expect(axes.has('number')).toBe(true);      // life path + enneagram + tarot
+        // Enneagram Type 4 — speaks center, number, and tempo.
+        expect(axes.has('center')).toBe(true);
+        // Tarot The Fool (0) — speaks number and element.
+        expect(axes.has('element')).toBe(true);
     });
 });

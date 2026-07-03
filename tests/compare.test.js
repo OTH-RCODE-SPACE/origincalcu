@@ -84,6 +84,6 @@ describe('coordinateNow', () => {
     test("agrees with the day-keeper's current kin", () => {
         const c = coordinateNow();
         expect(c.tzolkin.kin).toBe(getCurrentTzolkinDate().kin);
-        expect(c.schema).toBe('cosmic-coordinate/1');
+        expect(c.schema).toBe('cosmic-coordinate/2');
     });
 });

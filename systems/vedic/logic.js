@@ -8,6 +8,10 @@
  * nakshatra + pada — the Vedic identity marker, the lunar counterpart to
  * the Mayan nawal.
  *
+ * All nine grahas (Sun through Ketu) are resolved in sidereal: rashi,
+ * nakshatra + pada, navamsa, and vargottama status. The sidereal Lagna
+ * (Ascendant) is included when birth coordinates are known.
+ *
  * Longitudes come from the shared ephemeris core (Meeus-grade today;
  * Swiss-Ephemeris-grade when that lands), so Vedic reads the same sky as
  * every other system.
@@ -82,9 +86,80 @@ function karanaOf(phaseAngle) {
     return KARANA_MOVABLE[(half - 1) % 7];
 }
 
+// ─── Navamsa (D9) ────────────────────────────────────────────────────────────
+// Each sign is divided into 9 navamsas of 3°20'. The navamsa sign cycles
+// through the zodiac: floor(siderealLong / (30/9)) % 12. A planet is
+// vargottama ("in its best division") when its D1 and D9 signs match.
+
+const NAV_AMS = 30 / 9; // 3°20'
+
+function navamsaOf(siderealLong) {
+    const idx = Math.floor(siderealLong / NAV_AMS) % 12;
+    return { index: idx, name: RASHIS[idx], english: RASHI_EN[idx] };
+}
+
+function isVargottama(siderealLong) {
+    const rashiIdx = Math.floor(siderealLong / 30) % 12;
+    const navIdx = Math.floor(siderealLong / NAV_AMS) % 12;
+    return rashiIdx === navIdx;
+}
+
+// ─── Graha definitions ───────────────────────────────────────────────────────
+// The nine traditional Vedic planets (navagraha), mapped from the
+// ephemeris body names. Rahu = north node, Ketu = south node.
+
+export const GRAHA_NAMES = {
+    sun: 'Surya', moon: 'Chandra', mars: 'Mangala', mercury: 'Budha',
+    venus: 'Shukra', jupiter: 'Brihaspati', saturn: 'Shani',
+    northNode: 'Rahu', southNode: 'Ketu',
+};
+
+const GRAHA_KEYS = Object.keys(GRAHA_NAMES);
+
+/** Resolve one graha: sidereal longitude, rashi, nakshatra + pada, navamsa. */
+function grahaOf(tropicalLong, ayanamsa) {
+    const sid = norm(tropicalLong - ayanamsa);
+    return {
+        sidereal: Number(sid.toFixed(4)),
+        rashi: rashiOf(sid),
+        nakshatra: nakshatraOf(sid),
+        navamsa: navamsaOf(sid),
+        vargottama: isVargottama(sid),
+    };
+}
+
+// ─── Planetary dignity ───────────────────────────────────────────────────────
+// Exaltation (uchcha), debilitation (neecha), and own sign (swakshetra)
+// for each graha. A planet in its exaltation sign operates at peak strength;
+// debilitated, at its weakest; own sign, with natural authority.
+
+const EXALTATION = {
+    sun: 'Mesha', moon: 'Vrishabha', mars: 'Makara', mercury: 'Kanya',
+    venus: 'Meena', jupiter: 'Karka', saturn: 'Tula',
+    northNode: 'Vrishabha', southNode: 'Vrishchika',
+};
+const DEBILITATION = {
+    sun: 'Tula', moon: 'Vrishchika', mars: 'Karka', mercury: 'Meena',
+    venus: 'Kanya', jupiter: 'Makara', saturn: 'Mesha',
+    northNode: 'Vrishchika', southNode: 'Vrishabha',
+};
+const OWN_SIGNS = {
+    sun: ['Simha'], moon: ['Karka'], mars: ['Mesha', 'Vrishchika'],
+    mercury: ['Mithuna', 'Kanya'], venus: ['Vrishabha', 'Tula'],
+    jupiter: ['Dhanu', 'Meena'], saturn: ['Makara', 'Kumbha'],
+};
+
+function dignityOf(grahaKey, rashiName) {
+    if (EXALTATION[grahaKey] === rashiName) return 'Exalted';
+    if (DEBILITATION[grahaKey] === rashiName) return 'Debilitated';
+    if (OWN_SIGNS[grahaKey]?.includes(rashiName)) return 'Own Sign';
+    return null;
+}
+
 /**
  * The full Vedic reading for a moment: sidereal Sun/Moon, the birth
- * nakshatra + pada, the Moon rashi, and the Panchanga.
+ * nakshatra + pada, the Moon rashi, the Panchanga, all nine grahas in
+ * sidereal (rashi, nakshatra, navamsa, dignity), and the sidereal Lagna.
  */
 export function calculateVedic(birthDate, birthTime, city, timezone) {
     const { positions: pos, moment } = positions(birthDate, birthTime, city, timezone);
@@ -112,6 +187,32 @@ export function calculateVedic(birthDate, birthTime, city, timezone) {
     // Vara: the weekday and its planetary lord.
     const dow = new Date(`${birthDate}T00:00:00Z`).getUTCDay();
 
+    // All nine grahas in sidereal — rashi, nakshatra + pada, navamsa, dignity.
+    const grahas = {};
+    for (const key of GRAHA_KEYS) {
+        const body = pos[key];
+        if (!body || typeof body.longitude !== 'number') continue;
+        const g = grahaOf(body.longitude, ayanamsa);
+        grahas[key] = {
+            sanskrit: GRAHA_NAMES[key],
+            ...g,
+            dignity: dignityOf(key, g.rashi.name),
+        };
+    }
+
+    // Sidereal Lagna (Ascendant) — available when birth coordinates are known.
+    let lagna = null;
+    if (pos.ascendant && typeof pos.ascendant.longitude === 'number') {
+        const lagnaSid = norm(pos.ascendant.longitude - ayanamsa);
+        const lagnaRashi = rashiOf(lagnaSid);
+        lagna = {
+            sidereal: Number(lagnaSid.toFixed(4)),
+            rashi: lagnaRashi,
+            nakshatra: nakshatraOf(lagnaSid),
+            navamsa: navamsaOf(lagnaSid),
+        };
+    }
+
     return {
         ayanamsa: Number(ayanamsa.toFixed(4)),
         moment,
@@ -127,5 +228,8 @@ export function calculateVedic(birthDate, birthTime, city, timezone) {
             yoga: { name: YOGAS[yogaIdx] },
             karana: { name: karanaOf(phase) },
         },
+        // All nine grahas in sidereal with dignity, navamsa, and vargottama.
+        grahas,
+        lagna,
     };
 }
