@@ -49,6 +49,30 @@ const sanitize = (s) => String(s).replace(/[\\/:*?"<>|]/g, '');
 const journalDir = () => path.join(writeRoot(), 'journal');
 const journalPath = (dateStr) => path.join(journalDir(), `${dateStr}.md`);
 
+/**
+ * The sky's spine gates at noon UTC for a date — location-independent, so the
+ * Sun and Moon gates are the same no matter where the entry was written. This
+ * is the transit stamp that lets a lived day resonate with the natal
+ * blueprint (see core/language/lived.js); both a raw journal save and its
+ * later distillation carry the identical stamp, computed once here.
+ */
+function transitGatesFor(dateStr) {
+    try {
+        const tc = cosmicCoordinate(dateStr, '12:00', null, 0);
+        return { sunGate: tc.bodies?.sun?.spine?.gate, moonGate: tc.bodies?.moon?.spine?.gate };
+    } catch {
+        return {};
+    }
+}
+
+function transitFrontmatterLines(dateStr) {
+    const { sunGate, moonGate } = transitGatesFor(dateStr);
+    return [
+        Number.isInteger(sunGate) ? `transit-sun-gate: ${sunGate}` : '',
+        Number.isInteger(moonGate) ? `transit-moon-gate: ${moonGate}` : '',
+    ].filter(Boolean).join('\n');
+}
+
 /** The reflection for one date (empty text + written:false if unwritten). */
 export function readJournal(dateStr = todayStr()) {
     const stamp = stampFor(dateStr);
@@ -79,6 +103,7 @@ export function saveJournal(dateStr, { text = '' } = {}) {
     }
 
     fs.mkdirSync(journalDir(), { recursive: true });
+    const transitLines = transitFrontmatterLines(dateStr);
     const note = `---
 type: journal
 date: ${dateStr}
@@ -86,7 +111,7 @@ kin: ${stamp.kin}
 tone: ${stamp.tone}
 nawal: ${stamp.nawal}
 trecena-nawal: ${stamp.trecenaNawal}
-trecena-day: ${stamp.trecenaDay}
+trecena-day: ${stamp.trecenaDay}${transitLines ? '\n' + transitLines : ''}
 ---
 # Reflection — ${dateStr} · ${stamp.tone} ${stamp.nawal}
 
@@ -110,19 +135,7 @@ export function distillToLore(dateStr = todayStr()) {
         throw new Error('Nothing to distill yet — write a reflection for this day first.');
     }
     const s = stampFor(dateStr);
-    // The sky the day was written under, as spine gates — the transit that lets
-    // a lived day resonate with the natal blueprint (see core/language/lived.js).
-    // Noon UTC, location-independent: the Sun and Moon gates don't need a place.
-    let sunGate, moonGate;
-    try {
-        const tc = cosmicCoordinate(dateStr, '12:00', null, 0);
-        sunGate = tc.bodies?.sun?.spine?.gate;
-        moonGate = tc.bodies?.moon?.spine?.gate;
-    } catch { /* transit gates are optional */ }
-    const transitLines = [
-        Number.isInteger(sunGate) ? `transit-sun-gate: ${sunGate}` : '',
-        Number.isInteger(moonGate) ? `transit-moon-gate: ${moonGate}` : '',
-    ].filter(Boolean).join('\n');
+    const transitLines = transitFrontmatterLines(dateStr);
     const dir = path.join(writeRoot(), 'weavings', 'distillations');
     fs.mkdirSync(dir, { recursive: true });
     const title = `${dateStr} — ${s.tone} ${s.nawal}`;

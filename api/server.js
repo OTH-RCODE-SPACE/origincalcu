@@ -905,12 +905,12 @@ const handler = {
                 const people = await vault.listPeople();
                 const self = people.find(p => p.relation === 'Self') || null;
                 if (!self || !self.date) {
-                    return new Response(JSON.stringify({ ok: false, error: 'Weave a Self with a birth date to see the Synthesis.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+                    return new Response(JSON.stringify({ ok: false, reason: 'no-self', error: 'Weave a Self with a birth date to see the Synthesis.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
                 }
                 const coordinate = cosmicCoordinate(self.date, self.time || '12:00', self.anchorCity || self.birthplace || null, self.anchorTz ?? 0);
                 const synthesis = synthesisReading(coordinate);
                 if (!synthesis.livedDays) {
-                    return new Response(JSON.stringify({ ok: false, error: 'No distilled days yet — distill a journal entry to begin the Synthesis.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+                    return new Response(JSON.stringify({ ok: false, reason: 'no-lived-days', error: 'Write in the Daybook and the codex starts listening — no distilling required.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
                 }
                 return new Response(JSON.stringify({ ok: true, synthesis }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {

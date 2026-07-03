@@ -139,7 +139,22 @@ async function loadSynthesis() {
     if (!host) return;
     try {
         const data = await (await fetch('/api/synthesis')).json();
-        if (!data.ok || !data.synthesis?.findings?.length) { host.innerHTML = ''; return; }
+        if (!data.ok) {
+            // A Self who hasn't written yet gets a one-line coach; everything
+            // else (no Self at all — that's the first-run arc's job) stays quiet.
+            if (data.reason === 'no-lived-days') {
+                host.innerHTML = `<div class="glow-card mb-6 border border-emerald-500/10">
+                    <div class="text-[10px] uppercase tracking-[0.2em] text-emerald-300/70 mb-2">🕸️ The Synthesis</div>
+                    <p class="text-sm text-gray-400 mb-3">Write today in the Daybook and the codex starts listening.</p>
+                    <button onclick="switchView('daybook')" class="px-4 py-2 bg-emerald-900/30 text-emerald-200 border border-emerald-500/30 rounded-xl text-sm hover:bg-emerald-900/50 transition-all">Open the Daybook →</button>
+                </div>`;
+            } else {
+                host.innerHTML = '';
+            }
+            return;
+        }
+        // The loop has run; zero findings is an honest, quiet result — no coach.
+        if (!data.synthesis?.findings?.length) { host.innerHTML = ''; return; }
         const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
         const rows = data.synthesis.findings.slice(0, 5).map(f => {
             const lived = (f.claims || []).find(c => /^Lived /.test(c)) || (f.claims || [])[0] || '';
