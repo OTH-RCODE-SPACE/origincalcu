@@ -725,6 +725,97 @@ function shelfCard(b) {
     </div>`;
 }
 
+// Drop → confirm → ingest. A drop stages the file(s), uploads them, and shows
+// an "Ingest now" button; the ingest runs locally (no network) and reports what
+// the codex learned. shelfLastReport survives a re-render so the payoff stays
+// visible after the shelf refreshes to show the newly-woven books.
+let shelfStaged = [];
+let shelfLastReport = null;
+const SHELF_EXT = ['.md', '.txt', '.epub', '.pdf'];
+
+function shelfDropZoneHTML() {
+    const staged = shelfStaged.length
+        ? `<div class="mt-3 flex flex-wrap items-center gap-3">
+               <span class="text-sm text-amber-100">${shelfStaged.length} book${shelfStaged.length === 1 ? '' : 's'} staged: <span class="text-amber-300">${shelfStaged.join(', ')}</span></span>
+               <button onclick="ingestStaged()" class="px-4 py-2 bg-amber-500/30 text-amber-100 rounded-lg text-sm hover:bg-amber-500/45 transition-all border border-amber-400/30">Ingest now (${shelfStaged.length} book${shelfStaged.length === 1 ? '' : 's'}) →</button>
+               <button onclick="clearStaged()" class="text-xs text-gray-500 hover:text-gray-300">clear</button>
+           </div>`
+        : '';
+    return `<div id="shelfDrop" ondragover="shelfDragOver(event)" ondragleave="shelfDragLeave(event)" ondrop="shelfDropFiles(event)"
+             class="glow-card mb-5 border-2 border-dashed border-gray-700 transition-all cursor-default text-center py-6">
+            <div class="text-3xl mb-1">📥</div>
+            <p class="text-sm text-gray-300">Drop books here to add them to the corpus</p>
+            <p class="text-xs text-gray-600 mt-1">.md · .txt · .epub · .pdf — local ingest, no network</p>
+            <div id="shelfStaged">${staged}</div>
+            <div id="shelfIngestResult" class="mt-2"></div>
+        </div>`;
+}
+
+function ingestReportHTML(data) {
+    if (!data) return '';
+    const changed = data.changed || [];
+    const skipped = data.skipped || [];
+    let body = changed.length
+        ? changed.map(c => {
+            const gates = c.gates.map(g => `${g.number} ${g.name}`).join(', ');
+            return `<p class="text-sm text-emerald-100 mt-1"><span class="font-semibold text-emerald-300">${c.source}</span> now speaks loudest on ${c.gates.length} gate${c.gates.length === 1 ? '' : 's'}: <span class="text-emerald-200">${gates}</span></p>`;
+        }).join('')
+        : `<p class="text-sm text-gray-300 mt-1">The corpus grew, but no gate changed its loudest voice — the new pages deepen what's already there.</p>`;
+    if (skipped.length) {
+        const hasPdf = skipped.some(s => s.ext === '.pdf');
+        body += `<p class="text-xs text-amber-300 mt-2">⚠ ${skipped.map(s => s.title).join(', ')} produced no text. ${hasPdf ? 'A PDF needs the <code class="text-amber-200">pdftotext</code> converter (<code class="text-gray-400">brew install poppler</code>) — or drop a .md / .txt instead.' : 'Check the file has readable text.'}</p>`;
+    }
+    return `<div class="glow-card mb-5 border border-emerald-500/25">
+        <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-emerald-200">📖 What the codex just learned</h3>
+            <span class="text-xs text-gray-500">${data.totals?.chunks ?? ''} passages · ${data.totals?.books ?? 0} books</span>
+        </div>${body}</div>`;
+}
+
+function shelfDragOver(e) { e.preventDefault(); document.getElementById('shelfDrop')?.classList.add('border-amber-400', 'bg-amber-500/5'); }
+function shelfDragLeave(e) { document.getElementById('shelfDrop')?.classList.remove('border-amber-400', 'bg-amber-500/5'); }
+
+async function shelfDropFiles(e) {
+    e.preventDefault();
+    shelfDragLeave(e);
+    const files = [...(e.dataTransfer?.files || [])];
+    if (!files.length) return;
+    const result = document.getElementById('shelfIngestResult');
+    for (const file of files) {
+        const ext = '.' + (file.name.split('.').pop() || '').toLowerCase();
+        if (!SHELF_EXT.includes(ext)) { if (result) result.innerHTML = `<span class="text-rose-400 text-sm">${file.name}: use a .md, .txt, .epub, or .pdf file.</span>`; continue; }
+        if (result) result.innerHTML = `<span class="text-gray-400 text-sm">Uploading ${file.name}…</span>`;
+        try {
+            const form = new FormData();
+            form.append('file', file);
+            const res = await fetch('/api/lore/upload', { method: 'POST', body: form });
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.error);
+            if (!shelfStaged.includes(data.name)) shelfStaged.push(data.name);
+        } catch (err) {
+            if (result) result.innerHTML = `<span class="text-rose-400 text-sm">Upload failed: ${err.message}</span>`;
+        }
+    }
+    renderBookshelf();
+}
+
+function clearStaged() { shelfStaged = []; renderBookshelf(); }
+
+async function ingestStaged() {
+    const result = document.getElementById('shelfIngestResult');
+    if (result) result.innerHTML = '<span class="text-gray-400 text-sm">Ingesting locally — reading the new pages…</span>';
+    try {
+        const res = await fetch('/api/lore/ingest', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        shelfStaged = [];
+        shelfLastReport = data;
+        renderBookshelf();
+    } catch (e) {
+        if (result) result.innerHTML = `<span class="text-rose-400 text-sm">Ingest failed: ${e.message}</span>`;
+    }
+}
+
 async function renderBookshelf() {
     const host = document.getElementById('forgeContainer');
     host.innerHTML = '<div class="text-gray-600 py-8">Opening the shelf…</div>';
@@ -734,6 +825,7 @@ async function renderBookshelf() {
         if (!data.ok) throw new Error(data.error);
         const shelf = data.shelf;
         const counts = shelf.reduce((m, b) => (m[b.state] = (m[b.state] || 0) + 1, m), {});
+        const head = ingestReportHTML(shelfLastReport) + shelfDropZoneHTML();
         const addForm = `
             <div class="glow-card mb-5">
                 <h3 class="text-sm font-semibold text-white mb-1">Add a book to the shelf</h3>
@@ -747,12 +839,12 @@ async function renderBookshelf() {
                 <div id="shelfAddMsg" class="text-xs text-gray-500 mt-2 h-4"></div>
             </div>`;
         if (!shelf.length) {
-            host.innerHTML = addForm + `<div class="text-center py-12"><div class="text-6xl mb-4">📚</div>
+            host.innerHTML = head + addForm + `<div class="text-center py-12"><div class="text-6xl mb-4">📚</div>
                 <h3 class="text-xl text-gray-400 mb-2">The shelf is empty</h3>
                 <p class="text-gray-600 text-sm">Add a book above, or drop files into <code class="text-gray-500">ORIGIN-LORE/_sources/books/</code> and <strong class="text-amber-300">Weave the lore</strong>.</p></div>`;
             return;
         }
-        host.innerHTML = addForm + `
+        host.innerHTML = head + addForm + `
             <div class="flex items-baseline justify-between mb-4 flex-wrap gap-2">
                 <h3 class="text-sm uppercase tracking-widest text-gray-500">📚 ${shelf.length} on the shelf</h3>
                 <span class="text-xs text-gray-600">${counts.woven || 0} woven · ${counts.ready || 0} ready · ${counts.shelved || 0} wishlist</span>

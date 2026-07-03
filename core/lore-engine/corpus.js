@@ -164,6 +164,31 @@ export function loadCorpus() {
 }
 
 /**
+ * Book files on disk that produced no corpus chunks — the honest signal that a
+ * drop was silently skipped at ingest (a .pdf with no pdftotext/converter, or a
+ * file with no readable text). A book's `source` in the corpus is its filename
+ * without extension, so absence of that title means nothing was ingested from
+ * it. Reads across the default books folder and every extra folder.
+ */
+export function uningestedBooks(corpus = loadCorpus()) {
+    const have = new Set(corpus.map(c => c.source).filter(Boolean));
+    const out = [], seen = new Set();
+    for (const dir of [booksDir(), ...loadExtraFolders()]) {
+        if (!fs.existsSync(dir)) continue;
+        for (const f of fs.readdirSync(dir)) {
+            if (f.startsWith('.') || f === 'README.md') continue;
+            let stat; try { stat = fs.statSync(path.join(dir, f)); } catch { continue; }
+            if (!stat.isFile()) continue;
+            const title = path.basename(f, path.extname(f));
+            if (seen.has(title.toLowerCase())) continue;
+            seen.add(title.toLowerCase());
+            if (!have.has(title)) out.push({ title, ext: path.extname(f).toLowerCase() });
+        }
+    }
+    return out;
+}
+
+/**
  * Aggregate the corpus into one row per source plus overall totals — the
  * provenance/audit view. Pure read over corpus.json; no side effects.
  */

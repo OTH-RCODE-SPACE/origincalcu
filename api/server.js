@@ -22,7 +22,9 @@ import { vaultFor } from '../core/vault-access.js';
 import { ensureAccount, getAccount, updateAccount, deleteAccount } from '../core/store.js';
 import * as connect from '../core/connect.js';
 import { keeperReport } from '../core/lore-engine/keeper.js';
-import { corpusStats, listExtraFolders, addExtraFolder, removeExtraFolder, booksDir } from '../core/lore-engine/corpus.js';
+import { corpusStats, listExtraFolders, addExtraFolder, removeExtraFolder, booksDir, ingest, loadCorpus, uningestedBooks } from '../core/lore-engine/corpus.js';
+import { resetEvidenceIndex } from '../core/language/evidence.js';
+import { shelfDiff } from '../core/language/shelf-diff.js';
 import { loadUserTopics, addUserTopic, DEFAULT_TOPICS, DEFAULT_PAGES, harvestUrl } from '../core/lore-engine/harvesters.js';
 import { unifiedShelf, upsertShelf } from '../core/lore-engine/shelf.js';
 import { drawDay, circleToday, weaveDay, listDays, readDay } from '../core/tata-riri.js';
@@ -782,6 +784,27 @@ const handler = {
             }
         }
 
+        // Local, in-process ingest of the books folder into the corpus — the
+        // light path behind "drop a book, watch the codex learn". No network,
+        // no enrichment: it rebuilds corpus.json, invalidates the evidence
+        // index (so the new book is citable immediately), and reports which
+        // spine gates a newly-added source now speaks loudest on.
+        if (req.method === 'POST' && url.pathname === '/api/lore/ingest') {
+            try {
+                const before = loadCorpus();
+                const after = ingest();
+                resetEvidenceIndex();
+                return new Response(JSON.stringify({
+                    ok: true,
+                    changed: shelfDiff(before, after),
+                    skipped: uningestedBooks(after),
+                    totals: corpusStats().totals,
+                }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
         if (url.pathname === '/api/lore/folders') {
             try {
                 if (req.method === 'GET') {
@@ -1096,4 +1119,7 @@ function start(port, allowFallback = true) {
     }
 }
 
-start(PREFERRED_PORT);
+// Exported so tests can drive routes via handler.fetch(new Request(...))
+// without binding a socket. Only auto-start when run as the entrypoint.
+export { handler };
+if (import.meta.main) start(PREFERRED_PORT);

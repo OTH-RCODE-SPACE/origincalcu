@@ -73,3 +73,14 @@ export function evidenceFor(finding, k = 2) {
     if (!_built) { _index = buildEvidenceIndex(); _built = true; }
     return evidenceFrom(_index, finding, k);
 }
+
+/**
+ * Drop the cached index so the next evidenceFor() rebuilds over the current
+ * corpus. The index is built once per process with no invalidation, so a book
+ * ingested after the first lookup would stay invisible until restart — call
+ * this immediately after any ingest() that changes _sources/.
+ */
+export function resetEvidenceIndex() {
+    _index = null;
+    _built = false;
+}
