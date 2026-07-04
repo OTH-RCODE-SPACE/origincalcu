@@ -16,7 +16,7 @@ import { coordinateNow, transits } from '../core/compare.js';
 import { readingFromCoordinate, readingFromPair, synthesisReading, weatherReading, selfReading, pairWeather, bondEchoes } from '../core/reading.js';
 import { bondMemory } from '../core/language/bond.js';
 import { weaveBookOfOrigin } from '../core/weave.js';
-import { RELATIONS, setAttested, readAttested } from '../core/profile.js';
+import { RELATIONS, setAttested, readAttested, weaveProfile, reweaveAllBonds } from '../core/profile.js';
 import { ATTESTED_QUESTIONS } from '../core/language/attested.js';
 import { isConfigured, accountFromToken, publicConfig, admin as supabaseAdmin } from '../core/supabase.js';
 import { vaultFor } from '../core/vault-access.js';
@@ -33,7 +33,7 @@ import { originDayName, originDayNameForDate } from '../core/day-name.js';
 // Journal storage now flows through the vault façade (per-account in multi-user
 // mode, legacy filesystem otherwise) — see core/vault-access.js.
 import { geocodeCity, utcOffsetHours } from '../core/geocode.js';
-import { writeRoot } from '../core/vault.js';
+import { writeRoot, parseFrontmatter } from '../core/vault.js';
 import { SPINE } from '../core/spine.js';
 import { CHANNELS, CENTERS } from 'natalengine/humandesign';
 import { readCommentary, commentarySet } from '../core/lore-engine/enrich.js';
@@ -919,6 +919,42 @@ const handler = {
                 const markdown = name ? await vault.readBook(name) : null;
                 if (markdown == null) return new Response(JSON.stringify({ ok: false, error: 'No such book' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
                 return new Response(JSON.stringify({ ok: true, name, markdown }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        // ── Reweave the circle — every profile recomputed in place, locally ──
+        // The reweave doctrine (canon IV.7): the same score performed again in
+        // today's hall. Recomputes every person note through the live engine
+        // (the loop from scripts/reweave-people.js, which stays for the CLI),
+        // preserving relation/title/anchor. Zero network calls: the geocoder
+        // is the offline gazetteer and the engine is pure compute.
+        if (req.method === 'POST' && url.pathname === '/api/reweave') {
+            try {
+                const dir = path.join(writeRoot(), 'people');
+                const rewoven = [];
+                if (fs.existsSync(dir)) {
+                    for (const file of fs.readdirSync(dir).filter(f => f.endsWith('.md'))) {
+                        const f = parseFrontmatter(fs.readFileSync(path.join(dir, file), 'utf-8'));
+                        if (f.type !== 'person' || !f.date) continue;
+                        const anchorCity = f['anchor-city'] || null;
+                        const birthplace = f.birthplace && f.birthplace !== 'unknown' ? f.birthplace : anchorCity;
+                        weaveProfile({
+                            name: f.person,
+                            title: f.title || undefined,
+                            date: f.date,
+                            time: f.time || '',
+                            city: birthplace,
+                            near: anchorCity && anchorCity !== birthplace ? anchorCity : undefined,
+                            timezone: f['anchor-tz'] != null ? Number(f['anchor-tz']) : 0,
+                            relation: f.relation || undefined,
+                        });
+                        rewoven.push(f.person);
+                    }
+                }
+                const bonds = reweaveAllBonds();
+                return new Response(JSON.stringify({ ok: true, rewoven, bonds }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
             }

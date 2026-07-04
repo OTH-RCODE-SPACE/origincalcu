@@ -17,7 +17,9 @@ async function loadPeople() {
         if (!data.people.length) {
             document.getElementById('graphHost').innerHTML = '';
             document.getElementById('peopleGroupBar').classList.add('hidden');
-            container.innerHTML = '<div class="col-span-2 text-center py-16"><div class="text-6xl mb-4">🫂</div><p class="text-gray-400">No ORIGIN PROFILES woven yet — use the calculator and "Weave into ORIGIN-LORE".</p></div>';
+            container.innerHTML = `<div class="col-span-2 text-center py-16"><div class="text-6xl mb-4">🫂</div>
+                <p class="text-gray-400 mb-4">The circle is empty — weave the first profile to begin it.</p>
+                <button onclick="startJourney()" class="px-5 py-2.5 bg-purple-600 text-white rounded-xl text-sm font-semibold hover:bg-purple-500 transition-all">✦ Begin a Journey</button></div>`;
             return;
         }
         renderConstellation(data.people);

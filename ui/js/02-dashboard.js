@@ -77,12 +77,110 @@ async function setWeaver() {
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
         loadWeaver();
+        loadFirstRunArc();
         loadPeople && loadPeople();
     } catch (e) { alert('Could not set the weaver: ' + e.message); }
 }
 
+// ── The first-run arc ────────────────────────────────────────────────────────
+// Until the weaver exists, has spoken, and has written, the Observatory is a
+// single centered invitation — three doors, not a grid of empty panels. Step
+// done-ness is read from the vault itself (Self note, attested answers,
+// today's journal), so the arc survives reloads and lights up as life fills
+// in. When all three are done the grid appears and the arc retires.
+const ARC_PROMISE = 'Everything the codex computes happens on this machine. Re-weaving is free. Your vault is yours.';
+
+function setArcActive(active) {
+    const view = document.getElementById('view-dashboard');
+    if (!view) return;
+    for (const el of view.children) {
+        if (el.id === 'firstRunArc') continue;
+        el.classList.toggle('arc-hidden', active);
+    }
+}
+
+async function loadFirstRunArc() {
+    const view = document.getElementById('view-dashboard');
+    if (!view) return;
+    let host = document.getElementById('firstRunArc');
+    if (!host) { host = document.createElement('div'); host.id = 'firstRunArc'; view.prepend(host); }
+    let hasSelf = false, candidates = [], answered = 0, written = false;
+    try {
+        const selfData = await (await fetch('/api/self')).json();
+        hasSelf = !!(selfData.ok && selfData.self);
+        candidates = selfData.candidates || [];
+        if (hasSelf) {
+            const att = await (await fetch('/api/attested')).json();
+            answered = att.ok ? Object.keys(att.answered || {}).length : 0;
+            const j = await (await fetch('/api/journal')).json();
+            written = !!(j.ok && j.entry && j.entry.written);
+        }
+    } catch (e) { host.innerHTML = ''; setArcActive(false); return; }
+    const done = [hasSelf, answered > 0, written];
+    // The arc belongs to the first run: it starts only when there is no Self,
+    // then stays with the walker through all three doors. A vault that already
+    // has its Self on first load keeps its grid — the arc never hijacks it.
+    if (!hasSelf) localStorage.setItem('origin-arc', 'walking');
+    const walking = localStorage.getItem('origin-arc') === 'walking';
+    if (done.every(Boolean) || !walking) {
+        if (done.every(Boolean)) localStorage.removeItem('origin-arc');
+        host.innerHTML = '';
+        setArcActive(false);
+        document.getElementById('attestedPanel')?.classList.remove('arc-hidden');
+        return;
+    }
+    const current = done.indexOf(false);
+    setArcActive(true);
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const steps = [
+        { icon: '🧵', title: 'Weave yourself', sub: 'Your birth data becomes your ORIGIN profile — the circle centres on you.' },
+        { icon: '🪞', title: 'Answer the five questions', sub: 'Your own word meets the sky — one answer is enough to begin.' },
+        { icon: '🖋️', title: 'Write three lines about today', sub: 'The day enters the loom — the codex starts listening.' },
+    ];
+    const btn = 'px-4 py-2 bg-purple-600 text-white rounded-lg text-sm hover:bg-purple-500 transition-all';
+    const actionFor = (i) => {
+        if (i === 0) {
+            return candidates.length
+                ? `<div class="flex items-center gap-2 flex-wrap">
+                       <select id="weaverPick" class="p-2 rounded-lg bg-gray-800 border border-gray-700 text-white text-sm outline-none">
+                           <option value="">— choose your profile —</option>
+                           ${candidates.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+                       </select>
+                       <button onclick="setWeaver()" class="${btn}">This is me</button>
+                   </div>`
+                : `<button onclick="startJourney()" class="${btn}">✦ Begin the journey East</button>`;
+        }
+        if (i === 1) return `<button onclick="document.getElementById('attestedPanel')?.scrollIntoView({ behavior: 'smooth' })" class="${btn}">🪞 Answer below</button>`;
+        return `<button onclick="switchView('daybook')" class="${btn}">🖋️ Open the Daybook</button>`;
+    };
+    host.innerHTML = `<div class="max-w-xl mx-auto mt-10">
+        <div class="glow-card" style="background:linear-gradient(135deg,rgba(76,29,149,.28),rgba(30,27,75,.35))">
+            <div class="text-center mb-6">
+                <div class="text-3xl mb-2">✺</div>
+                <h2 class="text-2xl font-bold text-white">The circle begins with you</h2>
+                <p class="text-sm text-gray-400 mt-1">Three doors open your codex. Walk them in order.</p>
+            </div>
+            <div class="space-y-3">
+                ${steps.map((s, i) => `
+                <div class="flex items-start gap-3 p-4 rounded-2xl border ${i === current ? 'border-purple-500/50 bg-purple-900/20' : 'border-gray-800 bg-gray-900/40'} ${done[i] ? 'opacity-70' : ''}">
+                    <span class="text-lg mt-0.5">${done[i] ? '<span class="text-emerald-400">✓</span>' : s.icon}</span>
+                    <div class="flex-1">
+                        <div class="text-sm font-semibold ${done[i] ? 'text-emerald-300' : 'text-white'}">${s.title}</div>
+                        <p class="text-xs text-gray-500 mt-0.5">${s.sub}</p>
+                        ${i === current ? `<div class="mt-3">${actionFor(i)}</div>` : ''}
+                    </div>
+                </div>`).join('')}
+            </div>
+            <p class="text-xs text-gray-600 text-center mt-6 italic">${ARC_PROMISE}</p>
+        </div>
+    </div>`;
+    // Step two is answered in place — the Weaver's Account surfaces under the arc.
+    document.getElementById('attestedPanel')?.classList.toggle('arc-hidden', current !== 1);
+}
+
 async function loadDashboard() {
     document.getElementById('dashboardDate').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    loadFirstRunArc();
     try {
         const [dashRes, statusRes, peopleRes] = await Promise.all([
             fetch('/api/dashboard'),
@@ -238,7 +336,7 @@ async function answerAttested(axis, value) {
             body: JSON.stringify({ axis, value }),
         });
         const data = await res.json();
-        if (data.ok) renderAttested(data);
+        if (data.ok) { renderAttested(data); loadFirstRunArc(); }
     } catch (e) { /* leave the panel as it was */ }
 }
 

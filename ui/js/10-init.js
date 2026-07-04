@@ -281,6 +281,28 @@ function applyAppPrefs() {
     window._constelTensionsOn = PREF.get('tensions');
 }
 
+// Reweave the circle — every profile recomputed in place, locally. The
+// response carries the full list, so progress renders per person on arrival.
+async function reweaveCircle() {
+    const btn = document.getElementById('reweaveBtn');
+    const prog = document.getElementById('reweaveProgress');
+    if (!btn || !prog) return;
+    btn.disabled = true;
+    prog.innerHTML = '<span class="text-gray-500">Reweaving the circle — the loom is working…</span>';
+    try {
+        const res = await fetch('/api/reweave', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        const rows = (data.rewoven || []).map(n => `<div class="text-xs text-gray-400">✓ ${String(n).replace(/</g, '&lt;')} rewoven</div>`).join('');
+        prog.innerHTML = `${rows}
+            <div class="text-sm text-emerald-300 mt-2">${data.rewoven.length} ${data.rewoven.length === 1 ? 'person' : 'people'} rewoven · 0 network calls</div>`;
+    } catch (e) {
+        prog.innerHTML = `<span class="text-rose-400">Reweave failed: ${String(e.message).replace(/</g, '&lt;')}</span>`;
+    } finally {
+        btn.disabled = false;
+    }
+}
+
 async function loadSettings() {
     // Account section
     const acc = document.getElementById('settingsAccount');

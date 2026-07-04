@@ -39,6 +39,10 @@
         }
         @keyframes gradShift { 0%,100% { background-position: 0% center } 50% { background-position: 100% center } }
 
+        /* While the first-run arc walks, the rest of the Observatory waits.
+           !important because several panels manage their own hidden state. */
+        .arc-hidden { display: none !important; }
+
         /* ── Glassy cards ── */
         .glow-card {
             background: var(--surface);
