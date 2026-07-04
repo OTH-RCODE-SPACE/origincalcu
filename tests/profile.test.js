@@ -6,7 +6,7 @@ import { parseFrontmatter } from '../core/vault.js';
 
 // Redirect the vault to a temp dir so tests never touch the real ORIGIN-LORE.
 let tmpVault;
-beforeAll(() => {
+beforeAll(async () => {
     tmpVault = fs.mkdtempSync(path.join(os.tmpdir(), 'origin-profile-vault-'));
     process.env.ORIGIN_LORE_DIR = tmpVault;
 });
@@ -15,7 +15,7 @@ afterAll(() => fs.rmSync(tmpVault, { recursive: true, force: true }));
 const { weaveProfile, reweaveAllBonds, normalizeDate, setGroups, normalizeGroups, listPeople } = await import('../core/profile.js');
 
 describe('Date normalization', () => {
-    test('accepts human and ISO forms', () => {
+    test('accepts human and ISO forms', async () => {
         expect(normalizeDate('March 15, 2003')).toBe('2003-03-15');
         expect(normalizeDate('2001-06-15')).toBe('2001-06-15');
         expect(normalizeDate('September 20, 2004')).toBe('2004-09-20');
@@ -24,8 +24,8 @@ describe('Date normalization', () => {
 
 describe('ORIGIN PROFILE weaving', () => {
     let sage;
-    beforeAll(() => {
-        sage = weaveProfile({
+    beforeAll(async () => {
+        sage = await weaveProfile({
             name: 'Sage', title: 'The Visionary',
             date: 'March 15, 2003', time: '11:00',
             // Birth hamlet isn't in the gazetteer, so coordinates anchor to the
@@ -34,7 +34,7 @@ describe('ORIGIN PROFILE weaving', () => {
         });
     });
 
-    test('writes a person note and a distinct book note', () => {
+    test('writes a person note and a distinct book note', async () => {
         expect(fs.existsSync(sage.profile)).toBe(true);
         expect(fs.existsSync(sage.book)).toBe(true);
         expect(sage.profile.endsWith('Sage.md')).toBe(true);
@@ -63,12 +63,12 @@ describe('ORIGIN PROFILE weaving', () => {
 });
 
 describe('Relational map (Void Bonds)', () => {
-    beforeAll(() => {
-        weaveProfile({ name: 'River', date: 'September 20, 2004', time: '14:00', city: 'Rome, Italy', timezone: 1 });
+    beforeAll(async () => {
+        await weaveProfile({ name: 'River', date: 'September 20, 2004', time: '14:00', city: 'Rome, Italy', timezone: 1 });
         reweaveAllBonds();
     });
 
-    test('both profiles now name each other as a bond', () => {
+    test('both profiles now name each other as a bond', async () => {
         const peopleDir = path.join(tmpVault, 'people');
         const sage = fs.readFileSync(path.join(peopleDir, 'Sage.md'), 'utf-8');
         const river = fs.readFileSync(path.join(peopleDir, 'River.md'), 'utf-8');
@@ -93,8 +93,8 @@ describe('Custom groups', () => {
         expect(normalizeGroups(undefined)).toEqual([]);
     });
 
-    test('setGroups writes the frontmatter line and listPeople reads it back', () => {
-        weaveProfile({ name: 'Nova', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 });
+    test('setGroups writes the frontmatter line and listPeople reads it back', async () => {
+        await weaveProfile({ name: 'Nova', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 });
         const saved = setGroups('Nova', ['Band', 'Retreat 2026']);
         expect(saved).toEqual(['Band', 'Retreat 2026']);
 

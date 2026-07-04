@@ -6,6 +6,8 @@ let _peopleRelations = []; // relation vocabulary from the API
 let _groupFilter = null;   // active custom-group filter, or null for "all"
 
 const _esc = (s) => String(s).replace(/'/g, "\\'");
+const _escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const _escAttr = (s) => _escHtml(s).replace(/"/g, '&quot;');
 const _attr = (s) => String(s).replace(/"/g, '&quot;');
 
 async function loadPeople() {
@@ -88,6 +90,7 @@ function renderPeopleCards() {
             <div class="flex items-start justify-between mb-3">
                 <div>
                     <h3 class="text-xl font-bold text-white">${p.name}${p.relation === 'Self' ? ' <span class="text-amber-300 text-sm">★ Self</span>' : ''}</h3>
+                    ${p.originName ? `<p class="text-xs text-amber-200/80" style="font-variant:small-caps" title="${_escAttr(p.originEpithet || '')}">${_escHtml(String(p.originName).toLowerCase())}</p>` : ''}
                     ${p.title ? `<p class="text-sm text-gray-400 italic">${p.title}</p>` : ''}
                 </div>
                 <div class="flex flex-col items-end gap-1.5">

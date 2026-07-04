@@ -54,6 +54,7 @@ async function loadWeaver() {
                     </div>
                     <div>
                         <div class="text-lg font-bold text-white">${s.name} <span class="text-xs font-normal text-purple-300">✺ the weaver</span></div>
+                        ${s.originName ? `<div class="text-xs text-amber-200/80" style="font-variant:small-caps" title="${(s.originEpithet || '').replace(/"/g, '&quot;')}">${s.originName.toLowerCase()}</div>` : ''}
                         <div class="text-xs text-gray-400">${s.tone} ${s.nawal} · ${s.hdType} · born ${s.date}</div>
                     </div>
                 </div>
@@ -88,7 +89,7 @@ async function setWeaver() {
 // done-ness is read from the vault itself (Self note, attested answers,
 // today's journal), so the arc survives reloads and lights up as life fills
 // in. When all three are done the grid appears and the arc retires.
-const ARC_PROMISE = 'Everything the codex computes happens on this machine. Re-weaving is free. Your vault is yours.';
+const ARC_PROMISE = 'Everything the codex computes happens on this machine. Re-weaving is free. Naming and book-writing may consult an oracle once, at the moment of weaving — never again after. Your vault is yours.';
 
 function setArcActive(active) {
     const view = document.getElementById('view-dashboard');

@@ -5,7 +5,7 @@ import os from 'os';
 import { parseFrontmatter } from '../core/vault.js';
 
 let tmpVault;
-beforeAll(() => {
+beforeAll(async () => {
     tmpVault = fs.mkdtempSync(path.join(os.tmpdir(), 'origin-tata-'));
     process.env.ORIGIN_LORE_DIR = tmpVault;
 });
@@ -18,7 +18,7 @@ const { weaveProfile, reweaveAllBonds } = await import('../core/profile.js');
 const { drawDay, circleToday, weaveDay, listDays, readDay } = await import('../core/tata-riri.js');
 
 describe('Tata Riri draws the day', () => {
-    test('the daily cross matches the Tzolkin anchor (2012-12-21 = 4 Ajpu)', () => {
+    test('the daily cross matches the Tzolkin anchor (2012-12-21 = 4 Ajpu)', async () => {
         const d = drawDay('2012-12-21');
         expect(d.kin).toBe(160);
         expect(d.center.tone).toBe(4);
@@ -45,9 +45,9 @@ describe('Tata Riri draws the day', () => {
 });
 
 describe('The circle under today\'s sky', () => {
-    beforeAll(() => {
-        weaveProfile({ name: 'Sol', relation: 'Self', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 });
-        weaveProfile({ name: 'Mira', relation: 'Sister', date: '1998-04-10', time: '08:00', city: 'Paris', timezone: 0 });
+    beforeAll(async () => {
+        await weaveProfile({ name: 'Sol', relation: 'Self', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 });
+        await weaveProfile({ name: 'Mira', relation: 'Sister', date: '1998-04-10', time: '08:00', city: 'Paris', timezone: 0 });
         reweaveAllBonds();
     });
 

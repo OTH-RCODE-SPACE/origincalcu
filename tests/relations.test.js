@@ -5,7 +5,7 @@ import os from 'os';
 import { parseFrontmatter } from '../core/vault.js';
 
 let tmpVault;
-beforeAll(() => {
+beforeAll(async () => {
     tmpVault = fs.mkdtempSync(path.join(os.tmpdir(), 'origin-relations-'));
     process.env.ORIGIN_LORE_DIR = tmpVault;
 });
@@ -19,14 +19,14 @@ const { weaveProfile, reweaveAllBonds, setRelation, listPeople, RELATIONS } = aw
 const bookOf = (name) => path.join(tmpVault, 'weavings', 'books', `${name} — Book of Origin.md`);
 
 describe('Relations assigned with the name', () => {
-    beforeAll(() => {
-        weaveProfile({ name: 'Keeper', relation: 'Self', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 });
-        weaveProfile({ name: 'Nora', relation: 'Mother', date: '1972-07-04', time: '08:00', city: 'London', timezone: 0 });
-        weaveProfile({ name: 'Reed', date: '1997-11-20', time: '15:00', city: 'Amsterdam', timezone: 1 });
+    beforeAll(async () => {
+        await weaveProfile({ name: 'Keeper', relation: 'Self', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 });
+        await weaveProfile({ name: 'Nora', relation: 'Mother', date: '1972-07-04', time: '08:00', city: 'London', timezone: 0 });
+        await weaveProfile({ name: 'Reed', date: '1997-11-20', time: '15:00', city: 'Amsterdam', timezone: 1 });
         reweaveAllBonds();
     });
 
-    test('relation lands in frontmatter and listPeople', () => {
+    test('relation lands in frontmatter and listPeople', async () => {
         const people = listPeople();
         const get = (n) => people.find(p => p.name === n);
         expect(get('Keeper').relation).toBe('Self');
@@ -34,8 +34,8 @@ describe('Relations assigned with the name', () => {
         expect(get('Reed').relation).toBeNull();
     });
 
-    test('invalid relations are rejected at weave and at set', () => {
-        const p = weaveProfile({ name: 'Stray', relation: 'Nemesis', date: '2000-01-01', time: '12:00', city: 'Lagos', timezone: 0 });
+    test('invalid relations are rejected at weave and at set', async () => {
+        const p = await weaveProfile({ name: 'Stray', relation: 'Nemesis', date: '2000-01-01', time: '12:00', city: 'Lagos', timezone: 0 });
         const f = parseFrontmatter(fs.readFileSync(p.profile, 'utf-8'));
         expect(f.relation).toBeUndefined();
         expect(() => setRelation('Stray', 'Nemesis')).toThrow(/Unknown relation/);

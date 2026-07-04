@@ -70,7 +70,7 @@ function legacyVault() {
         mode: 'legacy',
         listPeople: async () => fsListPeople(),
         getPerson: async (name) => fsListPeople().find(p => p.name === name) || null,
-        upsertPerson: async (input) => { const r = weaveProfile(input); reweaveAllBonds(); return r; },
+        upsertPerson: async (input) => { const r = await weaveProfile(input, { ceremony: true }); reweaveAllBonds(); return r; },
         setRelation: async (name, rel) => { const r = fsSetRelation(name, rel); reweaveAllBonds(); return r; },
         setGroups: async (name, groups) => fsSetGroups(name, groups),
         deletePerson: async () => { throw new Error('Delete is not supported in legacy single-vault mode.'); },

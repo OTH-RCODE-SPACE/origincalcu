@@ -30,6 +30,7 @@ import { loadUserTopics, addUserTopic, DEFAULT_TOPICS, DEFAULT_PAGES, harvestUrl
 import { unifiedShelf, upsertShelf } from '../core/lore-engine/shelf.js';
 import { drawDay, circleToday, weaveDay, listDays, readDay } from '../core/tata-riri.js';
 import { originDayName, originDayNameForDate } from '../core/day-name.js';
+import { originName as computeOriginName } from '../core/person-name.js';
 // Journal storage now flows through the vault façade (per-account in multi-user
 // mode, legacy filesystem otherwise) — see core/vault-access.js.
 import { geocodeCity, utcOffsetHours } from '../core/geocode.js';
@@ -335,6 +336,9 @@ const handler = {
                     location: astro.location || null,
                     synthesis: synthesisText,
                     findings: reading.findings,
+                    // The grammar ORIGIN Name — read path, so grammar only; the
+                    // oracle is never consulted here (only at a weaving).
+                    originName: computeOriginName(coordinate),
                     bodygraphSvg
                 }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
@@ -607,6 +611,29 @@ const handler = {
             } catch (error) {
                 console.error('Profile error:', error);
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
+            }
+        }
+
+        // Rename — the only re-mint path. Holds the naming ceremony again for
+        // one person, reconstructing their weave inputs from the note's own
+        // frontmatter; the oracle speaks (remint) and the new name is kept.
+        if (req.method === 'POST' && url.pathname === '/api/rename') {
+            try {
+                const { name } = await req.json();
+                const file = path.join(writeRoot(), 'people', `${String(name || '').replace(/[\\/:*?"<>|]/g, '')}.md`);
+                if (!name || !fs.existsSync(file)) throw new Error('No such person to rename.');
+                const f = parseFrontmatter(fs.readFileSync(file, 'utf-8'));
+                const anchorCity = f['anchor-city'] || null;
+                const birthplace = f.birthplace && f.birthplace !== 'unknown' ? f.birthplace : anchorCity;
+                const result = await weaveProfile({
+                    name: f.person, title: f.title || undefined, date: f.date, time: f.time || '',
+                    city: birthplace, near: anchorCity && anchorCity !== birthplace ? anchorCity : undefined,
+                    timezone: f['anchor-tz'] != null ? Number(f['anchor-tz']) : 0, relation: f.relation || undefined,
+                }, { remint: true });
+                reweaveAllBonds();
+                return new Response(JSON.stringify({ ok: true, originName: result.originName }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
             }
         }
 
@@ -940,7 +967,7 @@ const handler = {
                         if (f.type !== 'person' || !f.date) continue;
                         const anchorCity = f['anchor-city'] || null;
                         const birthplace = f.birthplace && f.birthplace !== 'unknown' ? f.birthplace : anchorCity;
-                        weaveProfile({
+                        await weaveProfile({
                             name: f.person,
                             title: f.title || undefined,
                             date: f.date,

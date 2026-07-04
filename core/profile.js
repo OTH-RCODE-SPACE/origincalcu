@@ -19,6 +19,8 @@ import { readingFromCoordinate, readingFromPair } from './reading.js';
 import { weaveBookOfOrigin } from './weave.js';
 import { renderOdyssey, renderRelationsChapter } from '../api/interpret.js';
 import { ATTESTED_QUESTIONS } from './language/attested.js';
+import { originName, nameFields } from './person-name.js';
+import { mintName } from './language/oracle.js';
 
 const peopleDir = () => path.join(writeRoot(), 'people');
 const sanitize = (s) => String(s).replace(/[\\/:*?"<>|]/g, '');
@@ -203,9 +205,40 @@ function bondsSection(name, coord) {
  * Weave a person's ORIGIN PROFILE (and their Book of Origin) into the vault.
  * Returns { profile, book } file paths.
  */
-export function weaveProfile({ name, title, date, time, city, near, timezone, systems, relation, extras = {} }) {
+export async function weaveProfile({ name, title, date, time, city, near, timezone, systems, relation, extras = {} }, { ceremony = false, remint = false } = {}) {
     const { isoDate, anchor, anchored, coord, reading } = computeBlueprint({ date, time, city, near, timezone, systems });
     const rel = RELATIONS.includes(relation) ? relation : null;
+
+    // ── The ORIGIN Name — bestowed once, kept forever ────────────────────────
+    // (PLAN-MYTHOGRAPHERS-QUILL, the oracle doctrine.) An existing name is
+    // cloth: re-weaving reads it back verbatim, so the oracle is never
+    // consulted on a reweave. A fresh weave names by grammar always; the
+    // oracle speaks only when the ceremony is explicitly held (a new person
+    // woven from the UI, or an explicit re-mint), and its output is validated
+    // before it is kept — a failed ceremony falls back to the grammar.
+    const profilePath = path.join(peopleDir(), `${sanitize(name)}.md`);
+    const oneLine = (s) => String(s || '').replace(/\s*\n\s*/g, ' ').trim();
+    let named = null;
+    if (!remint && fs.existsSync(profilePath)) {
+        const prev = parseFrontmatter(fs.readFileSync(profilePath, 'utf-8'));
+        if (prev['origin-name']) {
+            named = {
+                title: prev['origin-name'],
+                epithet: prev['origin-name-epithet'] || '',
+                essence: prev['origin-name-essence'] || '',
+                namedBy: prev['named-by'] || 'grammar',
+                namedOn: prev['named-on'] || '',
+                model: prev['named-model'] || null,
+            };
+        }
+    }
+    if (!named) {
+        const minted = (ceremony || remint) ? await mintName(nameFields(coord)) : null;
+        const grammar = originName(coord);
+        named = minted
+            ? { title: minted.title, epithet: minted.epithet, essence: minted.essence, namedBy: 'oracle', model: minted.model, namedOn: new Date().toISOString().slice(0, 10) }
+            : { title: grammar.title, epithet: grammar.epithet, essence: grammar.essence, namedBy: 'grammar', model: null, namedOn: new Date().toISOString().slice(0, 10) };
+    }
 
     // Weave the Book of Origin first so the profile can link to it.
     const relationsChapter = renderRelationsChapter({
@@ -242,6 +275,12 @@ export function weaveProfile({ name, title, date, time, city, near, timezone, sy
         coord.vedic?.moonRashi ? `moon-rashi: ${coord.vedic.moonRashi.english}` : null,
         coord.dasha?.current?.mahadasha ? `dasha-lord: ${coord.dasha.current.mahadasha.lord}` : null,
         coord.moonPhase ? `moon-phase: ${coord.moonPhase.name}` : null,
+        `origin-name: ${oneLine(named.title)}`,
+        named.epithet ? `origin-name-epithet: ${oneLine(named.epithet)}` : null,
+        named.essence ? `origin-name-essence: ${oneLine(named.essence)}` : null,
+        `named-by: ${named.namedBy}`,
+        named.namedOn ? `named-on: ${named.namedOn}` : null,
+        named.model ? `named-model: ${named.model}` : null,
         `systems: ${(reading.systems || []).join(', ')}`,
         `resonances: ${nRes}`,
         `dissonances: ${nDis}`,
@@ -255,6 +294,8 @@ export function weaveProfile({ name, title, date, time, city, near, timezone, sy
 
     const note = `${frontmatter}
 # ${name}${title ? ` — *${title}*` : ''}
+
+> ✦ **${oneLine(named.title)}**${named.epithet ? ` — *${oneLine(named.epithet)}*` : ''}
 ${anchorNote}
 **Born** ${isoDate}${time ? ` at ${time}` : ''} · ${city || 'unknown'}
 
@@ -276,9 +317,8 @@ ${bondsSection(name, coord)}
 `;
 
     fs.mkdirSync(peopleDir(), { recursive: true });
-    const profilePath = path.join(peopleDir(), `${sanitize(name)}.md`);
     fs.writeFileSync(profilePath, note);
-    return { profile: profilePath, book: bookPath };
+    return { profile: profilePath, book: bookPath, originName: named };
 }
 
 const booksDir = () => path.join(writeRoot(), 'weavings', 'books');
@@ -329,6 +369,10 @@ export function listPeople() {
             moonRashi: f['moon-rashi'] || null,
             dashaLord: f['dasha-lord'] || null,
             moonPhase: f['moon-phase'] || null,
+            originName: f['origin-name'] || null,
+            originEpithet: f['origin-name-epithet'] || null,
+            originEssence: f['origin-name-essence'] || null,
+            namedBy: f['named-by'] || null,
             relation: f.relation || null,
             groups: f.groups ? f.groups.split(',').map(s => s.trim()).filter(Boolean) : [],
             systems: f.systems ? f.systems.split(',').map(s => s.trim()).filter(Boolean) : [],

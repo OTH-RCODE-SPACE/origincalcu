@@ -36,7 +36,7 @@ for (const file of files) {
     const anchorCity = f['anchor-city'] || null;
     const birthplace = f.birthplace && f.birthplace !== 'unknown' ? f.birthplace : anchorCity;
 
-    weaveProfile({
+    await weaveProfile({
         name: f.person,
         title: f.title || undefined,
         date: f.date,
