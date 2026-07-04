@@ -10,6 +10,7 @@ import { evidenceFor } from './language/evidence.js';
 import { narrateFinding } from './language/tongue.js';
 import { livedClaims } from './language/lived.js';
 import { attestedClaims } from './language/attested.js';
+import { claim } from './language/claim.js';
 import { synastry, coordinateNow } from './compare.js';
 import { ashtakuta } from '../systems/vedic/kuta.js';
 import { NAKSHATRA_LORE } from '../api/vedic-lore.js';
@@ -33,7 +34,7 @@ function compositeGovernor(kinA, kinB) {
     const kin = (((kinA - 1) + (kinB - 1)) % 260) + 1;
     const t = kinToTzolkin(kin);
     const lore = NAWAL_LORE[t.nawal] || {};
-    return { kin, tone: t.tone, nawal: t.nawal, english: t.english, meaning: lore.meaning || '', gift: lore.gift || '' };
+    return { kin, tone: t.tone, nawal: t.nawal, english: t.english, element: t.element || null, meaning: lore.meaning || '', gift: lore.gift || '' };
 }
 
 const byStrength = (a, b) => (b.strength || 0) - (a.strength || 0);
@@ -238,6 +239,75 @@ export function weatherReading(natalCoord, momentCoord = coordinateNow()) {
             dissonance: dissonance[0] || null,
         },
     };
+}
+
+/**
+ * Pair weather: today's sky held against the bond itself — sonic by canon
+ * (PEDAGOGY-WEAVERS-TONGUE.md IV.3: the duet in today's key). The composite
+ * is the bond's own set: the shared gates and the governor kin (its tone and
+ * nawal element), spoken as claims with 'pair.' provenance so a transit claim
+ * and a bond claim are always disjoint. At most three findings — one honest
+ * line beats five reaching ones; an empty day is an honest, quiet result.
+ * Narrated unconditionally; its only consumer is the synastry panel.
+ */
+function bondSetClaims(s, governor) {
+    const out = [];
+    for (const g of s.sharedGates) {
+        out.push(claim('archetype', g.gate, `Between you — both carry Gate ${g.gate} (${g.name})`, 'pair', [`pair.gate.${g.gate}`], 0.6));
+    }
+    if (governor) {
+        out.push(claim('tone', governor.tone, `Between you — the governor, ${governor.tone} ${governor.nawal}`, 'pair', ['pair.governor'], 0.6));
+        if (governor.element) {
+            out.push(claim('element', governor.element, `Between you — the governor's element, ${governor.element}`, 'pair', ['pair.governor'], 0.6));
+        }
+    }
+    return out;
+}
+
+export function pairWeather(a, b, momentCoord = coordinateNow()) {
+    const s = synastry(a, b);
+    const governor = compositeGovernor(...s.tzolkin.kins);
+    const claims = [...bondSetClaims(s, governor), ...transitClaims(momentCoord)];
+    // Weather for the bond only when the sky meets the bond: provenance must
+    // carry both a transit id and a pair id (transit-vs-transit is the day
+    // talking to itself; pair-vs-pair cannot happen — one shared spindle).
+    const involvesPair = (f) => {
+        const prov = f.provenance || [];
+        return prov.some(p => String(p).startsWith('transit.')) && prov.some(p => String(p).startsWith('pair.'));
+    };
+    const findings = [
+        ...detectResonance(claims).filter(involvesPair),
+        ...detectDissonance(claims).filter(involvesPair),
+    ].sort(byStrength).slice(0, 3);
+    for (const f of findings) f.narration = narrateFinding(f);
+    return {
+        schema: 'reading/pair-weather/1',
+        context: 'pair-weather',
+        date: momentCoord.moment?.date || null,
+        governor,
+        findings,
+    };
+}
+
+/**
+ * The bond's lived echoes: the keeper's mentioned days (bondMemory claims,
+ * core/language/bond.js) meeting the bond's own set. The days are cloth; the
+ * echo is sounded fresh — a resonance whose provenance mixes journal.<date>
+ * with pair.*, narrated by the tongue in the lived voice. One honest line
+ * beats five reaching ones, so k defaults to 1.
+ */
+export function bondEchoes(a, b, livedBondClaims, k = 1) {
+    if (!livedBondClaims || !livedBondClaims.length) return [];
+    const s = synastry(a, b);
+    const governor = compositeGovernor(...s.tzolkin.kins);
+    const claims = [...bondSetClaims(s, governor), ...livedBondClaims];
+    const involvesBoth = (f) => {
+        const prov = f.provenance || [];
+        return prov.some(p => String(p).startsWith('journal.')) && prov.some(p => String(p).startsWith('pair.'));
+    };
+    const findings = detectResonance(claims).filter(involvesBoth).sort(byStrength).slice(0, k);
+    for (const f of findings) f.narration = narrateFinding(f);
+    return findings;
 }
 
 /**

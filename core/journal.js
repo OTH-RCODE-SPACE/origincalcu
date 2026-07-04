@@ -14,6 +14,7 @@ import { writeRoot, parseFrontmatter } from './vault.js';
 import { calculateMayan } from '../systems/mayan-cross/logic.js';
 import { cosmicCoordinate } from './coordinate.js';
 import { TRECENA_LORE } from '../api/trecena-lore.js';
+import { listPeople } from './profile.js';
 
 const NAWAL_LIST = ['Imox', "Iq'", "Aq'ab'al", "K'at", 'Kan', 'Kame', 'Kej', "Q'anil", 'Toj', "Tz'i'", "B'atz'", 'E', 'Aj', 'Ix', "Tz'ikin", 'Ajmaq', "No'j", 'Tijax', 'Kawoq', 'Ajpu'];
 
@@ -73,6 +74,22 @@ function transitFrontmatterLines(dateStr) {
     ].filter(Boolean).join('\n');
 }
 
+/**
+ * [[Name]] wikilinks in the entry that match a woven person — the mention
+ * stamp that lets a bond remember its days (core/language/bond.js). Names
+ * must match a people/ note exactly; fuzzy matching is out of scope, and a
+ * wikilink to anything else (a nawal, a gate) is simply not a mention.
+ */
+export function mentionsIn(text) {
+    const people = new Set(listPeople().map(p => p.name).filter(Boolean));
+    const found = [];
+    for (const m of String(text || '').matchAll(/\[\[([^\]|#]+)(?:\|[^\]]*)?\]\]/g)) {
+        const name = m[1].trim();
+        if (people.has(name) && !found.includes(name)) found.push(name);
+    }
+    return found;
+}
+
 /** The reflection for one date (empty text + written:false if unwritten). */
 export function readJournal(dateStr = todayStr()) {
     const stamp = stampFor(dateStr);
@@ -104,6 +121,7 @@ export function saveJournal(dateStr, { text = '' } = {}) {
 
     fs.mkdirSync(journalDir(), { recursive: true });
     const transitLines = transitFrontmatterLines(dateStr);
+    const mentions = mentionsIn(trimmed);
     const note = `---
 type: journal
 date: ${dateStr}
@@ -111,7 +129,7 @@ kin: ${stamp.kin}
 tone: ${stamp.tone}
 nawal: ${stamp.nawal}
 trecena-nawal: ${stamp.trecenaNawal}
-trecena-day: ${stamp.trecenaDay}${transitLines ? '\n' + transitLines : ''}
+trecena-day: ${stamp.trecenaDay}${transitLines ? '\n' + transitLines : ''}${mentions.length ? '\nmentions: ' + mentions.join(', ') : ''}
 ---
 # Reflection — ${dateStr} · ${stamp.tone} ${stamp.nawal}
 

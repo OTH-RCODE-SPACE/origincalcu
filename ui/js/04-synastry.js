@@ -65,15 +65,17 @@ async function runSynastry() {
     const a = { date: document.getElementById('synADate').value, time: document.getElementById('synATime').value, city: document.getElementById('synACity').value, timezone: synTz.a ?? 0 };
     const b = { date: document.getElementById('synBDate').value, time: document.getElementById('synBTime').value, city: document.getElementById('synBCity').value, timezone: synTz.b ?? 0 };
     if (!a.date || !b.date) { alert('Both birth dates are required.'); return; }
-    const nameA = document.getElementById('synAName').value.trim() || 'A';
-    const nameB = document.getElementById('synBName').value.trim() || 'B';
+    const rawNameA = document.getElementById('synAName').value.trim();
+    const rawNameB = document.getElementById('synBName').value.trim();
+    const nameA = rawNameA || 'A';
+    const nameB = rawNameB || 'B';
     const btn = document.getElementById('synBtn');
     btn.disabled = true; btn.innerText = 'Weaving the bond…';
     try {
         const relation = document.getElementById('synRelation').value || null;
         const res = await fetch('/api/synastry', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ a, b, relation, evidence: true })
+            body: JSON.stringify({ a, b, relation, evidence: true, names: [rawNameA, rawNameB].filter(Boolean) })
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
@@ -201,6 +203,37 @@ async function runSynastry() {
                 <p class="text-sm text-gray-300 mt-3"><span class="text-red-300 font-medium">${bz.branch.kind}</span> — ${bz.branch.note}</p>
             </div>` : '';
 
+        // The bond's lived history and today's sky — narration comes from the
+        // tongue; these blocks only style it. Memory reads only the keeper's
+        // own journal, and says so.
+        const bond = data.bond || null;
+        const escB = (x) => String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        const bondLine = (f, resTone) => {
+            const dis = f.kind === 'dissonance';
+            return `<div class="flex items-start gap-2 text-sm">
+                <span class="${dis ? 'text-amber-300' : resTone} mt-0.5">${dis ? '⇄' : '↔'}</span>
+                <span class="text-gray-300">${escB(f.narration?.line || (f.claims || []).join(' · '))}${f.narration?.medicine ? ` <span class="text-amber-200/70 italic">— ${escB(f.narration.medicine)}</span>` : ''}</span>
+            </div>`;
+        };
+        const memoryBlock = (bond && bond.memory) ? `<div class="bg-gray-900/60 rounded-2xl border border-emerald-500/20 p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-lg font-bold text-white flex items-center gap-2"><span>📖</span> In your days</h4>
+                    <span class="text-xs text-gray-600">from your journal, visible only to you</span>
+                </div>
+                <p class="text-sm text-gray-400">${escB(bond.memory.name)} appears in <span class="text-emerald-300">${bond.memory.count} day${bond.memory.count === 1 ? '' : 's'}</span> of your last ${bond.memory.sinceDays}.${bond.memory.count ? ` <span class="text-gray-600">Most recent: ${escB(bond.memory.dates[0])}.</span>` : ''}</p>
+                ${(bond.echoes || []).length ? `<div class="mt-3 pt-3 border-t border-gray-800 space-y-2">${bond.echoes.map(f => bondLine(f, 'text-emerald-300')).join('')}</div>` : ''}
+            </div>` : '';
+        const weatherFindings = bond?.weather?.findings || [];
+        const pairWeatherBlock = bond ? `<div class="bg-gray-900/60 rounded-2xl border border-cyan-500/20 p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-lg font-bold text-white flex items-center gap-2"><span>🌤️</span> Today between you</h4>
+                    ${bond.weather?.date ? `<span class="text-xs text-gray-600">${escB(bond.weather.date)}</span>` : ''}
+                </div>
+                ${weatherFindings.length
+                    ? `<div class="space-y-2">${weatherFindings.map(f => bondLine(f, 'text-cyan-300')).join('')}</div>`
+                    : '<p class="text-sm text-gray-600">The day makes no particular claim on this bond.</p>'}
+            </div>` : '';
+
         const lp = s.lunarPhase;
         const lpQ = { Harmonious: 'text-emerald-300', Complementary: 'text-indigo-300', Tensile: 'text-amber-300' };
         const lunarBlock = lp ? `<div class="bg-gray-900/60 rounded-2xl border border-indigo-500/20 p-5">
@@ -228,6 +261,8 @@ async function runSynastry() {
             </div>
             ${relationBlock}
             ${governorBlock}
+            ${memoryBlock}
+            ${pairWeatherBlock}
             ${lunarBlock}
             ${chineseBlock}
             ${baziBlock}

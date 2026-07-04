@@ -13,7 +13,8 @@ import { renderShort, renderOdyssey, LoreCodex, NAWAL_LORE, NUMBER_LORE, HD_STOR
 import { ZODIAC_SIGNS } from 'natalengine/astrology';
 import { cosmicCoordinate } from '../core/coordinate.js';
 import { coordinateNow, transits } from '../core/compare.js';
-import { readingFromCoordinate, readingFromPair, synthesisReading, weatherReading, selfReading } from '../core/reading.js';
+import { readingFromCoordinate, readingFromPair, synthesisReading, weatherReading, selfReading, pairWeather, bondEchoes } from '../core/reading.js';
+import { bondMemory } from '../core/language/bond.js';
 import { weaveBookOfOrigin } from '../core/weave.js';
 import { RELATIONS, setAttested, readAttested } from '../core/profile.js';
 import { ATTESTED_QUESTIONS } from '../core/language/attested.js';
@@ -569,13 +570,29 @@ const handler = {
 
         if (req.method === 'POST' && url.pathname === '/api/synastry') {
             try {
-                const { a, b, relation, evidence, narrate } = await req.json();
+                const { a, b, relation, evidence, narrate, names } = await req.json();
                 const ca = cosmicCoordinate(a.date, a.time, a.city, a.timezone, a.gender, a.enneagramType, a.tarotCard, a.runeIndex, a.oghamIndex, a.figureIndex, a.nakshatraIndex, a.sephirahIndex, a.pathIndex, a.lenormandIndex, a.hymnIndex);
                 const cb = cosmicCoordinate(b.date, b.time, b.city, b.timezone, b.gender, b.enneagramType, b.tarotCard, b.runeIndex, b.oghamIndex, b.figureIndex, b.nakshatraIndex, b.sephirahIndex, b.pathIndex, b.lenormandIndex, b.hymnIndex);
                 const pair = readingFromPair(ca, cb, relation || null, { evidence: !!evidence, narrate: !!narrate });
                 const chinese = chineseCompatibility(calculateChinese(a.date), calculateChinese(b.date));
                 const bazi = baziCompatibility(calculateBazi(a.date, a.time), calculateBazi(b.date, b.time));
-                return new Response(JSON.stringify({ ok: true, synastry: pair.synastry, vedic: pair.vedic, findings: pair.findings, lens: pair.lens, relation: pair.relation, chinese, bazi, top: pair.top }), { headers: { 'Content-Type': 'application/json' } });
+                // The bond block: today's sky against the bond (always), plus the
+                // bond's lived history when a woven non-Self person is named.
+                // Memory reads ONLY the keeper's own journal — nothing about the
+                // other person is computed from anything but the keeper's vault.
+                let bond = null;
+                try {
+                    const people = await vault.listPeople();
+                    const woven = (Array.isArray(names) ? names : []).map(n => people.find(p => p.name === n)).filter(Boolean);
+                    const target = woven.find(p => p.relation !== 'Self') || null;
+                    const memory = target ? bondMemory(target.name) : null;
+                    bond = {
+                        weather: pairWeather(ca, cb),
+                        memory: memory ? { name: memory.name, sinceDays: memory.sinceDays, count: memory.count, dates: memory.dates.slice(0, 7) } : null,
+                        echoes: memory ? bondEchoes(ca, cb, memory.claims) : [],
+                    };
+                } catch (e) { /* the bond block is additive — never fail the reading over it */ }
+                return new Response(JSON.stringify({ ok: true, synastry: pair.synastry, vedic: pair.vedic, findings: pair.findings, lens: pair.lens, relation: pair.relation, chinese, bazi, bond, top: pair.top }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Synastry error:', error);
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
