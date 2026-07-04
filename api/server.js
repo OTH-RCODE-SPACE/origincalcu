@@ -289,7 +289,7 @@ const handler = {
         if (req.method === 'POST' && url.pathname === '/api/calculate') {
             try {
                 const body = await req.json();
-                const { date, time, city, timezone, systems, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex, evidence, narrate } = body;
+                const { date, time, city, timezone, systems, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex, evidence, narrate, interpret } = body;
 
                 const hd = calculateHD(date, time, city, timezone);
                 const mayan = calculateMayan(date, time, city, timezone);
@@ -314,7 +314,7 @@ const handler = {
                 const moonPhase = coordinate.moonPhase;
                 const lunarPhase = moonPhase ? moonPhase.label : calculateLunarPhase(date);
                 const naturalRhythm = { sabbat, lunarPhase, totem };
-                const reading = readingFromCoordinate(coordinate, { systems, evidence: !!evidence, narrate: !!narrate });
+                const reading = readingFromCoordinate(coordinate, { systems, evidence: !!evidence, narrate: !!narrate, interpret: !!interpret });
                 const synthesisText = renderShort(coordinate, reading);
                 const bodygraphSvg = generateBodygraph(hd);
 
@@ -336,6 +336,8 @@ const handler = {
                     location: astro.location || null,
                     synthesis: synthesisText,
                     findings: reading.findings,
+                    // The Mythographer's composition — present only when asked for.
+                    interpretation: reading.interpretation || null,
                     // The grammar ORIGIN Name — read path, so grammar only; the
                     // oracle is never consulted here (only at a weaving).
                     originName: computeOriginName(coordinate),
@@ -1093,9 +1095,9 @@ const handler = {
 
         if (req.method === 'POST' && url.pathname === '/api/reading') {
             try {
-                const { date, time, city, timezone, systems, evidence, narrate } = await req.json();
+                const { date, time, city, timezone, systems, evidence, narrate, interpret } = await req.json();
                 const coordinate = cosmicCoordinate(date, time, city, timezone);
-                return new Response(JSON.stringify({ ok: true, reading: readingFromCoordinate(coordinate, { systems, evidence: !!evidence, narrate: !!narrate }) }), { headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, reading: readingFromCoordinate(coordinate, { systems, evidence: !!evidence, narrate: !!narrate, interpret: !!interpret }) }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 console.error('Reading error:', error);
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });

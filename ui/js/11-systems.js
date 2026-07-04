@@ -577,6 +577,7 @@ function renderSystemsPaged(data, coordinate, { prefix = 'sys', transitId = 'tra
                 ${synthesisParas}
             </div>
             ${renderOriginCircle(data)}
+            ${typeof renderInterpretation === 'function' ? renderInterpretation(data.interpretation) : ''}
             ${typeof renderFindings === 'function' ? renderFindings(data.findings) : ''}
             ${coordinate && typeof renderSpine === 'function' ? renderSpine(coordinate) : ''}
             <div id="${transitId}" class="bg-gray-900 p-8 rounded-3xl border border-cyan-500/30 shadow-xl">
@@ -610,7 +611,7 @@ async function loadSystems() {
         }
         const res = await fetch('/api/calculate', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ date: self.date, time: self.time || '12:00', city: self.anchorCity || self.birthplace || '', timezone: self.anchorTz ?? 0, evidence: true, narrate: true }),
+            body: JSON.stringify({ date: self.date, time: self.time || '12:00', city: self.anchorCity || self.birthplace || '', timezone: self.anchorTz ?? 0, evidence: true, narrate: true, interpret: true }),
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'calculation failed');

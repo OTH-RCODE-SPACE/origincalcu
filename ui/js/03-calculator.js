@@ -19,7 +19,7 @@ async function calculateOrigin() {
     try {
         const systems = selectedSystems();
         const gender = document.getElementById('calcGender')?.value || undefined;
-        const payload = JSON.stringify({ date, time, city, timezone: parseFloat(timezone), systems, gender, evidence: true, narrate: true });
+        const payload = JSON.stringify({ date, time, city, timezone: parseFloat(timezone), systems, gender, evidence: true, narrate: true, interpret: true });
         const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload };
         const [calcRes, coordRes] = await Promise.all([
             fetch('/api/calculate', opts),
@@ -65,6 +65,27 @@ function renderEvidence(evidence) {
         <summary class="cursor-pointer hover:text-gray-300 select-none">📜 sources</summary>
         <div class="mt-1 space-y-1 pl-3 border-l border-gray-700">${items}</div>
     </details>`;
+}
+
+// ── The Mythographer: composed meaning above the raw findings ──
+// The prose is composed server-side (core/language/mythographer.js) from the
+// vault's own lore fields; the panel styles it and shows the audit trail.
+function renderInterpretation(blocks) {
+    if (!blocks || !blocks.length) return '';
+    const paras = blocks.map(b => `
+        <div class="p-6 bg-gray-900/70 rounded-2xl border border-amber-500/20">
+            <div class="text-xs uppercase tracking-[0.25em] text-amber-300/90 mb-2">${b.theme}</div>
+            <p class="text-gray-200 leading-relaxed">${b.prose}</p>
+            <details class="mt-3 text-xs text-gray-600">
+                <summary class="cursor-pointer hover:text-gray-400 select-none">woven from</summary>
+                <div class="mt-1 pl-3 border-l border-gray-700 text-gray-500">${(b.sources || []).join(' · ')}</div>
+            </details>
+        </div>`).join('');
+    return `<div>
+        <h3 class="text-2xl font-bold text-white mb-1">📖 The Weaving — what it means</h3>
+        <p class="text-gray-500 text-sm mb-4">Composed, not generated — every image below is quoted from the codex's own lore; the Mythographer only arranges.</p>
+        <div class="space-y-4 stagger">${paras}</div>
+    </div>`;
 }
 
 function renderFindings(findings) {
@@ -548,7 +569,7 @@ function renderOriginCircle(data) {
 }
 
 function buildBlueprintHTML(data, coordinate, transitPanelId = 'transitPanel') {
-    const { hd, mayan, astro, synthesis, bodygraphSvg, iching, findings, location, chinese, bazi, longCount, haab, moonPhase } = data;
+    const { hd, mayan, astro, synthesis, bodygraphSvg, iching, findings, interpretation, location, chinese, bazi, longCount, haab, moonPhase } = data;
     const cross = mayan.cross;
     const signOf = (b) => b?.sign?.name || (typeof b?.sign === 'string' ? b.sign : '—');
 
@@ -593,6 +614,8 @@ function buildBlueprintHTML(data, coordinate, transitPanelId = 'transitPanel') {
         </div>
 
         ${renderOriginCircle(data)}
+
+        ${renderInterpretation(interpretation)}
 
         ${renderFindings(findings)}
 

@@ -8,6 +8,7 @@ import { claimsFromCoordinate } from './lenses.js';
 import { detectResonance, detectDissonance, detectIdentity, detectPolyphony, detectVedicMoon, detectChinese, detectEnneagram, detectTarot, detectRunes, detectOgham, detectGeomancy, detectNakshatra, detectKabbalah, detectLenormand, detectOrphic } from './detect.js';
 import { evidenceFor } from './language/evidence.js';
 import { narrateFinding } from './language/tongue.js';
+import { mythSynthesis } from './language/mythographer.js';
 import { livedClaims } from './language/lived.js';
 import { attestedClaims } from './language/attested.js';
 import { claim } from './language/claim.js';
@@ -88,11 +89,12 @@ function filterClaims(claims, selected) {
 
 /**
  * Natal reading: one coordinate through all four detectors. Pass
- * `{ evidence: true }` to attach cited corpus quotes to each finding, and
- * `{ narrate: true }` to attach the tongue's narration — both opt-in, so the
- * default payload is unchanged.
+ * `{ evidence: true }` to attach cited corpus quotes to each finding,
+ * `{ narrate: true }` to attach the tongue's narration, and
+ * `{ interpret: true }` to attach the Mythographer's synthesis — all opt-in,
+ * so the default payload is unchanged.
  */
-export function readingFromCoordinate(coord, { systems, evidence = false, narrate = false } = {}) {
+export function readingFromCoordinate(coord, { systems, evidence = false, narrate = false, interpret = false } = {}) {
     const selected = normalizeSystems(systems);
     const claims = filterClaims(claimsFromCoordinate(coord), selected);
     const resonance = detectResonance(claims).sort(byStrength);
@@ -115,7 +117,7 @@ export function readingFromCoordinate(coord, { systems, evidence = false, narrat
     const findings = [...identity, ...resonance, ...dissonance, ...polyphony];
     if (evidence) for (const f of findings) f.evidence = evidenceFor(f);
     if (narrate) for (const f of findings) f.narration = narrateFinding(f);
-    return {
+    const reading = {
         schema: 'reading/1',
         context: 'natal',
         systems: selected,
@@ -128,6 +130,8 @@ export function readingFromCoordinate(coord, { systems, evidence = false, narrat
             polyphony: polyphony[0] || null,
         },
     };
+    if (interpret) reading.interpretation = mythSynthesis(coord, reading);
+    return reading;
 }
 
 /**
