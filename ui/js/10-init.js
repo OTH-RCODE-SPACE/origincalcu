@@ -14,13 +14,32 @@ async function bootAuth() {
     const { data: { session } } = await __sb.auth.getSession();
     window.__AUTH.session = session;
     window.__AUTH.enabled = true;
-    __sb.auth.onAuthStateChange((_evt, s) => {
+    __sb.auth.onAuthStateChange((evt, s) => {
         const was = window.__AUTH.session;
         window.__AUTH.session = s;
-        if (!was && s) { hideSignIn(); renderAccountChip(); loadDashboard(); }
+        // A reset-email arrival signs the user in but must let them set a new
+        // password before entering — keep the door open on the recovery pane.
+        if (evt === 'PASSWORD_RECOVERY') { showSignIn(); showRecoveryPane(true); return; }
+        if (!was && s) { hideSignIn(); renderAccountChip(); loadDashboard(); maybeBeginThreshold(); }
         if (was && !s) showSignIn();
     });
     if (session) renderAccountChip(); else showSignIn();
+}
+
+// ── The threshold — the journey is the first thing, once ────────────────────
+// A brand-new vault (no Self) opens directly into the guided journey with the
+// account's name and Self preset. One-time by design: the flag is set the
+// moment it auto-launches, and set again (as done) when a Self is woven, so
+// the vault's own truth — not just this browser — retires it.
+async function maybeBeginThreshold() {
+    if (localStorage.getItem('origin-threshold')) return;
+    try {
+        const d = await (await fetch('/api/self')).json();
+        if (!d.ok) return; // vault unreachable — stay on land, the arc still guides
+        if (d.self) { localStorage.setItem('origin-threshold', 'done'); return; }
+        localStorage.setItem('origin-threshold', 'shown');
+        startJourney(true);
+    } catch (e) { /* the Observatory's arc still guides them */ }
 }
 
 // Show only the OAuth buttons whose providers are actually enabled in the
@@ -59,31 +78,118 @@ async function signIn(provider) {
 function authErr(msg) {
     const el = document.getElementById('authError');
     if (el) { el.textContent = msg; el.classList.toggle('hidden', !msg); }
+    if (msg) authNotice('');
 }
 
-// Email + password. Sign-up creates a confirmed account server-side (no email
-// round-trip), then we sign in with the password either way.
-async function emailAuth(mode) {
+function authNotice(msg) {
+    const el = document.getElementById('authNotice');
+    if (el) { el.textContent = msg; el.classList.toggle('hidden', !msg); }
+    if (msg) authErr('');
+}
+
+// Supabase error strings are developer-speak; the door speaks weaver.
+const AUTH_ERRORS = {
+    'Invalid login credentials': "That email and password don't match — try again, or use the sign-in link below.",
+    'User already registered': 'That email already has a codex — sign in instead.',
+    'Email not confirmed': 'That email is not confirmed yet — check your inbox.',
+    'Password should be at least 6 characters': 'The password needs at least 6 characters.',
+    'Signups not allowed for otp': 'No codex under that email yet — create one first.',
+    'Email rate limit exceeded': 'Too many emails just now — give it a minute and try again.',
+};
+const friendlyAuthErr = (m) => AUTH_ERRORS[m] || m;
+
+// ── The door: one email pane, two modes ─────────────────────────────────────
+let authMode = 'signin';
+
+function toggleAuthMode() {
+    authMode = authMode === 'signin' ? 'signup' : 'signin';
+    const signup = authMode === 'signup';
+    document.getElementById('authName')?.classList.toggle('hidden', !signup);
+    const pass = document.getElementById('authPass');
+    if (pass) {
+        pass.placeholder = signup ? 'Choose a password (min 6 chars)' : 'Password';
+        pass.autocomplete = signup ? 'new-password' : 'current-password';
+    }
+    const primary = document.getElementById('authPrimary');
+    if (primary) primary.textContent = signup ? '✦ Begin your codex' : 'Sign in';
+    const toggle = document.getElementById('authModeToggle');
+    if (toggle) toggle.textContent = signup ? 'Already a weaver? Sign in' : 'New here? Begin your codex';
+    document.getElementById('authForgot')?.classList.toggle('hidden', signup);
+    authErr(''); authNotice('');
+}
+
+// Buttons say what they're doing; a door that hangs silently feels locked.
+async function withAuthBusy(btnId, busyText, fn) {
+    const btn = document.getElementById(btnId);
+    const idle = btn?.textContent;
+    if (btn) { btn.disabled = true; btn.textContent = busyText; }
+    try { await fn(); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = idle; } }
+}
+
+async function submitEmailAuth() {
     if (!__sb) return;
     authErr('');
     const name = document.getElementById('authName')?.value.trim();
     const email = document.getElementById('authEmail')?.value.trim();
     const password = document.getElementById('authPass')?.value || '';
     if (!email || !password) { authErr('Enter an email and password.'); return; }
-    try {
-        if (mode === 'signup') {
-            const r = await fetch('/api/signup', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password, name }),
-            }).then(r => r.json());
-            if (!r.ok) throw new Error(r.error || 'Could not create the account.');
+    await withAuthBusy('authPrimary', 'Opening the vault…', async () => {
+        try {
+            if (authMode === 'signup') {
+                const r = await fetch('/api/signup', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password, name }),
+                }).then(r => r.json());
+                if (!r.ok) throw new Error(r.error || 'Could not create the account.');
+            }
+            const { error } = await __sb.auth.signInWithPassword({ email, password });
+            if (error) throw new Error(error.message);
+            // onAuthStateChange handles hiding the overlay and booting the app.
+        } catch (e) {
+            authErr(friendlyAuthErr(e.message));
         }
-        const { error } = await __sb.auth.signInWithPassword({ email, password });
-        if (error) throw new Error(error.message);
-        // onAuthStateChange handles hiding the overlay and booting the app.
-    } catch (e) {
-        authErr(e.message);
-    }
+    });
+}
+
+// Passwordless: a one-time sign-in link by email.
+async function sendMagicLink() {
+    if (!__sb) return;
+    const email = document.getElementById('authEmail')?.value.trim();
+    if (!email) { authErr('Enter your email first, then request the link.'); return; }
+    const { error } = await __sb.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: window.location.origin, shouldCreateUser: false },
+    });
+    if (error) authErr(friendlyAuthErr(error.message));
+    else authNotice('A sign-in link is on its way — check your email.');
+}
+
+async function forgotPassword() {
+    if (!__sb) return;
+    const email = document.getElementById('authEmail')?.value.trim();
+    if (!email) { authErr('Enter your email first, then tap forgot password.'); return; }
+    const { error } = await __sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    if (error) authErr(friendlyAuthErr(error.message));
+    else authNotice('A reset link is on its way — it will bring you back here to choose a new password.');
+}
+
+// Arrival from a reset email: Supabase fires PASSWORD_RECOVERY; the door
+// swaps to the recovery pane until a new password is set.
+function showRecoveryPane(show) {
+    document.getElementById('authEmailPane')?.classList.toggle('hidden', show);
+    document.getElementById('authRecoveryPane')?.classList.toggle('hidden', !show);
+    document.getElementById('authOrDivider')?.classList.toggle('hidden', show);
+}
+
+async function setNewPassword() {
+    if (!__sb) return;
+    const password = document.getElementById('authNewPass')?.value || '';
+    if (password.length < 6) { authErr('The password needs at least 6 characters.'); return; }
+    const { error } = await __sb.auth.updateUser({ password });
+    if (error) { authErr(friendlyAuthErr(error.message)); return; }
+    showRecoveryPane(false);
+    authNotice('New password set — welcome back.');
 }
 
 async function signOut() {
@@ -474,6 +580,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // hold off booting the app until the user authenticates.
     if (window.__AUTH.configured && !window.__AUTH.session) return;
     loadDashboard();
+    maybeBeginThreshold();
     // Announce anything new since this browser last visited (silent on a
     // first-ever visit — nothing has "updated" yet).
     if (typeof showChangelogIfNew === 'function') showChangelogIfNew();

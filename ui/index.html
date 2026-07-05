@@ -38,7 +38,7 @@
             <div class="text-center mb-8">
                 <div class="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center text-3xl" style="background:linear-gradient(135deg,rgba(124,58,237,.5),rgba(79,70,229,.35));border:1px solid rgba(167,139,250,.3);box-shadow:0 12px 40px rgba(124,58,237,.3)">🌌</div>
                 <h1 class="text-3xl font-bold gradient-text mb-1">ORIGIN Codex</h1>
-                <p class="text-sm" style="color:var(--ink-faint)">Your vault of Self, people, and bonds.</p>
+                <p class="text-sm" style="color:var(--ink-faint)">Every codex begins with a single thread — yours.</p>
             </div>
 
             <div class="glow-card space-y-3">
@@ -58,20 +58,32 @@
                     <span class="flex-1 h-px" style="background:var(--hair)"></span>or<span class="flex-1 h-px" style="background:var(--hair)"></span>
                 </div>
 
-                <div class="space-y-2">
-                    <input id="authName" placeholder="Name (for sign-up)" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
-                    <input id="authEmail" type="email" placeholder="Email" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
-                    <input id="authPass" type="password" placeholder="Password (min 6 chars)" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
-                    <div class="flex gap-2 pt-0.5">
-                        <button onclick="emailAuth('signin')" class="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-semibold transition text-sm">Sign in</button>
-                        <button onclick="emailAuth('signup')" class="flex-1 py-2.5 rounded-xl text-violet-200 font-semibold transition text-sm" style="border:1px solid rgba(167,139,250,.3);background:rgba(124,58,237,.1)">Create account</button>
+                <div id="authEmailPane" class="space-y-2">
+                    <input id="authName" placeholder="Your name" autocomplete="name" class="hidden w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    <input id="authEmail" type="email" placeholder="Email" autocomplete="email" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    <input id="authPass" type="password" placeholder="Password" autocomplete="current-password"
+                        onkeydown="if(event.key==='Enter')submitEmailAuth()" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    <button id="authPrimary" onclick="submitEmailAuth()" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-semibold transition text-sm">Sign in</button>
+                    <div class="flex items-center justify-between text-xs pt-0.5">
+                        <button id="authModeToggle" onclick="toggleAuthMode()" class="text-violet-300 hover:text-violet-200">New here? Begin your codex</button>
+                        <button id="authForgot" onclick="forgotPassword()" class="text-gray-500 hover:text-gray-300">Forgot password?</button>
                     </div>
+                    <button onclick="sendMagicLink()" class="w-full py-2 rounded-xl text-xs text-violet-200/90 transition hover:bg-violet-900/30" style="border:1px dashed rgba(167,139,250,.3)">✉ Email me a sign-in link instead</button>
+                </div>
+
+                <!-- Password recovery — shown when the user arrives from a reset email -->
+                <div id="authRecoveryPane" class="hidden space-y-2">
+                    <p class="text-sm text-gray-300 text-center">Choose a new password for your vault.</p>
+                    <input id="authNewPass" type="password" placeholder="New password (min 6 chars)" autocomplete="new-password"
+                        onkeydown="if(event.key==='Enter')setNewPassword()" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    <button onclick="setNewPassword()" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-semibold transition text-sm">Set new password</button>
                 </div>
 
                 <p id="authError" class="hidden text-rose-400 text-xs pt-1 text-center"></p>
+                <p id="authNotice" class="hidden text-emerald-300/90 text-xs pt-1 text-center"></p>
             </div>
 
-            <p class="text-center text-xs mt-4" style="color:var(--ink-faint)">Your birth data stays private to your account.</p>
+            <p class="text-center text-xs mt-4" style="color:var(--ink-faint)">Your birth data stays private to your account — the codex computes on this machine, and your vault is yours.</p>
         </div>
     </div>
 
@@ -655,6 +667,7 @@
                 <div id="journey-4" class="journey-step">
                     <div class="glow-card space-y-4">
                         <h3 class="text-xl font-semibold text-white">🕸️ North — The return to all our relations</h3>
+                        <div id="jNameReveal"></div>
                         <p id="jNorthNote" class="text-gray-500 text-sm"></p>
                         <button id="jSelfAttestedLink" onclick="switchView('dashboard')" class="hidden text-xs text-purple-300/80 hover:text-purple-200 underline">🪞 Answer 5 questions about yourself, on the Observatory →</button>
                         <div id="jGraphHost" class="w-full" style="height:420px;"></div>

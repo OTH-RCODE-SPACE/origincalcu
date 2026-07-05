@@ -3,11 +3,21 @@
 // ══════════════════════════════════════════════════
 let jState = {};
 
-function startJourney() {
+function startJourney(asSelf = false) {
     jState = {};
     switchView('journey');
     populateTimezoneDropdown('jTimezone', 'jTzOffsetDisplay', 'jDate', 'jCity');
     loadJourneySystems();
+    // The threshold: a first-run auto-launch is the weaver's own journey —
+    // preset Self and their account name so the door already knows them.
+    if (asSelf) {
+        const rel = document.getElementById('jRelation');
+        if (rel) rel.value = 'Self';
+        const u = window.__AUTH?.session?.user;
+        const known = u?.user_metadata?.full_name || u?.user_metadata?.name || (u?.email ? u.email.split('@')[0] : '');
+        const nameEl = document.getElementById('jName');
+        if (nameEl && known && !nameEl.value) nameEl.value = known;
+    }
     showJourneyStep(1);
 }
 
@@ -72,6 +82,9 @@ async function journeyReading() {
         const data = await calcRes.json();
         const coord = await coordRes.json();
         if (!data.ok) throw new Error(data.error);
+        // Keep the read-path (grammar) name as the reveal's fallback — the
+        // multi-user store doesn't persist ceremony names yet.
+        jState.readName = data.originName || null;
         results.innerHTML = buildBlueprintHTML(data, coord.ok ? coord.coordinate : null, 'jTransitPanel');
         loadTransits({ date: jState.date, time: jState.time, city: jState.city, timezone: jState.timezone }, 'jTransitPanel');
     } catch (e) {
@@ -89,13 +102,30 @@ async function journeyWeave() {
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
-        journeyNorth(true, data.bondsUpdated);
+        journeyNorth(true, data.bondsUpdated, data.originName || jState.readName);
     } catch (e) { alert('Weaving failed: ' + e.message); }
     finally { btn.disabled = false; btn.innerText = 'Weave into ORIGIN-LORE & walk North 🕸️'; }
 }
 
-async function journeyNorth(wove, bondsUpdated) {
+async function journeyNorth(wove, bondsUpdated, originName = null) {
     showJourneyStep(4);
+    // The reveal — the bestowed name is the journey's payoff, spoken once,
+    // ceremonially, before any counts or graphs.
+    const reveal = document.getElementById('jNameReveal');
+    if (reveal) {
+        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        const n = wove ? originName : null;
+        reveal.innerHTML = (n && n.title) ? `
+            <div class="text-center py-8 fade-in" style="animation-duration:1.6s">
+                <div class="text-[10px] uppercase tracking-[0.35em] text-amber-300/60 mb-4">the codex bestows a name</div>
+                <div class="text-3xl md:text-4xl font-bold text-amber-200 leading-tight" style="font-variant:small-caps">${esc(String(n.title).toLowerCase())}</div>
+                ${n.epithet ? `<div class="text-sm italic text-amber-100/70 mt-2">${esc(n.epithet)}</div>` : ''}
+                ${n.essence ? `<p class="text-sm text-gray-400 mt-4 max-w-xl mx-auto leading-relaxed">${esc(n.essence)}</p>` : ''}
+                <div class="text-[11px] text-gray-600 mt-4 tracking-widest">given once, at the weaving — yours to keep</div>
+            </div>` : '';
+    }
+    // Weaving your Self completes the threshold — the journey never auto-launches again.
+    if (wove && jState.relation === 'Self') localStorage.setItem('origin-threshold', 'done');
     const note = document.getElementById('jNorthNote');
     note.textContent = wove
         ? `${jState.name} is woven into the vault — ${bondsUpdated} bond${bondsUpdated === 1 ? '' : 's'} rewoven. Their thread now glows in the constellation.`
