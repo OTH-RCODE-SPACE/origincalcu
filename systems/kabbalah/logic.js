@@ -73,3 +73,37 @@ export function calculatePath(pathIndex) {
 export function allPaths() {
     return PATHS.map(p => ({ ...p }));
 }
+
+/**
+ * The birth sephirah — the sephirah of the life path: birth-date digits
+ * reduced (masters 11/22/33 kept by the numerology lens, but the Tree has
+ * ten emanations, so here they reduce on: 11→2, 22→4, 33→6). A derived
+ * block is the natal default; an explicit sephirah always overrides.
+ */
+export function deriveSephirah(dateStr) {
+    const digits = String(dateStr || '').replace(/\D/g, '');
+    if (!digits) return null;
+    let sum = [...digits].reduce((a, d) => a + Number(d), 0);
+    while (sum > 9 && ![11, 22, 33].includes(sum)) {
+        sum = [...String(sum)].reduce((a, d) => a + Number(d), 0);
+    }
+    const master = [11, 22, 33].includes(sum) ? sum : null;
+    const n = master ? (master === 11 ? 2 : master === 22 ? 4 : 6) : sum;
+    return {
+        ...SEPHIROTH[n - 1],
+        derivedBy: master
+            ? `the sephirah of the life path (master ${master}, grounded to ${n} — the Tree has ten emanations)`
+            : `the sephirah of the life path (${n})`,
+    };
+}
+
+/**
+ * The birth path — the path of the tarot birth card, by the Golden Dawn
+ * letter↔trump correspondence already declared in PATHS. A derived block is
+ * the natal default; an explicit path always overrides.
+ */
+export function derivePathFromBirthCard(cardNumber) {
+    const p = PATHS.find(x => x.tarot === cardNumber);
+    if (!p) return null;
+    return { ...p, derivedBy: 'the path of the birth card — the Golden Dawn letter↔trump correspondence' };
+}

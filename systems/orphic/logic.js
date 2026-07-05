@@ -109,3 +109,26 @@ export function calculateHymn(hymnIndex) {
 export function allHymns() {
     return HYMNS.map(h => ({ ...h }));
 }
+
+// Traditional sign rulers — the seven the hymnists knew; the hymns are
+// addressed to gods, not to planets found by telescope.
+const SIGN_RULER = {
+    Aries: 'Mars', Taurus: 'Venus', Gemini: 'Mercury', Cancer: 'Moon',
+    Leo: 'Sun', Virgo: 'Mercury', Libra: 'Venus', Scorpio: 'Mars',
+    Sagittarius: 'Jupiter', Capricorn: 'Saturn', Aquarius: 'Saturn', Pisces: 'Jupiter',
+};
+
+/**
+ * The birth hymn — the hymn of the Sun-sign's traditional ruler; among the
+ * ruler's hymns, the one whose element matches the chart's dominant element,
+ * else the first by index. A derived block is the natal default; an explicit
+ * hymn always overrides.
+ */
+export function deriveHymn(sunSign, dominantElement) {
+    const ruler = SIGN_RULER[String(sunSign || '')];
+    if (!ruler) return null;
+    const candidates = HYMNS.filter(h => h.planet === ruler);
+    if (!candidates.length) return null;
+    const pick = candidates.find(h => h.element === dominantElement) || candidates[0];
+    return { ...pick, derivedBy: `the hymn of the Sun-sign's traditional ruler (${sunSign} → ${ruler})` };
+}

@@ -48,3 +48,17 @@ export function calculateTarot(cardNumber) {
 export function allCards() {
     return CARDS.map(c => ({ ...c }));
 }
+
+/**
+ * The Birth Card — the tarot birth-card counting lineage: all digits of the
+ * birth date summed, re-summed while above 22; a final 22 is The Fool (0).
+ * A derived block is the natal default; an explicit card always overrides.
+ */
+export function deriveBirthCard(dateStr) {
+    const digits = String(dateStr || '').replace(/\D/g, '');
+    if (!digits) return null;
+    let sum = [...digits].reduce((a, d) => a + Number(d), 0);
+    while (sum > 22) sum = [...String(sum)].reduce((a, d) => a + Number(d), 0);
+    const n = sum === 22 ? 0 : sum;
+    return { ...CARDS[n], derivedBy: 'the birth-card counting — date digits summed and reduced (22 → The Fool)' };
+}

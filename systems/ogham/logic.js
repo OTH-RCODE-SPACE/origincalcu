@@ -41,3 +41,39 @@ export function calculateOgham(oghamIndex) {
 export function allOgham() {
     return OGHAM.map(f => ({ ...f }));
 }
+
+// The Celtic tree calendar (Beth-Luis-Nion, after Graves): thirteen
+// twenty-eight-day tree months beginning at midwinter, plus the nameless
+// day (Dec 23), which belongs to Ioho, the yew — death and rebirth.
+const TREE_MONTHS = [
+    { m: 1,  d: 21, idx: 1 },   // Luis (Rowan)      Jan 21 – Feb 17
+    { m: 2,  d: 18, idx: 4 },   // Nion (Ash)        Feb 18 – Mar 17
+    { m: 3,  d: 18, idx: 2 },   // Fearn (Alder)     Mar 18 – Apr 14
+    { m: 4,  d: 15, idx: 3 },   // Saille (Willow)   Apr 15 – May 12
+    { m: 5,  d: 13, idx: 5 },   // Huathe (Hawthorn) May 13 – Jun 9
+    { m: 6,  d: 10, idx: 6 },   // Duir (Oak)        Jun 10 – Jul 7
+    { m: 7,  d: 8,  idx: 7 },   // Tinne (Holly)     Jul 8 – Aug 4
+    { m: 8,  d: 5,  idx: 8 },   // Coll (Hazel)      Aug 5 – Sep 1
+    { m: 9,  d: 2,  idx: 10 },  // Muin (Vine)       Sep 2 – Sep 29
+    { m: 9,  d: 30, idx: 11 },  // Gort (Ivy)        Sep 30 – Oct 27
+    { m: 10, d: 28, idx: 12 },  // nGéatal (Broom)   Oct 28 – Nov 24
+    { m: 11, d: 25, idx: 14 },  // Ruis (Elder)      Nov 25 – Dec 22
+    { m: 12, d: 23, idx: 19 },  // Ioho (Yew)        Dec 23 — the nameless day
+    { m: 12, d: 24, idx: 0 },   // Beith (Birch)     Dec 24 – Jan 20
+];
+
+/**
+ * The birth tree — the Beth-Luis-Nion tree calendar: the few whose month
+ * holds the birth date. A derived block is the natal default; an explicit
+ * few always overrides.
+ */
+export function deriveOgham(dateStr) {
+    const m = String(dateStr || '').match(/^\d{4}-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    const [month, day] = [Number(m[1]), Number(m[2])];
+    let rulingIdx = 0; // Jan 1–20 falls in Beith, whose month wraps the year end
+    for (const tm of TREE_MONTHS) {
+        if (month > tm.m || (month === tm.m && day >= tm.d)) rulingIdx = tm.idx;
+    }
+    return { ...OGHAM[rulingIdx], derivedBy: 'the Beth-Luis-Nion tree calendar — the few whose month holds the birth date' };
+}

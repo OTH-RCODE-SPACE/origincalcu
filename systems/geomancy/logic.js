@@ -43,3 +43,33 @@ export function calculateFigure(figureIndex) {
 export function allFigures() {
     return FIGURES.map(f => ({ ...f }));
 }
+
+// Traditional sign rulers — the Orphic-era seven; geomancy predates the
+// outer planets and its figures are attributed accordingly.
+const SIGN_RULER = {
+    Aries: 'Mars', Taurus: 'Venus', Gemini: 'Mercury', Cancer: 'Moon',
+    Leo: 'Sun', Virgo: 'Mercury', Libra: 'Venus', Scorpio: 'Mars',
+    Sagittarius: 'Jupiter', Capricorn: 'Saturn', Aquarius: 'Saturn', Pisces: 'Jupiter',
+};
+
+/**
+ * The birth figure — the figure whose zodiacal attribution holds the natal
+ * Sun; among several, the one whose planet is the sign's traditional ruler,
+ * else the first by index. If no figure holds the sign at all, the first
+ * figure of the sign's ruler stands in. A derived block is the natal
+ * default; an explicit figure always overrides.
+ */
+export function deriveFigure(sunSign) {
+    const sign = String(sunSign || '');
+    const ruler = SIGN_RULER[sign];
+    if (!ruler) return null;
+    let candidates = FIGURES.filter(f => f.zodiac === sign);
+    let lineage = `the figure whose zodiacal attribution holds the natal Sun (${sign})`;
+    if (!candidates.length) {
+        candidates = FIGURES.filter(f => f.planet === ruler);
+        lineage = `no figure holds ${sign} — the first figure of its traditional ruler (${ruler}) stands in`;
+    }
+    if (!candidates.length) return null;
+    const pick = candidates.find(f => f.planet === ruler) || candidates[0];
+    return { ...pick, derivedBy: lineage };
+}

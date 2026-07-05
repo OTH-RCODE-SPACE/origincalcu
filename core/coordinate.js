@@ -16,14 +16,14 @@ import { calculateVedic } from '../systems/vedic/logic.js';
 import { vimshottariDasha } from '../systems/vedic/dasha.js';
 import { calculateChinese, calculateBazi } from '../systems/chinese-zodiac/logic.js';
 import { calculateEnneagram } from '../systems/enneagram/logic.js';
-import { calculateTarot } from '../systems/tarot/logic.js';
-import { calculateRune } from '../systems/runes/logic.js';
-import { calculateOgham } from '../systems/ogham/logic.js';
-import { calculateFigure } from '../systems/geomancy/logic.js';
+import { calculateTarot, deriveBirthCard } from '../systems/tarot/logic.js';
+import { calculateRune, deriveRune } from '../systems/runes/logic.js';
+import { calculateOgham, deriveOgham } from '../systems/ogham/logic.js';
+import { calculateFigure, deriveFigure } from '../systems/geomancy/logic.js';
 import { calculateNakshatra } from '../systems/nakshatra/logic.js';
-import { calculateSephirah, calculatePath } from '../systems/kabbalah/logic.js';
+import { calculateSephirah, calculatePath, deriveSephirah, derivePathFromBirthCard } from '../systems/kabbalah/logic.js';
 import { calculateLenormand } from '../systems/lenormand/logic.js';
-import { calculateHymn } from '../systems/orphic/logic.js';
+import { calculateHymn, deriveHymn } from '../systems/orphic/logic.js';
 import { sabianForLongitude } from '../systems/sabian/logic.js';
 import { calculateLunarPhase } from '../systems/lunar-phase/logic.js';
 import { calculateGeneKeys } from 'natalengine/humandesign';
@@ -50,18 +50,21 @@ export function cosmicCoordinate(dateStr, time, city, timezone, gender, enneagra
     const vedic = calculateVedic(dateStr, time, city, timezone);
     const chinese = calculateChinese(dateStr);
     const bazi = calculateBazi(dateStr, time, gender || 'male');
+    // The hand-added traditions: an explicit index always wins; absent one,
+    // each derives its natal selection along a stated lineage (never a hash).
+    // Enneagram and Lenormand are never derived — typology is self-known and
+    // cartomancy is drawn; both enter as testimony, not computation.
     const enneagram = calculateEnneagram(enneagramType);
-    const tarot = calculateTarot(tarotCard);
-    const runes = calculateRune(runeIndex);
-    const ogham = calculateOgham(oghamIndex);
-    const geomancy = calculateFigure(figureIndex);
+    const tarot = calculateTarot(tarotCard) || deriveBirthCard(dateStr);
+    const runes = calculateRune(runeIndex) || deriveRune(dateStr);
+    const ogham = calculateOgham(oghamIndex) || deriveOgham(dateStr);
+    const geomancy = calculateFigure(figureIndex) || deriveFigure(bodies.sun?.sign);
     const nakshatra = calculateNakshatra(nakshatraIndex);
     const kabbalah = {
-        sephirah: calculateSephirah(sephirahIndex),
-        path: calculatePath(pathIndex),
+        sephirah: calculateSephirah(sephirahIndex) || deriveSephirah(dateStr),
+        path: calculatePath(pathIndex) || derivePathFromBirthCard(tarot?.n),
     };
     const lenormand = calculateLenormand(lenormandIndex);
-    const orphic = calculateHymn(hymnIndex);
     const moonPhase = calculateLunarPhase(bodies.sun?.longitude, bodies.moon?.longitude);
 
     // Western astrology — aspects, houses, and element/modality balance.
@@ -84,6 +87,10 @@ export function cosmicCoordinate(dateStr, time, city, timezone, gender, enneagra
         },
         houses,
     };
+
+    // Orphic derives last of the traditions: the birth hymn wants the chart's
+    // dominant element (astrology.balance) to break ties among a ruler's hymns.
+    const orphic = calculateHymn(hymnIndex) || deriveHymn(bodies.sun?.sign, astrology.balance.dominantElement);
 
     // Vimshottari Dasha — the 120-year planetary period timeline from Vedic.
     const dasha = vimshottariDasha(vedic);

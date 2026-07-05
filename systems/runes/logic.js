@@ -45,3 +45,49 @@ export function calculateRune(runeIndex) {
 export function allRunes() {
     return RUNES.map(r => ({ ...r }));
 }
+
+// The runic half-month calendar: 24 runes, each ruling roughly fifteen days,
+// Fehu opening at midsummer's wane (Jun 29). Start dates in year order; a
+// date before Jan 13 belongs to Eihwaz, whose half-month wraps the year end.
+const HALF_MONTHS = [
+    { m: 1,  d: 13, idx: 13 },  // Perthro
+    { m: 1,  d: 28, idx: 14 },  // Algiz
+    { m: 2,  d: 13, idx: 15 },  // Sowilo
+    { m: 2,  d: 27, idx: 16 },  // Tiwaz
+    { m: 3,  d: 14, idx: 17 },  // Berkano
+    { m: 3,  d: 30, idx: 18 },  // Ehwaz
+    { m: 4,  d: 14, idx: 19 },  // Mannaz
+    { m: 4,  d: 29, idx: 20 },  // Laguz
+    { m: 5,  d: 14, idx: 21 },  // Ingwaz
+    { m: 5,  d: 29, idx: 23 },  // Othala
+    { m: 6,  d: 14, idx: 22 },  // Dagaz
+    { m: 6,  d: 29, idx: 0 },   // Fehu
+    { m: 7,  d: 14, idx: 1 },   // Uruz
+    { m: 7,  d: 29, idx: 2 },   // Thurisaz
+    { m: 8,  d: 13, idx: 3 },   // Ansuz
+    { m: 8,  d: 29, idx: 4 },   // Raidho
+    { m: 9,  d: 13, idx: 5 },   // Kenaz
+    { m: 9,  d: 28, idx: 6 },   // Gebo
+    { m: 10, d: 13, idx: 7 },   // Wunjo
+    { m: 10, d: 28, idx: 8 },   // Hagalaz
+    { m: 11, d: 13, idx: 9 },   // Naudhiz
+    { m: 11, d: 28, idx: 10 },  // Isa
+    { m: 12, d: 13, idx: 11 },  // Jera
+    { m: 12, d: 28, idx: 12 },  // Eihwaz
+];
+
+/**
+ * The birth rune — the Elder Futhark half-month calendar: the rune whose
+ * half-month holds the birth date. A derived block is the natal default;
+ * an explicit rune always overrides.
+ */
+export function deriveRune(dateStr) {
+    const m = String(dateStr || '').match(/^\d{4}-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    const [month, day] = [Number(m[1]), Number(m[2])];
+    let ruling = HALF_MONTHS[HALF_MONTHS.length - 1]; // before Jan 13 → Eihwaz
+    for (const hm of HALF_MONTHS) {
+        if (month > hm.m || (month === hm.m && day >= hm.d)) ruling = hm;
+    }
+    return { ...RUNES[ruling.idx], derivedBy: 'the Elder Futhark half-month calendar — the rune whose half-month holds the birth date' };
+}

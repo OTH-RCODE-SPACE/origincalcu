@@ -329,8 +329,9 @@ describe('Tarot Major Arcana', () => {
         expect(tarotCoord.tarot.name).toBe('The Fool');
     });
 
-    test('coordinate without tarotCard has null tarot', () => {
-        expect(coord.tarot).toBeNull();
+    test('coordinate without tarotCard derives the birth card along its lineage', () => {
+        expect(coord.tarot.name).toBe('The Devil');   // 2001-06-15 → 15, kept (only sums above 22 reduce)
+        expect(coord.tarot.derivedBy).toContain('birth-card counting');
     });
 
     test('tarot lens emits number and element claims', () => {
@@ -441,8 +442,9 @@ describe('Tarot Major Arcana', () => {
             expect(runeCoord15.runes.name).toBe('Sowilo');
         });
 
-        test('coordinate without runeIndex has null runes', () => {
-            expect(coord.runes).toBeNull();
+        test('coordinate without runeIndex derives the half-month rune', () => {
+            expect(coord.runes.name).toBe('Dagaz');   // Jun 15 → Jun 14–29
+            expect(coord.runes.derivedBy).toContain('half-month');
         });
 
         test('runes lens emits number and element claims', () => {
@@ -470,7 +472,7 @@ describe('Tarot Major Arcana', () => {
         });
 
         test('detectRunes returns empty when no rune set', () => {
-            expect(detectRunes(coord)).toEqual([]);
+            expect(detectRunes({})).toEqual([]);
         });
 
         test('reading without runes selected excludes runes claims', () => {
@@ -547,8 +549,9 @@ describe('Tarot Major Arcana', () => {
             expect(oghamCoord8.ogham.name).toBe('Coll');
         });
 
-        test('coordinate without oghamIndex has null ogham', () => {
-            expect(coord.ogham).toBeNull();
+        test('coordinate without oghamIndex derives the tree-month few', () => {
+            expect(coord.ogham.name).toBe('Duir');   // Jun 15 → Oak month
+            expect(coord.ogham.derivedBy).toContain('tree calendar');
         });
 
         test('ogham lens emits number and element claims', () => {
@@ -576,7 +579,7 @@ describe('Tarot Major Arcana', () => {
         });
 
         test('detectOgham returns empty when no ogham set', () => {
-            expect(detectOgham(coord)).toEqual([]);
+            expect(detectOgham({})).toEqual([]);
         });
 
         test('reading without ogham selected excludes ogham claims', () => {
@@ -650,8 +653,9 @@ describe('Tarot Major Arcana', () => {
             expect(geoCoord14.geomancy.name).toBe('Tristitia');
         });
 
-        test('coordinate without figureIndex has null geomancy', () => {
-            expect(coord.geomancy).toBeNull();
+        test('coordinate without figureIndex derives the figure of the Sun sign', () => {
+            expect(coord.geomancy.name).toBe('Caput Draconis');   // Gemini Sun
+            expect(coord.geomancy.derivedBy).toContain('zodiacal attribution');
         });
 
         test('geomancy lens emits number, element, planet, zodiac claims', () => {
@@ -678,7 +682,7 @@ describe('Tarot Major Arcana', () => {
         });
 
         test('detectGeomancy returns empty when no figure set', () => {
-            expect(detectGeomancy(coord)).toEqual([]);
+            expect(detectGeomancy({})).toEqual([]);
         });
 
         test('reading without geomancy selected excludes geomancy claims', () => {
@@ -859,14 +863,17 @@ describe('Tarot Major Arcana', () => {
             expect(kabbalahCoord.kabbalah).toBeDefined();
             expect(kabbalahCoord.kabbalah.sephirah).toBeDefined();
             expect(kabbalahCoord.kabbalah.sephirah.name).toBe('Tiphereth');
-            expect(kabbalahCoord.kabbalah.path).toBeNull();
+            // Absent an explicit pathIndex, the path derives from the birth card.
+            expect(kabbalahCoord.kabbalah.path.derivedBy).toContain('birth card');
         });
 
         test('kabbalah coordinate attaches path field when pathIndex set', () => {
             expect(kabbalahPathCoord.kabbalah).toBeDefined();
             expect(kabbalahPathCoord.kabbalah.path).toBeDefined();
             expect(kabbalahPathCoord.kabbalah.path.name).toBe('The Hermit');
-            expect(kabbalahPathCoord.kabbalah.sephirah).toBeNull();
+            expect(kabbalahPathCoord.kabbalah.path.derivedBy).toBeUndefined();
+            // Absent an explicit sephirahIndex, the sephirah derives from the life path.
+            expect(kabbalahPathCoord.kabbalah.sephirah.derivedBy).toContain('life path');
         });
 
         test('kabbalah lens emits claims for sephirah only', () => {
@@ -892,7 +899,7 @@ describe('Tarot Major Arcana', () => {
         });
 
         test('detectKabbalah returns empty when no kabbalah set', () => {
-            expect(detectKabbalah(coord)).toEqual([]);
+            expect(detectKabbalah({})).toEqual([]);
         });
 
         test('reading without kabbalah selected excludes kabbalah claims', () => {
@@ -1029,8 +1036,9 @@ describe('Tarot Major Arcana', () => {
             expect(orphicCoord13.orphic.name).toBe('Rhea');
         });
 
-        test('coordinate without hymnIndex has null orphic', () => {
-            expect(coord.orphic).toBeNull();
+        test('coordinate without hymnIndex derives the hymn of the Sun ruler', () => {
+            expect(coord.orphic.name).toBe('Hermes');   // Gemini → Mercury
+            expect(coord.orphic.derivedBy).toContain('traditional ruler');
         });
 
         test('orphic lens emits number, element, planet claims', () => {
@@ -1051,7 +1059,7 @@ describe('Tarot Major Arcana', () => {
         });
 
         test('detectOrphic returns empty when no orphic set', () => {
-            expect(detectOrphic(coord)).toEqual([]);
+            expect(detectOrphic({})).toEqual([]);
         });
 
         test('reading without orphic selected excludes orphic claims', () => {
