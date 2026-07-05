@@ -229,10 +229,35 @@ function proofFor(theme, reading, coord) {
 }
 
 /**
- * The composition: ordered, capped, every block auditable. One strong
- * paragraph per theme beats eight thin ones.
+ * Attach the mythology layer's mirrors (canon IV.9) to the blocks. A mirror
+ * is offered — never composed — so the Mythographer only *places* it: a block
+ * receives the best mirror whose reflected finding it already rests on
+ * (findingIndex ∈ proof). The passage is carried verbatim; the myth's `tone`
+ * words ride along as register for the M3 book pass — never as content, never
+ * as a load-bearing noun in this deterministic prose.
  */
-export function mythSynthesis(coord, reading) {
+function attachMirrors(blocks, mirrors) {
+    if (!mirrors || !mirrors.length) return;
+    const taken = new Set();
+    for (const b of blocks) {
+        const proof = b.proof || [];
+        const mirror = mirrors.find(m => !taken.has(m.myth) && proof.includes(m.findingIndex));
+        if (!mirror) continue;
+        taken.add(mirror.myth);
+        b.mirror = {
+            myth: mirror.myth, tradition: mirror.tradition, cycle: mirror.cycle,
+            passage: mirror.passage, why: mirror.why, note: mirror.note,
+        };
+        b.tone = mirror.tone || undefined;
+    }
+}
+
+/**
+ * The composition: ordered, capped, every block auditable. One strong
+ * paragraph per theme beats eight thin ones. Pass `{ mirrors }` (from
+ * mythicMirrors) to hang the old stories beside the findings they reflect.
+ */
+export function mythSynthesis(coord, reading, { mirrors = [] } = {}) {
     const top = reading?.top || {};
     const blocks = [
         confirmedSelf(top),
@@ -242,5 +267,6 @@ export function mythSynthesis(coord, reading) {
         theTide(coord),
     ].filter(Boolean).slice(0, MAX_BLOCKS);
     for (const b of blocks) b.proof = proofFor(b.theme, reading, coord);
+    attachMirrors(blocks, mirrors);
     return blocks;
 }

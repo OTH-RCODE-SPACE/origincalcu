@@ -9,6 +9,7 @@ import { detectResonance, detectDissonance, detectIdentity, detectPolyphony, det
 import { evidenceFor } from './language/evidence.js';
 import { narrateFinding } from './language/tongue.js';
 import { mythSynthesis } from './language/mythographer.js';
+import { mythicMirrors } from './language/mythology.js';
 import { livedClaims } from './language/lived.js';
 import { attestedClaims } from './language/attested.js';
 import { claim } from './language/claim.js';
@@ -130,7 +131,13 @@ export function readingFromCoordinate(coord, { systems, evidence = false, narrat
             polyphony: polyphony[0] || null,
         },
     };
-    if (interpret) reading.interpretation = mythSynthesis(coord, reading);
+    if (interpret) {
+        // The mythology layer mirrors the findings (canon IV.9): sonic,
+        // computed fresh, never a claim. Its parallels hang beside the blocks
+        // whose findings they reflect.
+        const mirrors = mythicMirrors(reading);
+        reading.interpretation = mythSynthesis(coord, reading, { mirrors });
+    }
     return reading;
 }
 

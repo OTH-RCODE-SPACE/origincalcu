@@ -103,10 +103,22 @@ function renderInterpretation(blocks, findings = []) {
     if (!blocks || !blocks.length) return '';
     const paras = blocks.map(b => {
         const proofCards = (b.proof || []).map(i => findings[i]).filter(Boolean).map(findingCard).join('');
+        const mirror = b.mirror ? `
+            <div class="mt-4 pl-4 border-l-2 border-violet-500/40">
+                <p class="text-[13px] leading-relaxed text-violet-100/80 italic">
+                    <span class="text-violet-300/70 not-italic text-xs uppercase tracking-widest mr-1">In the old stories</span><br>
+                    “${b.mirror.passage}”
+                </p>
+                <details class="mt-1.5 text-xs text-gray-600">
+                    <summary class="cursor-pointer hover:text-violet-300 select-none">— ${b.mirror.myth}${b.mirror.tradition ? `, ${b.mirror.tradition}` : ''}</summary>
+                    <div class="mt-1 pl-3 text-gray-500">${b.mirror.why}. <span class="text-gray-600">A mirror, not a measurement — ${b.mirror.note}</span></div>
+                </details>
+            </div>` : '';
         return `
         <div class="p-6 bg-gray-900/70 rounded-2xl border border-amber-500/20">
             <div class="text-xs uppercase tracking-[0.25em] text-amber-300/90 mb-2">${b.theme}</div>
             <p class="text-gray-200 leading-relaxed">${b.prose}</p>
+            ${mirror}
             ${proofCards ? `<details class="mt-3 text-xs">
                 <summary class="cursor-pointer text-gray-500 hover:text-gray-300 select-none">🕸️ the proof — detected, not asserted</summary>
                 <div class="mt-3 space-y-3">${proofCards}</div>
