@@ -6,9 +6,21 @@
 // shown once — a first-ever visit is not "an update", so it's marked seen
 // silently instead of popping a wall of history at a stranger.
 
-const APP_VERSION = '0.4.2';
+const APP_VERSION = '0.5.0';
 
 const CHANGELOG = [
+    {
+        version: '0.5.0', date: '2026-07-05', title: "The Weaver's Circle",
+        items: [
+            'Every profile now bears an ORIGIN Name — an epic, archetypal title woven from your whole chart, bestowed once at the weaving (and, where an oracle is configured, given real music — under strict validation, never on a re-read).',
+            'The Mythographer: readings now open with composed meaning — the Confirmed Self, the Forge, the Instrument, the Omens, the Tide — with the raw findings tucked into a “proof” drawer beneath each. The story leads; the connections are its evidence.',
+            'The Hall of Mirrors: mythology enters as its own layer. When your chart rhymes with an old story — Inanna’s descent, the forge of Hephaestus, the Flood — the myth is offered as a mirror, never a measurement, and only where the keeper declared the correspondence.',
+            'Every tradition speaks: your tarot birth card, half-month rune, tree-calendar ogham, geomantic figure, Orphic hymn, and Tree-of-Life sephirah are now derived from your birth along each tradition’s own lineage — no longer silent unless hand-set.',
+            'Readings ask back: each passage closes with a question. Answer inline and your testimony meets the chart; the Enneagram enters here, as something you know rather than something computed.',
+            'The circle remembers: bonds now carry lived memory from your journal, and pair readings show “today between you.” One-click re-weave keeps the whole circle current.',
+            'A calmer Observatory that leads with your story and folds the dense meters away — and one shared tongue (resonance, dissonance, polyphony) beneath all of it.',
+        ],
+    },
     {
         version: '0.4.2', date: '2026-07-02', title: 'The Living Codex speaks up',
         items: [
