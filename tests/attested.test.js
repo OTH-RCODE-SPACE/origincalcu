@@ -44,7 +44,7 @@ describe('Attested claims', () => {
             expect(axes.has(q.axis)).toBe(false);
             axes.add(q.axis);
         }
-        expect(ATTESTED_QUESTIONS.length).toBeLessThanOrEqual(5);
+        expect(ATTESTED_QUESTIONS.length).toBeLessThanOrEqual(6);
     });
 });
 

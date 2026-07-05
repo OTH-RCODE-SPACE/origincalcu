@@ -31,6 +31,12 @@
 
 import { NAWAL_LORE, ELEMENT_POEM } from '../../api/interpret.js';
 import { NUMEROLOGY_LORE } from '../../api/numerology-lore.js';
+import { ATTESTED_QUESTIONS } from './attested.js';
+
+// The inquiry loop (PLAN-THE-CLEAR-POOL W3): a reading ends in a question, not
+// a verdict. Attest inquiries reuse the existing attested question for the
+// block's own axis — answering flows through /api/attested unchanged.
+const ATTEST_BY_AXIS = Object.fromEntries(ATTESTED_QUESTIONS.map(q => [q.axis, q]));
 
 const MAX_BLOCKS = 5;
 
@@ -253,6 +259,33 @@ function attachMirrors(blocks, mirrors) {
 }
 
 /**
+ * The block's closing inquiry — the reading asks back. An attest inquiry
+ * offers the existing attested question for the finding's own axis (so the
+ * answer meets the chart through the unchanged selfReading path); a
+ * contemplate inquiry is an open question carried to the journal, composed
+ * from the block's own lore field.
+ */
+function inquiryFor(theme, top, coord) {
+    if (theme === 'The Confirmed Self' || theme === 'The Forge') {
+        const axis = (theme === 'The Forge' ? top?.dissonance : top?.resonance)?.axis;
+        const q = ATTEST_BY_AXIS[axis];
+        return q ? { kind: 'attest', axis, question: q.question, options: q.options } : null;
+    }
+    if (theme === 'The Tide') {
+        const q = ATTEST_BY_AXIS['rhythm'];
+        return q ? { kind: 'attest', axis: 'rhythm', question: q.question, options: q.options } : null;
+    }
+    if (theme === 'The Instrument') {
+        const gift = coord?.bodies?.sun?.spine?.geneKey?.gift;
+        return { kind: 'contemplate', question: gift ? `Where did ${gift} show up this week — and where did its shadow?` : 'Where did this gift show up this week?' };
+    }
+    if (theme === 'The Omens') {
+        return { kind: 'contemplate', question: 'Which of these signs do you recognise in yourself — and which feels foreign?' };
+    }
+    return null;
+}
+
+/**
  * The composition: ordered, capped, every block auditable. One strong
  * paragraph per theme beats eight thin ones. Pass `{ mirrors }` (from
  * mythicMirrors) to hang the old stories beside the findings they reflect.
@@ -266,7 +299,10 @@ export function mythSynthesis(coord, reading, { mirrors = [] } = {}) {
         theOmens(coord),
         theTide(coord),
     ].filter(Boolean).slice(0, MAX_BLOCKS);
-    for (const b of blocks) b.proof = proofFor(b.theme, reading, coord);
+    for (const b of blocks) {
+        b.proof = proofFor(b.theme, reading, coord);
+        b.inquiry = inquiryFor(b.theme, top, coord);
+    }
     attachMirrors(blocks, mirrors);
     return blocks;
 }

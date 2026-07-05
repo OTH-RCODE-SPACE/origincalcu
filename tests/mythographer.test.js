@@ -97,6 +97,22 @@ describe('The Mythographer — mythSynthesis', () => {
         }
     });
 
+    test('the reading asks back — attest inquiries only on axes the detectors know', () => {
+        const withInquiry = blocks.filter(b => b.inquiry);
+        expect(withInquiry.length).toBeGreaterThan(0);
+        const attestAxes = new Set(['tempo', 'element', 'rhythm', 'direction', 'polarity', 'number']);
+        for (const b of blocks) {
+            if (b.inquiry?.kind === 'attest') {
+                expect(attestAxes.has(b.inquiry.axis)).toBe(true);
+                expect(b.inquiry.options.length).toBeGreaterThan(1);
+            }
+        }
+        // The Omens carries an open, journal-bound question, never an axis.
+        const omens = blocks.find(b => b.theme === 'The Omens');
+        expect(omens.inquiry.kind).toBe('contemplate');
+        expect(omens.inquiry.axis).toBeUndefined();
+    });
+
     test('blocks drop with their absent sources; an empty coordinate composes nothing', () => {
         expect(mythSynthesis({}, { top: {} })).toEqual([]);
         expect(mythSynthesis(null, null)).toEqual([]);

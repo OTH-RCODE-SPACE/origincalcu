@@ -114,11 +114,13 @@ function renderInterpretation(blocks, findings = []) {
                     <div class="mt-1 pl-3 text-gray-500">${b.mirror.why}. <span class="text-gray-600">A mirror, not a measurement — ${b.mirror.note}</span></div>
                 </details>
             </div>` : '';
+        const inq = b.inquiry ? renderInquiry(b.inquiry) : '';
         return `
         <div class="p-6 bg-gray-900/70 rounded-2xl border border-amber-500/20">
             <div class="text-xs uppercase tracking-[0.25em] text-amber-300/90 mb-2">${b.theme}</div>
             <p class="text-gray-200 leading-relaxed">${b.prose}</p>
             ${mirror}
+            ${inq}
             ${proofCards ? `<details class="mt-3 text-xs">
                 <summary class="cursor-pointer text-gray-500 hover:text-gray-300 select-none">🕸️ the proof — detected, not asserted</summary>
                 <div class="mt-3 space-y-3">${proofCards}</div>
@@ -134,6 +136,48 @@ function renderInterpretation(blocks, findings = []) {
         <p class="text-gray-500 text-sm mb-4">Composed, not generated — every image below is quoted from the codex's own lore; the Mythographer only arranges. Open a proof drawer to see the detections a paragraph rests on.</p>
         <div class="space-y-4 stagger">${paras}</div>
     </div>`;
+}
+
+// The reading asks back (W3). Attest inquiries post the answer to the existing
+// /api/attested (Self-scoped); contemplate inquiries carry the question to the
+// journal. No new endpoint — the attested pipeline already meets the chart.
+function renderInquiry(inq) {
+    const q = _escHtml(inq.question);
+    if (inq.kind === 'contemplate') {
+        return `<div class="mt-4 pt-3 border-t border-gray-800/60">
+            <p class="text-sm text-indigo-100/70 italic">❔ ${q}</p>
+            <button onclick="switchView('daybook')" class="mt-2 text-xs px-3 py-1.5 rounded-full bg-indigo-900/40 text-indigo-200 border border-indigo-500/30 hover:bg-indigo-900/60">✍ Carry to the journal</button>
+        </div>`;
+    }
+    const opts = inq.options.map(o =>
+        `<button onclick="answerInquiry('${inq.axis}','${_escAttr(o.value)}',this)" class="text-xs px-3 py-1.5 rounded-full bg-purple-900/30 text-purple-200 border border-purple-500/30 hover:bg-purple-900/60 transition-all">${_escHtml(o.label)}</button>`).join(' ');
+    return `<div class="mt-4 pt-3 border-t border-gray-800/60">
+        <p class="text-sm text-indigo-100/70 italic mb-2">❔ ${q}</p>
+        <div class="flex flex-wrap gap-1.5">${opts}</div>
+        <p class="inquiry-ack text-xs text-emerald-300/80 mt-2 hidden"></p>
+    </div>`;
+}
+
+async function answerInquiry(axis, value, btn) {
+    const wrap = btn.closest('div').parentElement;
+    const ack = wrap.querySelector('.inquiry-ack');
+    try {
+        const res = await fetch('/api/attested', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ axis, value }),
+        });
+        const data = await res.json();
+        wrap.querySelectorAll('button').forEach(b => b.classList.remove('ring-2', 'ring-purple-400'));
+        btn.classList.add('ring-2', 'ring-purple-400');
+        if (ack) {
+            ack.classList.remove('hidden');
+            ack.textContent = data.ok
+                ? `Kept — your testimony now meets the chart in ${data.findings.length} place${data.findings.length === 1 ? '' : 's'} of your Self weave.`
+                : (data.reason === 'no-self' ? 'Weave yourself as Self to keep this answer.' : 'Could not keep that.');
+        }
+    } catch (e) {
+        if (ack) { ack.classList.remove('hidden'); ack.textContent = 'Could not reach the vault.'; }
+    }
 }
 
 function renderFindings(findings) {

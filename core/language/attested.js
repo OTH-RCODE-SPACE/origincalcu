@@ -76,6 +76,27 @@ export const ATTESTED_QUESTIONS = [
             { value: 'Yang', label: 'With people' },
         ],
     },
+    {
+        // Enneagram enters as testimony, not computation — typology is
+        // self-known. Mapped to the number axis, so a claimed type resonates
+        // with the numerology life-path, tarot, and the other number voices.
+        // ponytail: number axis reuses the whole attested pipeline; center/
+        // tempo stay unclaimed until someone asks for the richer type.
+        axis: 'number',
+        key: 'attested-enneagram',
+        question: 'Which of the nine faces do you know as your own?',
+        options: [
+            { value: '1', label: '1 — the Reformer (principled, self-controlled)' },
+            { value: '2', label: '2 — the Helper (giving, needing to be needed)' },
+            { value: '3', label: '3 — the Achiever (driven, image-aware)' },
+            { value: '4', label: '4 — the Individualist (sensitive, set apart)' },
+            { value: '5', label: '5 — the Investigator (perceptive, withdrawn)' },
+            { value: '6', label: '6 — the Loyalist (committed, wary)' },
+            { value: '7', label: '7 — the Enthusiast (versatile, scattered)' },
+            { value: '8', label: '8 — the Challenger (forceful, protective)' },
+            { value: '9', label: '9 — the Peacemaker (easy, self-forgetting)' },
+        ],
+    },
 ];
 
 /** Claims from a person's answered questions: { axis: value } → claim atoms. */
