@@ -11,10 +11,10 @@ const reading = readingFromCoordinate(manila);
 describe('The Mythographer — mythSynthesis', () => {
     const blocks = mythSynthesis(manila, reading);
 
-    test('composes a small book, never a catalogue: 1–4 ordered blocks', () => {
+    test('composes a small book, never a catalogue: 1–5 ordered blocks', () => {
         expect(blocks.length).toBeGreaterThanOrEqual(2);
-        expect(blocks.length).toBeLessThanOrEqual(4);
-        const known = ['The Confirmed Self', 'The Forge', 'The Instrument', 'The Tide'];
+        expect(blocks.length).toBeLessThanOrEqual(5);
+        const known = ['The Confirmed Self', 'The Forge', 'The Instrument', 'The Omens', 'The Tide'];
         for (const b of blocks) expect(known).toContain(b.theme);
         // Order is fixed: themes appear in canon order.
         const order = blocks.map(b => known.indexOf(b.theme));
@@ -70,6 +70,31 @@ describe('The Mythographer — mythSynthesis', () => {
         const topD = reading.top.dissonance;
         for (const pole of topD.poles) expect(forge.prose).toContain(pole);
         if (topD.medicine) expect(forge.prose).toContain(topD.medicine.replace(/\.$/, ''));
+    });
+
+    test('the omens quote the derived signs and their lineages', () => {
+        const omens = blocks.find(b => b.theme === 'The Omens');
+        expect(omens).toBeTruthy();
+        // Manila's counted signs, verbatim from their tables.
+        expect(omens.prose).toContain(manila.tarot.name);      // The Emperor
+        expect(omens.prose).toContain(manila.runes.name);      // Tiwaz
+        expect(omens.prose).toContain(manila.geomancy.name);   // Via
+        expect(omens.prose).toContain('counted from the day itself');
+        expect(omens.sources).toContain(`tarot.${manila.tarot.n}`);
+    });
+
+    test('every block carries proof — indexes resolving into the reading findings', () => {
+        for (const b of blocks) {
+            expect(Array.isArray(b.proof)).toBe(true);
+            for (const i of b.proof) expect(reading.findings[i]).toBeTruthy();
+        }
+        const self = blocks.find(b => b.theme === 'The Confirmed Self');
+        if (self) expect(reading.findings[self.proof[0]]).toBe(reading.top.resonance);
+        const omens = blocks.find(b => b.theme === 'The Omens');
+        const omenSources = ['tarot', 'runes', 'ogham', 'geomancy', 'orphic', 'kabbalah'];
+        for (const i of omens.proof) {
+            expect(reading.findings[i].sources.some(s => omenSources.includes(s))).toBe(true);
+        }
     });
 
     test('blocks drop with their absent sources; an empty coordinate composes nothing', () => {

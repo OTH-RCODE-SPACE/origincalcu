@@ -8,24 +8,31 @@
  * number and image in its prose is quoted or drawn verbatim from an authored
  * lore field. It never invents; it arranges. Deterministic, offline, no LLM.
  *
- * mythSynthesis(coord, reading) → ordered blocks [{ theme, prose, sources }]
+ * mythSynthesis(coord, reading) → ordered blocks
+ *   [{ theme, prose, sources, proof }]
  *   The Confirmed Self — the top resonance, spoken as arrival, with the
  *                        authored lore of the agreed value.
  *   The Forge          — the top dissonance as tension-the-teacher; the
  *                        medicine quoted whole (it is authored prose).
  *   The Instrument     — the Sun's spine arc as vocation: gate, hexagram,
  *                        shadow → gift → siddhi, the Sabian image.
+ *   The Omens          — the counted and drawn signs: birth card, rune,
+ *                        few, figure, hymn, sephirah — each naming the
+ *                        lineage it was counted by.
  *   The Tide           — how the person begins: birth moon phase + the
  *                        Cholq'ij tone.
  * Blocks whose sources are absent simply drop; an empty coordinate composes
  * an empty book. `sources` is the audit trail — every block names the lore
- * tables and findings its nouns came from.
+ * tables and findings its nouns came from. `proof` indexes into
+ * reading.findings: the detected findings the block rests on, so the UI can
+ * stage the story as message and the connections as its proof (Clear Pool
+ * law 1) without re-deriving the link.
  */
 
 import { NAWAL_LORE, ELEMENT_POEM } from '../../api/interpret.js';
 import { NUMEROLOGY_LORE } from '../../api/numerology-lore.js';
 
-const MAX_BLOCKS = 4;
+const MAX_BLOCKS = 5;
 
 // Lore meaning fields can run several sentences; a woven clause wants only
 // the first breath of one (same convention as core/person-name.js).
@@ -134,6 +141,43 @@ function theInstrument(coord) {
     return { theme: 'The Instrument', prose: parts.join(' '), sources: refs };
 }
 
+// ── The Omens — the counted and drawn signs, one paragraph ──
+// Only blocks the coordinate actually carries speak; each clause quotes the
+// sign's own table and the paragraph closes by naming how the signs were
+// counted. Chosen signs (no derivedBy) are honoured as chosen.
+function theOmens(coord) {
+    const clauses = [];
+    const refs = [];
+    let anyDerived = false;
+    const add = (block, clause, ref) => {
+        if (!block) return;
+        clauses.push(clause);
+        refs.push(ref);
+        if (block.derivedBy) anyDerived = true;
+    };
+    const t = coord?.tarot;
+    if (t?.name) add(t, `the birth card is ${t.name}${t.keyword ? ` — ${t.keyword.toLowerCase()}` : ''}`, `tarot.${t.n}`);
+    const r = coord?.runes;
+    if (r?.name) add(r, `the half-month rune is ${r.glyph ? `${r.glyph} ` : ''}${r.name}${r.meaning ? ` — ${r.meaning.toLowerCase()}` : ''}`, `runes.${r.idx}`);
+    const o = coord?.ogham;
+    if (o?.name) add(o, `the tree month is ${o.name}${o.tree ? `, the ${o.tree}` : ''}${o.meaning ? ` — ${o.meaning.toLowerCase()}` : ''}`, `ogham.${o.idx}`);
+    const g = coord?.geomancy;
+    if (g?.name) add(g, `the earth speaks ${g.name}${g.meaning ? ` — ${g.meaning.toLowerCase()}` : ''}`, `geomancy.${g.idx}`);
+    const h = coord?.orphic;
+    if (h?.name) add(h, `the hymn is sung to ${h.name}${h.epithet ? `, ${h.epithet.toLowerCase()}` : ''}`, `orphic.${h.idx}`);
+    const s = coord?.kabbalah?.sephirah;
+    if (s?.name) add(s, `on the Tree the life path rests in ${s.name}${s.meaning ? ` — ${s.meaning.toLowerCase()}` : ''}`, `kabbalah.sephirah.${s.number}`);
+    if (!clauses.length) return null;
+    const prose = [
+        `Around the chart stand the omens — signs counted from the same birth, each by its own old arithmetic.`,
+        clauses.map(c => `${c[0].toUpperCase()}${c.slice(1)}.`).join(' '),
+        anyDerived
+            ? `None of these were drawn from a deck at random; each was counted from the day itself, by the lineage its tradition has always used.`
+            : `These signs were chosen by the keeper's own hand, and stand as testimony.`,
+    ].join(' ');
+    return { theme: 'The Omens', prose, sources: refs };
+}
+
 // ── The Tide — how the person begins: moon phase + Cholq'ij tone ──
 function theTide(coord) {
     const moon = coord?.moonPhase;
@@ -157,15 +201,46 @@ function theTide(coord) {
 }
 
 /**
+ * The proof: indexes into reading.findings for the detected findings a block
+ * rests on — the story is the message, these are its evidence (never
+ * re-derived downstream). Matching is by identity where the block came from
+ * a top finding, and by source-involvement for the coordinate-born blocks.
+ */
+function proofFor(theme, reading, coord) {
+    const findings = reading?.findings || [];
+    const idxWhere = (pred) => findings.reduce((acc, f, i) => (pred(f) ? [...acc, i] : acc), []);
+    switch (theme) {
+        case 'The Confirmed Self':
+            return idxWhere(f => f === reading?.top?.resonance);
+        case 'The Forge':
+            return idxWhere(f => f === reading?.top?.dissonance);
+        case 'The Instrument':
+            return idxWhere(f => (f.kind === 'identity' && f.body === 'sun')
+                || (f.kind === 'polyphony' && f.archetype === coord?.bodies?.sun?.spine?.gate));
+        case 'The Omens': {
+            const omenSources = ['tarot', 'runes', 'ogham', 'geomancy', 'orphic', 'kabbalah'];
+            return idxWhere(f => (f.sources || []).some(s => omenSources.includes(s)));
+        }
+        case 'The Tide':
+            return idxWhere(f => (f.sources || []).includes('moon-phase') || (f.kind === 'identity' && f.body === 'moon'));
+        default:
+            return [];
+    }
+}
+
+/**
  * The composition: ordered, capped, every block auditable. One strong
  * paragraph per theme beats eight thin ones.
  */
 export function mythSynthesis(coord, reading) {
     const top = reading?.top || {};
-    return [
+    const blocks = [
         confirmedSelf(top),
         theForge(top),
         theInstrument(coord),
+        theOmens(coord),
         theTide(coord),
     ].filter(Boolean).slice(0, MAX_BLOCKS);
+    for (const b of blocks) b.proof = proofFor(b.theme, reading, coord);
+    return blocks;
 }

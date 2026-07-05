@@ -67,59 +67,93 @@ function renderEvidence(evidence) {
     </details>`;
 }
 
-// ── The Mythographer: composed meaning above the raw findings ──
+// One finding card — used by the full-weave grid and by each Weaving block's
+// proof drawer (the story is the message; these cards are its evidence).
+function findingCard(f) {
+    const s = FINDING_STYLES[f.kind] || FINDING_STYLES.identity;
+    let body = '';
+    if (f.kind === 'identity') {
+        body = `<div class="text-white font-semibold mb-1">${f.body === 'ascendant' ? 'Rising' : f.body === 'moon-vedic' ? 'The Moon, two zodiacs' : f.body[0].toUpperCase() + f.body.slice(1)}</div>
+                <ul class="text-sm text-gray-300 space-y-1">${f.hats.map(h => `<li>· ${h}</li>`).join('')}</ul>`;
+    } else if (f.kind === 'resonance') {
+        body = `<div class="text-white font-semibold mb-1">${f.value}${f.axis ? ` <span class="text-xs text-gray-500">(${f.axis})</span>` : ''}</div>
+                <p class="text-sm text-gray-300">${narrationLine(f)}</p>`;
+    } else if (f.kind === 'dissonance') {
+        body = `<p class="text-sm text-gray-300">${narrationLine(f)}</p>
+                ${f.medicine ? `<p class="text-xs text-amber-200/80 italic mt-2">${f.medicine}</p>` : ''}`;
+    } else if (f.kind === 'polyphony') {
+        const rows = ['shadow', 'gift', 'siddhi'].map(k =>
+            `<tr><td class="pr-3 text-gray-500">${k}</td><td class="pr-3 text-white">${f.voices.codex[k] || '—'}</td><td class="text-pink-200">${f.voices.engine[k] || '—'}</td></tr>`).join('');
+        body = `<div class="text-white font-semibold mb-2">Gene Key ${f.archetype}</div>
+                <table class="text-xs"><tr class="text-gray-500"><td></td><td class="pr-3">codex voice</td><td>engine voice</td></tr>${rows}</table>
+                <p class="text-xs text-gray-500 mt-2 italic">${narrationLine(f)}</p>`;
+    }
+    return `<div class="p-5 bg-gray-900 rounded-2xl border ${s.border}">
+        <div class="text-xs uppercase tracking-widest ${s.label} mb-2">${s.icon} ${s.title}</div>
+        ${body}
+        ${renderEvidence(f.evidence)}
+    </div>`;
+}
+
+// ── The Mythographer: the story leads; findings are its proof ──
 // The prose is composed server-side (core/language/mythographer.js) from the
-// vault's own lore fields; the panel styles it and shows the audit trail.
-function renderInterpretation(blocks) {
+// vault's own lore fields; each block carries `proof` — indexes into the
+// reading's findings — rendered here as a drawer of the cards it rests on.
+function renderInterpretation(blocks, findings = []) {
     if (!blocks || !blocks.length) return '';
-    const paras = blocks.map(b => `
+    const paras = blocks.map(b => {
+        const proofCards = (b.proof || []).map(i => findings[i]).filter(Boolean).map(findingCard).join('');
+        return `
         <div class="p-6 bg-gray-900/70 rounded-2xl border border-amber-500/20">
             <div class="text-xs uppercase tracking-[0.25em] text-amber-300/90 mb-2">${b.theme}</div>
             <p class="text-gray-200 leading-relaxed">${b.prose}</p>
-            <details class="mt-3 text-xs text-gray-600">
+            ${proofCards ? `<details class="mt-3 text-xs">
+                <summary class="cursor-pointer text-gray-500 hover:text-gray-300 select-none">🕸️ the proof — detected, not asserted</summary>
+                <div class="mt-3 space-y-3">${proofCards}</div>
+            </details>` : ''}
+            <details class="mt-2 text-xs text-gray-600">
                 <summary class="cursor-pointer hover:text-gray-400 select-none">woven from</summary>
                 <div class="mt-1 pl-3 border-l border-gray-700 text-gray-500">${(b.sources || []).join(' · ')}</div>
             </details>
-        </div>`).join('');
+        </div>`;
+    }).join('');
     return `<div>
         <h3 class="text-2xl font-bold text-white mb-1">📖 The Weaving — what it means</h3>
-        <p class="text-gray-500 text-sm mb-4">Composed, not generated — every image below is quoted from the codex's own lore; the Mythographer only arranges.</p>
+        <p class="text-gray-500 text-sm mb-4">Composed, not generated — every image below is quoted from the codex's own lore; the Mythographer only arranges. Open a proof drawer to see the detections a paragraph rests on.</p>
         <div class="space-y-4 stagger">${paras}</div>
     </div>`;
 }
 
 function renderFindings(findings) {
     if (!findings || !findings.length) return '';
-    const cards = findings.map(f => {
-        const s = FINDING_STYLES[f.kind] || FINDING_STYLES.identity;
-        let body = '';
-        if (f.kind === 'identity') {
-            body = `<div class="text-white font-semibold mb-1">${f.body === 'ascendant' ? 'Rising' : f.body === 'moon-vedic' ? 'The Moon, two zodiacs' : f.body[0].toUpperCase() + f.body.slice(1)}</div>
-                    <ul class="text-sm text-gray-300 space-y-1">${f.hats.map(h => `<li>· ${h}</li>`).join('')}</ul>`;
-        } else if (f.kind === 'resonance') {
-            body = `<div class="text-white font-semibold mb-1">${f.value}${f.axis ? ` <span class="text-xs text-gray-500">(${f.axis})</span>` : ''}</div>
-                    <p class="text-sm text-gray-300">${narrationLine(f)}</p>`;
-        } else if (f.kind === 'dissonance') {
-            body = `<p class="text-sm text-gray-300">${narrationLine(f)}</p>
-                    ${f.medicine ? `<p class="text-xs text-amber-200/80 italic mt-2">${f.medicine}</p>` : ''}`;
-        } else if (f.kind === 'polyphony') {
-            const rows = ['shadow', 'gift', 'siddhi'].map(k =>
-                `<tr><td class="pr-3 text-gray-500">${k}</td><td class="pr-3 text-white">${f.voices.codex[k] || '—'}</td><td class="text-pink-200">${f.voices.engine[k] || '—'}</td></tr>`).join('');
-            body = `<div class="text-white font-semibold mb-2">Gene Key ${f.archetype}</div>
-                    <table class="text-xs"><tr class="text-gray-500"><td></td><td class="pr-3">codex voice</td><td>engine voice</td></tr>${rows}</table>
-                    <p class="text-xs text-gray-500 mt-2 italic">${narrationLine(f)}</p>`;
-        }
-        return `<div class="p-5 bg-gray-900 rounded-2xl border ${s.border}">
-            <div class="text-xs uppercase tracking-widest ${s.label} mb-2">${s.icon} ${s.title}</div>
-            ${body}
-            ${renderEvidence(f.evidence)}
-        </div>`;
-    }).join('');
+    const cards = findings.map(findingCard).join('');
     return `<div>
         <h3 class="text-2xl font-bold text-white mb-4">🕸️ The Weave</h3>
         <p class="text-gray-500 text-sm mb-4">Every card below was detected, not asserted — resonance and dissonance only count when independent systems arrive there separately.</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 stagger">${cards}</div>
     </div>`;
+}
+
+// ── The title page — one hero: the ORIGIN Name over the elder's short story ──
+function renderTitlePage(data, locationLine = '') {
+    const n = data.originName;
+    const synthesisParas = String(data.synthesis || '').split('\n\n')
+        .map(p => `<p class="text-lg md:text-xl font-medium text-white leading-relaxed">${p}</p>`).join('');
+    const nameBlock = n ? `
+        <div class="pb-4 border-b border-white/10 mb-2">
+            <div class="text-2xl md:text-3xl font-bold text-amber-200 tracking-wide" style="font-variant:small-caps">${String(n.title || '').toLowerCase()}</div>
+            ${n.epithet ? `<div class="text-sm italic text-amber-100/70 mt-1">${n.epithet}</div>` : ''}
+            ${n.essence ? `<p class="text-sm text-indigo-100/80 mt-3 max-w-2xl mx-auto">${n.essence}</p>` : ''}
+            ${n.line ? `<div class="text-[11px] text-indigo-200/50 mt-2 tracking-widest">${n.line}</div>` : ''}
+        </div>` : '';
+    return `
+        <div class="bg-gradient-to-br from-indigo-900 via-purple-900 to-orange-900 p-8 rounded-3xl border border-white/20 shadow-2xl text-center space-y-4">
+            <h3 class="text-sm uppercase tracking-[0.3em] text-indigo-300 mb-1">Your Origin Story</h3>
+            ${nameBlock}
+            <p class="text-xs italic text-indigo-200/60 mb-4">— as the elders would read the sky of your arrival —</p>
+            ${synthesisParas}
+            ${locationLine}
+        </div>`;
 }
 
 // ── Spine threads: each luminary read through the 64-codon spine ──
@@ -599,28 +633,35 @@ function buildBlueprintHTML(data, coordinate, transitPanelId = 'transitPanel') {
         circuitsHtml = hd.circuitries.map(c => `<span class="px-3 py-1 rounded-full bg-purple-900/40 text-purple-300 text-xs border border-purple-500/30">${labels[c] || c}</span>`).join(' ');
     }
 
-    const synthesisParas = String(synthesis || '').split('\n\n')
-        .map(p => `<p class="text-lg md:text-xl font-medium text-white leading-relaxed">${p}</p>`).join('');
     const locationLine = location && location.resolved
         ? `<p class="text-xs text-indigo-200/70 mt-4">📍 ${location.city}, ${location.country} · UTC${location.offsetHours >= 0 ? '+' : ''}${location.offsetHours} · ${location.source}</p>`
         : (location ? `<p class="text-xs text-amber-300/80 mt-4">📍 City not resolved — using manual offset; rising sign is approximate.</p>` : '');
 
+    // The book order (PLAN-THE-CLEAR-POOL W2): title page, the Weaving with
+    // its proof drawers, the one visual, then everything else demoted to a
+    // closed appendix — removed by demotion, never by deletion.
     return `
-        <div class="bg-gradient-to-br from-indigo-900 via-purple-900 to-orange-900 p-8 rounded-3xl border border-white/20 shadow-2xl text-center space-y-4">
-            <h3 class="text-sm uppercase tracking-[0.3em] text-indigo-300 mb-1">Your Origin Story</h3>
-            <p class="text-xs italic text-indigo-200/60 mb-4">— as the elders would read the sky of your arrival —</p>
-            ${synthesisParas}
-            ${locationLine}
-        </div>
+        ${renderTitlePage(data, locationLine)}
+
+        ${renderInterpretation(interpretation, findings)}
 
         ${renderOriginCircle(data)}
 
-        ${renderInterpretation(interpretation)}
+        <details class="bg-gray-950/60 rounded-3xl border border-gray-800 p-6">
+            <summary class="cursor-pointer text-gray-400 hover:text-gray-200 select-none text-sm">🕸️ The full weave — every detected finding</summary>
+            <div class="mt-6 space-y-8">
+                ${renderFindings(findings)}
+                ${renderSpine(coordinate)}
+            </div>
+        </details>
 
-        ${renderFindings(findings)}
+        <div id="${transitPanelId}" class="bg-gray-900 p-8 rounded-3xl border border-cyan-500/30 shadow-xl">
+            <div class="text-gray-600 text-sm">Reading today's sky against this design…</div>
+        </div>
 
-        ${renderSpine(coordinate)}
-
+        <details class="bg-gray-950/60 rounded-3xl border border-gray-800 p-6">
+        <summary class="cursor-pointer text-gray-400 hover:text-gray-200 select-none text-sm">🎻 The Instruments — open the full machinery</summary>
+        <div class="mt-6 space-y-8">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div class="bg-gray-900 p-8 rounded-3xl border border-purple-500/30 shadow-xl space-y-6">
                 <h3 class="text-2xl font-bold text-purple-400 flex items-center gap-2"><span>✨</span> Human Design</h3>
@@ -750,15 +791,13 @@ function buildBlueprintHTML(data, coordinate, transitPanelId = 'transitPanel') {
             ${bazi ? renderBazi(bazi) : ''}
         </div>` : ''}
 
-        <div id="${transitPanelId}" class="bg-gray-900 p-8 rounded-3xl border border-cyan-500/30 shadow-xl">
-            <div class="text-gray-600 text-sm">Reading today's sky against this design…</div>
-        </div>
-
         ${bodygraphSvg ? `
         <div class="bg-gray-900 p-8 rounded-3xl border border-purple-500/30 shadow-xl">
             <h3 class="text-2xl font-bold text-purple-400 flex items-center gap-2 mb-6"><span>🔮</span> BodyGraph</h3>
             ${bodygraphSvg}
         </div>` : ''}
+        </div>
+        </details>
     `;
 }
 

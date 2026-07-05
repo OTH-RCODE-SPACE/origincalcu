@@ -566,20 +566,21 @@ function renderSystemsPaged(data, coordinate, { prefix = 'sys', transitId = 'tra
         ${pages.map(p => tab(p.key, p.glyph, p.label, false)).join('')}
     </div>`;
 
-    // The overview page — synthesis, the full Origin Circle, findings, spine, transit.
-    const synthesisParas = String(data.synthesis || '').split('\n\n')
-        .map(p => `<p class="text-lg font-medium text-white leading-relaxed">${p}</p>`).join('');
+    // The overview page in book order (PLAN-THE-CLEAR-POOL W2): title page,
+    // the Weaving with proof drawers, the one visual, the full weave demoted
+    // to a drawer, today's sky. The system tabs are the instruments.
     const overview = `
         <div id="${prefix}-page-origin" class="space-y-8 fade-in">
-            <div class="bg-gradient-to-br from-indigo-900 via-purple-900 to-orange-900 p-8 rounded-3xl border border-white/20 shadow-2xl text-center space-y-4">
-                <h3 class="text-sm uppercase tracking-[0.3em] text-indigo-300 mb-1">Your Origin Story</h3>
-                <p class="text-xs italic text-indigo-200/60 mb-4">— as the elders would read the sky of your arrival —</p>
-                ${synthesisParas}
-            </div>
+            ${typeof renderTitlePage === 'function' ? renderTitlePage(data) : ''}
+            ${typeof renderInterpretation === 'function' ? renderInterpretation(data.interpretation, data.findings) : ''}
             ${renderOriginCircle(data)}
-            ${typeof renderInterpretation === 'function' ? renderInterpretation(data.interpretation) : ''}
-            ${typeof renderFindings === 'function' ? renderFindings(data.findings) : ''}
-            ${coordinate && typeof renderSpine === 'function' ? renderSpine(coordinate) : ''}
+            <details class="bg-gray-950/60 rounded-3xl border border-gray-800 p-6">
+                <summary class="cursor-pointer text-gray-400 hover:text-gray-200 select-none text-sm">🕸️ The full weave — every detected finding</summary>
+                <div class="mt-6 space-y-8">
+                    ${typeof renderFindings === 'function' ? renderFindings(data.findings) : ''}
+                    ${coordinate && typeof renderSpine === 'function' ? renderSpine(coordinate) : ''}
+                </div>
+            </details>
             <div id="${transitId}" class="bg-gray-900 p-8 rounded-3xl border border-cyan-500/30 shadow-xl">
                 <div class="text-gray-600 text-sm">Reading today's sky against this design…</div>
             </div>
