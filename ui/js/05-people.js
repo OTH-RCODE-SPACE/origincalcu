@@ -90,7 +90,7 @@ function renderPeopleCards() {
             <div class="flex items-start justify-between mb-3">
                 <div>
                     <h3 class="text-xl font-bold text-white">${p.name}${p.relation === 'Self' ? ' <span class="text-amber-300 text-sm">★ Self</span>' : ''}</h3>
-                    ${p.originName ? `<p class="text-xs text-amber-200/80" style="font-variant:small-caps" title="${_escAttr(p.originEpithet || '')}">${_escHtml(String(p.originName).toLowerCase())}</p>` : ''}
+                    ${p.originName ? `<p class="text-xs text-amber-200/80" style="font-variant:small-caps" title="${_escAttr(p.originEpithet || '')}">${_escHtml(String(p.originName).toLowerCase())} <button onclick="renamePerson('${_esc(p.name)}', this)" title="hold the naming ceremony again" class="text-amber-400/50 hover:text-amber-200">🔮</button></p>` : ''}
                     ${p.title ? `<p class="text-sm text-gray-400 italic">${p.title}</p>` : ''}
                 </div>
                 <div class="flex flex-col items-end gap-1.5">
@@ -120,6 +120,23 @@ function renderPeopleCards() {
             <button onclick="bondWith('${_esc(p.name)}')" class="mt-3 w-full py-2 text-sm bg-purple-900/30 text-purple-200 border border-purple-500/30 rounded-xl hover:bg-purple-900/50 transition-all">⛓️ Weave a Void Bond</button>
         </div>`;
     }).join('');
+}
+
+// Hold the naming ceremony again for one person — the only re-mint path.
+async function renamePerson(name, btn) {
+    if (!confirm(`Hold the naming ceremony again for ${name}? The old name is released; the new one is kept.`)) return;
+    if (btn) btn.textContent = '…';
+    try {
+        const d = await (await fetch('/api/rename', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name }),
+        })).json();
+        if (!d.ok) throw new Error(d.error);
+        await loadPeople();
+    } catch (e) {
+        alert('The ceremony failed: ' + e.message);
+        if (btn) btn.textContent = '🔮';
+    }
 }
 
 // Add a group to a person (prompt for the name), then persist + reload.

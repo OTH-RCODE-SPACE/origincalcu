@@ -409,7 +409,63 @@ async function reweaveCircle() {
     }
 }
 
+// ── The Oracle (Settings) — PLAN-THE-BINDING B1 ─────────────────────────────
+async function loadOracleStatus() {
+    const host = document.getElementById('oracleStatus');
+    if (!host) return;
+    try {
+        const d = await (await fetch('/api/oracle-config')).json();
+        if (!d.ok) throw new Error(d.error);
+        host.innerHTML = d.configured
+            ? `<span class="text-amber-200">The oracle listens</span> — <span class="text-gray-300">${d.kind === 'anthropic' ? 'Anthropic' : d.baseUrl} · ${d.model}</span> <span class="text-gray-600">(${d.source === 'env' ? 'set by environment' : 'saved in Settings'})</span>`
+            : `<span class="text-gray-400">The oracle is silent</span> — names use the grammar floor until a provider is set.`;
+        const btn = document.getElementById('renameAllBtn');
+        if (btn) btn.disabled = !d.configured;
+    } catch (e) { host.textContent = 'Could not reach the oracle config.'; }
+}
+
+async function saveOracleConfig() {
+    const body = {
+        baseUrl: document.getElementById('oracleBaseUrl')?.value.trim(),
+        model: document.getElementById('oracleModel')?.value.trim(),
+    };
+    const key = document.getElementById('oracleKey')?.value.trim();
+    if (body.baseUrl && body.model) body.apiKey = key || undefined;
+    else if (key) body.anthropicKey = key;
+    const d = await (await fetch('/api/oracle-config', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    })).json();
+    if (!d.ok) { alert('Could not save: ' + d.error); return; }
+    const keyEl = document.getElementById('oracleKey');
+    if (keyEl) keyEl.value = '';       // never redisplay a stored key
+    loadOracleStatus();
+}
+
+async function clearOracleConfig() {
+    await fetch('/api/oracle-config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    loadOracleStatus();
+}
+
+async function renameCircle() {
+    const btn = document.getElementById('renameAllBtn');
+    const prog = document.getElementById('renameAllProgress');
+    if (!confirm('Hold the naming ceremony for everyone still carrying a grammar name? Bestowed names are kept.')) return;
+    btn.disabled = true;
+    if (prog) prog.textContent = 'The oracle is naming the circle…';
+    try {
+        const d = await (await fetch('/api/rename-all', { method: 'POST' })).json();
+        if (!d.ok) throw new Error(d.error);
+        if (prog) prog.innerHTML = d.renamed.length
+            ? `✦ ${d.renamed.length} of ${d.considered} named anew:<br>` + d.renamed.map(r => `<span class="text-amber-200" style="font-variant:small-caps">${r.name} — ${String(r.title).toLowerCase()}</span>`).join('<br>')
+            : `The oracle spoke for no one — all ${d.considered} already bear their names (or the mint failed quietly).`;
+        if (typeof loadPeople === 'function') loadPeople();
+    } catch (e) {
+        if (prog) prog.textContent = 'The ceremony failed: ' + e.message;
+    } finally { btn.disabled = false; }
+}
+
 async function loadSettings() {
+    loadOracleStatus();
     // Account section
     const acc = document.getElementById('settingsAccount');
     if (window.__AUTH?.session) {

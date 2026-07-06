@@ -813,6 +813,27 @@
                     <p class="text-xs text-gray-600 mt-4 italic">Everything the codex computes happens on this machine. Re-weaving is free. Naming and book-writing may consult an oracle once, at the moment of weaving — never again after. Your vault is yours.</p>
                 </div>
 
+                <!-- The Oracle — the naming ceremony's voice -->
+                <div class="glow-card">
+                    <div class="text-xs uppercase tracking-widest text-amber-300/70 mb-3">🔮 The Oracle</div>
+                    <p class="text-sm text-gray-500 mb-1">A language model that fuses each person's lore into a unique, epic name — consulted once, at the moment of weaving, its words validated before they are kept. Without it, the deterministic grammar names everyone honestly but plainly.</p>
+                    <div id="oracleStatus" class="text-sm text-gray-400 my-3">Checking the oracle…</div>
+                    <div class="space-y-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input id="oracleBaseUrl" placeholder="Base URL (e.g. https://api.deepseek.com)" class="bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-amber-500/50">
+                            <input id="oracleModel" placeholder="Model (e.g. deepseek-chat)" class="bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-amber-500/50">
+                        </div>
+                        <input id="oracleKey" type="password" placeholder="API key (kept locally, never shown again)" autocomplete="off" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-amber-500/50">
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button onclick="saveOracleConfig()" class="px-4 py-2 rounded-xl bg-amber-700/70 hover:bg-amber-600/70 text-amber-50 text-sm font-semibold">Wake the oracle</button>
+                            <button onclick="clearOracleConfig()" class="px-4 py-2 rounded-xl border border-gray-700 text-gray-400 hover:text-gray-200 text-sm">Silence it</button>
+                            <button id="renameAllBtn" onclick="renameCircle()" class="px-4 py-2 rounded-xl border border-amber-500/40 text-amber-200 hover:bg-amber-900/30 text-sm">✦ Name the circle anew</button>
+                        </div>
+                        <p class="text-xs text-gray-600 italic">“Name the circle anew” re-mints only people still carrying a grammar name — a bestowed name is kept forever. Anthropic instead? Leave URL/model empty and paste an Anthropic key.</p>
+                        <div id="renameAllProgress" class="text-sm text-gray-400"></div>
+                    </div>
+                </div>
+
                 <!-- Connect privacy -->
                 <div id="settingsPrivacyCard" class="glow-card">
                     <div class="text-xs uppercase tracking-widest text-gray-500 mb-3">Connect privacy</div>

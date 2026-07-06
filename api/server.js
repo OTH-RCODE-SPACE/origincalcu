@@ -31,6 +31,7 @@ import { unifiedShelf, upsertShelf } from '../core/lore-engine/shelf.js';
 import { drawDay, circleToday, weaveDay, listDays, readDay } from '../core/tata-riri.js';
 import { originDayName, originDayNameForDate } from '../core/day-name.js';
 import { originName as computeOriginName } from '../core/person-name.js';
+import { loadOracleConfig, oracleConfigPath, resolveOracleProvider } from '../core/language/oracle.js';
 // Journal storage now flows through the vault façade (per-account in multi-user
 // mode, legacy filesystem otherwise) — see core/vault-access.js.
 import { geocodeCity, utcOffsetHours } from '../core/geocode.js';
@@ -634,6 +635,71 @@ const handler = {
                 }, { remint: true });
                 reweaveAllBonds();
                 return new Response(JSON.stringify({ ok: true, originName: result.originName }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
+            }
+        }
+
+        // The oracle's standing — configured from Settings (PLAN-THE-BINDING
+        // B1). GET reports status without ever returning a key; POST writes
+        // `.oracle.json` beside the vault (env vars still win at resolution).
+        if (url.pathname === '/api/oracle-config') {
+            try {
+                if (req.method === 'POST') {
+                    const { baseUrl, model, apiKey, anthropicKey } = await req.json();
+                    const cfg = {};
+                    if (baseUrl && model) {
+                        cfg.ORACLE_BASE_URL = String(baseUrl).trim();
+                        cfg.ORACLE_MODEL = String(model).trim();
+                        if (apiKey) cfg.ORACLE_API_KEY = String(apiKey).trim();
+                    } else if (anthropicKey) {
+                        cfg.ANTHROPIC_API_KEY = String(anthropicKey).trim();
+                    }
+                    if (Object.keys(cfg).length) fs.writeFileSync(oracleConfigPath(), JSON.stringify(cfg, null, 2));
+                    else if (fs.existsSync(oracleConfigPath())) fs.unlinkSync(oracleConfigPath()); // silence the oracle
+                }
+                const provider = resolveOracleProvider();
+                const file = loadOracleConfig();
+                const envHas = !!(process.env.ORACLE_BASE_URL || process.env.ANTHROPIC_API_KEY);
+                return new Response(JSON.stringify({
+                    ok: true,
+                    configured: !!provider,
+                    kind: provider?.kind || null,
+                    model: provider?.model || null,
+                    baseUrl: provider?.kind === 'openai' ? provider.baseUrl : null,
+                    source: provider ? (envHas ? 'env' : 'file') : null,
+                    fileSet: Object.keys(file).length > 0,
+                }), { headers: { 'Content-Type': 'application/json' } });
+            } catch (error) {
+                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
+            }
+        }
+
+        // Name the circle anew — re-mint everyone still carrying a grammar
+        // name. An explicit user act; oracle-named people are never touched.
+        if (req.method === 'POST' && url.pathname === '/api/rename-all') {
+            try {
+                if (!resolveOracleProvider()) throw new Error('The oracle is silent — configure a provider first.');
+                const dir = path.join(writeRoot(), 'people');
+                const renamed = [];
+                let considered = 0;
+                for (const file of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+                    if (!file.endsWith('.md')) continue;
+                    const f = parseFrontmatter(fs.readFileSync(path.join(dir, file), 'utf-8'));
+                    if (!f.person || !f.date) continue;
+                    considered++;
+                    if (f['named-by'] === 'oracle') continue;   // bestowed names are kept
+                    const anchorCity = f['anchor-city'] || null;
+                    const birthplace = f.birthplace && f.birthplace !== 'unknown' ? f.birthplace : anchorCity;
+                    const result = await weaveProfile({
+                        name: f.person, title: f.title || undefined, date: f.date, time: f.time || '',
+                        city: birthplace, near: anchorCity && anchorCity !== birthplace ? anchorCity : undefined,
+                        timezone: f['anchor-tz'] != null ? Number(f['anchor-tz']) : 0, relation: f.relation || undefined,
+                    }, { remint: true });
+                    if (result.originName?.namedBy === 'oracle') renamed.push({ name: f.person, title: result.originName.title });
+                }
+                if (renamed.length) reweaveAllBonds();
+                return new Response(JSON.stringify({ ok: true, considered, renamed }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
             }

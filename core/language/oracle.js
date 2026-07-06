@@ -21,6 +21,10 @@
  * (weaveProfile) enforces mint-once; this module only speaks when asked.
  */
 
+import fs from 'fs';
+import path from 'path';
+import { writeRoot } from '../vault.js';
+
 // Connective grammar the oracle may own — everything else must trace to a
 // lore field. Kept deliberately small: the tighter this list, the stronger
 // the honesty gate.
@@ -86,6 +90,32 @@ export function oracleProvider(env = process.env) {
     return null;
 }
 
+// ── Provider config from the vault (PLAN-THE-BINDING B1) ────────────────────
+// `.oracle.json` beside the vault holds the same keys the env would carry
+// (ORACLE_BASE_URL, ORACLE_MODEL, ORACLE_API_KEY, ANTHROPIC_API_KEY), written
+// from Settings and gitignored. Env vars win over the file, so a Fly secret
+// or a test's process.env always outranks a saved config. Read per call —
+// the file is tiny and Settings edits must take effect without a restart.
+export const oracleConfigPath = () => path.join(writeRoot(), '.oracle.json');
+
+export function loadOracleConfig() {
+    try {
+        const raw = fs.readFileSync(oracleConfigPath(), 'utf-8');
+        const cfg = JSON.parse(raw);
+        return (cfg && typeof cfg === 'object') ? cfg : {};
+    } catch { return {}; }
+}
+
+/** The live resolution: file config beneath, present env vars on top. */
+export function resolveOracleProvider(env = process.env) {
+    const file = loadOracleConfig();
+    const merged = { ...file };
+    for (const k of ['ORACLE_BASE_URL', 'ORACLE_MODEL', 'ORACLE_API_KEY', 'ANTHROPIC_API_KEY']) {
+        if (env[k]) merged[k] = env[k];
+    }
+    return oracleProvider(merged);
+}
+
 const NAME_SCHEMA = {
     type: 'object',
     properties: {
@@ -97,12 +127,15 @@ const NAME_SCHEMA = {
     additionalProperties: false,
 };
 
-function buildPrompt(fields) {
+function buildPrompt(fields, forbidden = []) {
     const given = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+    const vow = forbidden.length
+        ? `\nTHE VOW OF UNIQUENESS: these titles are already borne in this circle and may not be given again, nor near-echoed:\n${forbidden.map(t => `- ${t}`).join('\n')}\n`
+        : '';
     return `You are the Mythographer of a codex, holding a naming ceremony. From the fields below — a person's computed natal lore — fuse a mythic, archetypal name. Compression is the art: a true name fuses several fields into one image; it never merely lists them.
 
 THE LAW OF THE CEREMONY: every meaningful word you use MUST appear in the fields below (connective words like "the", "who", "under", "given", "turns" are yours). Do not invent archetypes, epithets, places, or qualities. Do not paraphrase a field — use its own words.
-
+${vow}
 FIELDS:
 ${JSON.stringify(given, null, 1)}
 
@@ -154,14 +187,21 @@ async function callAnthropic(provider, prompt) {
     return block?.text || '';
 }
 
+// Titles compare stripped of case and outer punctuation — "The Bird." and
+// "THE BIRD" are the same name for the vow of uniqueness.
+const titleKey = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
 /**
  * Hold the ceremony: one mint, one validation, one re-mint on failure, then
- * silence. Returns { title, epithet, essence, model } or null (caller falls
- * back to the grammar). Never throws — a failed ceremony is a quiet one.
+ * silence. `forbidden` is the vow of uniqueness — titles already borne in
+ * the circle; a colliding mint counts as a failed attempt. Returns
+ * { title, epithet, essence, model } or null (caller falls back to the
+ * grammar). Never throws — a failed ceremony is a quiet one.
  */
-export async function mintName(fields, { provider = oracleProvider(), attempts = 2 } = {}) {
+export async function mintName(fields, { provider = resolveOracleProvider(), attempts = 2, forbidden = [] } = {}) {
     if (!provider) return null;
-    const prompt = buildPrompt(fields);
+    const taken = new Set(forbidden.map(titleKey));
+    const prompt = buildPrompt(fields, forbidden);
     for (let i = 0; i < attempts; i++) {
         try {
             const raw = provider.kind === 'anthropic'
@@ -169,7 +209,7 @@ export async function mintName(fields, { provider = oracleProvider(), attempts =
                 : await callOpenAICompatible(provider, prompt);
             const minted = parseMinted(raw);
             const check = validateMintedName(minted, fields);
-            if (check.ok) {
+            if (check.ok && !taken.has(titleKey(minted.title))) {
                 return { title: minted.title.trim(), epithet: minted.epithet.trim(), essence: minted.essence.trim(), model: provider.model };
             }
         } catch { /* a failed ceremony is a quiet one */ }

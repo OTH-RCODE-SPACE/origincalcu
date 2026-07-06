@@ -233,8 +233,27 @@ export async function weaveProfile({ name, title, date, time, city, near, timezo
         }
     }
     if (!named) {
-        const minted = (ceremony || remint) ? await mintName(nameFields(coord)) : null;
+        // The vow of uniqueness (PLAN-THE-BINDING B1): every title already
+        // borne in the circle is forbidden to the mint, and the grammar floor
+        // distinguishes itself when its template collides — first by kin,
+        // then by the person's own given name (identical charts share a kin).
+        const sameTitle = (a, b) => String(a || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === String(b || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        const forbidden = [];
+        try {
+            for (const file of fs.readdirSync(peopleDir())) {
+                if (!file.endsWith('.md') || path.join(peopleDir(), file) === profilePath) continue;
+                const t = parseFrontmatter(fs.readFileSync(path.join(peopleDir(), file), 'utf-8'))['origin-name'];
+                if (t) forbidden.push(t);
+            }
+        } catch { /* an unreadable circle forbids nothing */ }
+        const minted = (ceremony || remint) ? await mintName(nameFields(coord), { forbidden }) : null;
         const grammar = originName(coord);
+        if (forbidden.some(t => sameTitle(t, grammar.title))) {
+            const kinned = `${grammar.title} OF KIN ${coord?.tzolkin?.kin ?? '?'}`;
+            grammar.title = forbidden.some(t => sameTitle(t, kinned))
+                ? `${grammar.title}, CALLED ${String(name).toUpperCase()}`
+                : kinned;
+        }
         named = minted
             ? { title: minted.title, epithet: minted.epithet, essence: minted.essence, namedBy: 'oracle', model: minted.model, namedOn: new Date().toISOString().slice(0, 10) }
             : { title: grammar.title, epithet: grammar.epithet, essence: grammar.essence, namedBy: 'grammar', model: null, namedOn: new Date().toISOString().slice(0, 10) };
