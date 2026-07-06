@@ -16,11 +16,25 @@ import { writeRoot, parseFrontmatter } from './vault.js';
 import { geocodeCity } from './geocode.js';
 import { cosmicCoordinate } from './coordinate.js';
 import { readingFromCoordinate, readingFromPair } from './reading.js';
-import { weaveBookOfOrigin } from './weave.js';
+import { weaveBookOfOrigin, extractAuthoredNarrative } from './weave.js';
 import { renderOdyssey, renderRelationsChapter } from '../api/interpret.js';
 import { ATTESTED_QUESTIONS } from './language/attested.js';
 import { originName, nameFields } from './person-name.js';
-import { mintName } from './language/oracle.js';
+import { mintName, authorBook, resolveOracleProvider } from './language/oracle.js';
+import { bookChapters, skeletonNarrative, authoredNarrative } from './language/book.js';
+
+// Read an existing book note's fenced authored narrative back as cloth (B2):
+// a reweave keeps oracle-authored prose verbatim and never re-authors.
+function readBookAuthored(bookFile) {
+    try {
+        const text = fs.readFileSync(bookFile, 'utf-8');
+        const narrative = extractAuthoredNarrative(text);
+        if (!narrative) return null;
+        const f = parseFrontmatter(text);
+        if (f['authored-by'] !== 'oracle') return null;   // only oracle prose is cloth; skeletons refresh
+        return { narrative, authoredBy: 'oracle', model: f['authored-model'] || null };
+    } catch { return null; }
+}
 
 const peopleDir = () => path.join(writeRoot(), 'people');
 const sanitize = (s) => String(s).replace(/[\\/:*?"<>|]/g, '');
@@ -160,7 +174,8 @@ export function computeBlueprint({ date, time, city, near, timezone, systems }) 
     const isoDate = normalizeDate(date) || date;
     const { anchor, anchored } = resolveAnchor(city, near);
     const coord = cosmicCoordinate(isoDate, time, anchor, timezone);
-    const reading = readingFromCoordinate(coord, { systems });
+    // interpret:true so the Book's chapters (mythSynthesis) are available to weave.
+    const reading = readingFromCoordinate(coord, { systems, interpret: true });
     const t = coord.tzolkin;
     const place = coord.moment?.place;
     return {
@@ -259,13 +274,34 @@ export async function weaveProfile({ name, title, date, time, city, near, timezo
             : { title: grammar.title, epithet: grammar.epithet, essence: grammar.essence, namedBy: 'grammar', model: null, namedOn: new Date().toISOString().slice(0, 10) };
     }
 
-    // Weave the Book of Origin first so the profile can link to it.
+    // Weave the Book of Origin first so the profile can link to it. The
+    // narrative is the Mythographer's chapters (PLAN-THE-BINDING B2), authored
+    // by the oracle at a ceremony and kept as cloth — a reweave reads the
+    // authored prose back rather than re-authoring. The relations chapter and
+    // the reference sections always refresh, since the circle changes.
     const relationsChapter = renderRelationsChapter({
         isSelf: rel === 'Self',
         rows: bondRows(name, coord),
     });
-    const narrative = renderOdyssey(coord, reading, { ...extras, relationsChapter });
-    const bookPath = weaveBookOfOrigin({ name, narrative, coordinate: coord, reading });
+    const bookFile = path.join(writeRoot(), 'weavings', 'books', `${sanitize(String(name).trim())} — Book of Origin.md`);
+    let narrative = '', bookAuthoredBy = 'skeleton', bookModel = null;
+    const priorAuthored = (!remint && fs.existsSync(bookFile)) ? readBookAuthored(bookFile) : null;
+    if (priorAuthored) {
+        narrative = priorAuthored.narrative;
+        bookAuthoredBy = priorAuthored.authoredBy;
+        bookModel = priorAuthored.model;
+    } else {
+        const chapters = bookChapters(reading);
+        const authored = (ceremony || remint) && chapters.length ? await authorBook(chapters) : null;
+        if (authored && authored.some(c => c.authored)) {
+            narrative = authoredNarrative(authored);
+            bookAuthoredBy = 'oracle';
+            bookModel = resolveOracleProvider()?.model || null;
+        } else {
+            narrative = skeletonNarrative(reading) || renderOdyssey(coord, reading, { ...extras, relationsChapter });
+        }
+    }
+    const bookPath = weaveBookOfOrigin({ name, narrative, relations: relationsChapter, coordinate: coord, reading, authoredBy: bookAuthoredBy, authoredModel: bookModel });
 
     const t = coord.tzolkin;
     const place = coord.moment?.place;

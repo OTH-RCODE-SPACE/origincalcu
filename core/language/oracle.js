@@ -155,7 +155,7 @@ function parseMinted(text) {
     try { return JSON.parse(cleaned.slice(start, end + 1)); } catch { return null; }
 }
 
-async function callOpenAICompatible(provider, prompt) {
+async function callOpenAICompatible(provider, prompt, { maxTokens = 500 } = {}) {
     const res = await fetch(`${provider.baseUrl}/chat/completions`, {
         method: 'POST',
         headers: {
@@ -164,7 +164,7 @@ async function callOpenAICompatible(provider, prompt) {
         },
         body: JSON.stringify({
             model: provider.model,
-            max_tokens: 500,
+            max_tokens: maxTokens,
             messages: [{ role: 'user', content: prompt }],
         }),
     });
@@ -173,14 +173,16 @@ async function callOpenAICompatible(provider, prompt) {
     return data.choices?.[0]?.message?.content || '';
 }
 
-async function callAnthropic(provider, prompt) {
+async function callAnthropic(provider, prompt, { schema = NAME_SCHEMA, maxTokens = 1000 } = {}) {
     // Lazy import: no key → the SDK is never loaded.
     const { default: Anthropic } = await import('@anthropic-ai/sdk');
     const client = new Anthropic();
     const response = await client.messages.create({
         model: provider.model,
-        max_tokens: 1000,
-        output_config: { format: { type: 'json_schema', schema: NAME_SCHEMA } },
+        max_tokens: maxTokens,
+        // Structured output when the shape is fixed (naming); free text when the
+        // book returns a variable array validated by hand.
+        ...(schema ? { output_config: { format: { type: 'json_schema', schema } } } : {}),
         messages: [{ role: 'user', content: prompt }],
     });
     const block = (response.content || []).find(b => b.type === 'text');
@@ -190,6 +192,103 @@ async function callAnthropic(provider, prompt) {
 // Titles compare stripped of case and outer punctuation — "The Bird." and
 // "THE BIRD" are the same name for the vow of uniqueness.
 const titleKey = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+// ── The Book authored (PLAN-THE-BINDING B2) ─────────────────────────────────
+// Ordinary prose connectives the book-authoring oracle may use beyond the
+// skeleton's own words — enough to weave sentences, never enough to smuggle in
+// an archetype. Load-bearing nouns must still come from the skeleton text.
+const NARRATIVE = new Set([
+    'you', 'your', 'yours', 'yourself', 'here', 'there', 'then', 'now', 'thus',
+    'because', 'while', 'where', 'which', 'what', 'how', 'why', 'these', 'those',
+    'both', 'either', 'neither', 'again', 'still', 'once', 'even', 'only', 'also',
+    'never', 'always', 'often', 'sometimes', 'never', 'perhaps', 'may', 'might',
+    'can', 'will', 'would', 'should', 'must', 'do', 'does', 'did', 'have', 'has',
+    'had', 'make', 'makes', 'made', 'let', 'lets', 'say', 'says', 'said', 'call',
+    'called', 'come', 'comes', 'came', 'go', 'goes', 'went', 'stand', 'stands',
+    'stood', 'find', 'finds', 'found', 'know', 'knows', 'knew', 'live', 'lives',
+    'lived', 'meet', 'meets', 'met', 'refuse', 'refuses', 'refused', 'work',
+    'works', 'worked', 'wants', 'want', 'part', 'place', 'thing', 'way', 'ways',
+    'like', 'unlike', 'against', 'about', 'across', 'along', 'around', 'before',
+    'after', 'behind', 'beyond', 'inside', 'outside', 'without', 'upon', 'off',
+    'out', 'up', 'down', 'back', 'together', 'apart', 'itself', 'themselves',
+    'something', 'someone', 'nothing', 'everything', 'oldest', 'true', 'own',
+    'more', 'most', 'less', 'least', 'many', 'few', 'much', 'same', 'other',
+    'this', 'point', 'road', 'roads', 'door', 'story', 'stories', 'old',
+]);
+
+/**
+ * The book's honesty gate: every number in the authored chapter must appear in
+ * the skeleton, and every word longer than two letters must be a skeleton word,
+ * a connective, or ordinary narrative vocabulary. The oracle re-voices; it may
+ * not invent an archetype, a gift, a gate, or a number. Returns { ok, reason }.
+ */
+// Prose re-voices, so a word matches its source by stem — "carrying",
+// "carries", "carry" are one word for the honesty gate. Naming stays exact
+// (its validator is untouched); only the book tolerates conjugation.
+const stem = (w) => w.replace(/(ingly|edly|ing|ed|es|ly|s)$/,'').replace(/i$/, 'y');
+
+export function validateAuthoredChapter(prose, sourceText, { max = 1400 } = {}) {
+    if (!prose || typeof prose !== 'string') return { ok: false, reason: 'no prose' };
+    if (prose.length > max) return { ok: false, reason: 'too long' };
+    const sourceNums = new Set(String(sourceText).match(/\d+/g) || []);
+    for (const n of prose.match(/\d+/g) || []) {
+        if (!sourceNums.has(n)) return { ok: false, reason: `invented number: ${n}` };
+    }
+    const allowed = new Set([...tokenize(sourceText), ...CONNECTIVES, ...NARRATIVE].map(stem));
+    for (const w of tokenize(prose)) {
+        if (w.length <= 2) continue;
+        if (allowed.has(stem(w))) continue;
+        return { ok: false, reason: `invented word: ${w}` };
+    }
+    return { ok: true };
+}
+
+function buildBookPrompt(chapters) {
+    return `You are the Mythographer of a codex, authoring a Book of Origin. Below are its chapters, each already composed from the person's true lore. Re-voice each chapter as continuous, mythic prose — the register of an old storyteller, addressed to the person as "you". Weave the sentences; deepen the music; keep every chapter to one flowing paragraph.
+
+THE LAW OF THE CEREMONY: use ONLY the words and numbers already present in each chapter (ordinary connective words are yours). Invent no new archetype, gift, gate, number, place, or quality. Do not add facts. You are re-voicing, not re-reading.
+
+CHAPTERS:
+${JSON.stringify(chapters.map(c => ({ theme: c.theme, text: c.text })), null, 1)}
+
+Return ONLY a JSON array, one object per chapter in the same order: [{"theme": "...", "prose": "..."}]. Each prose at most 1200 characters.`;
+}
+
+/**
+ * Author the book: one oracle call re-voicing the skeleton chapters, each
+ * validated against its own source; a failed chapter keeps its skeleton prose,
+ * so a bad mint costs music, never truth. Returns an array of
+ * { theme, prose, authored } (authored=false where the skeleton stood), or
+ * null if there is no oracle at all. Never throws.
+ */
+export async function authorBook(chapters, { provider = resolveOracleProvider() } = {}) {
+    if (!provider || !chapters?.length) return null;
+    let minted = null;
+    try {
+        const raw = provider.kind === 'anthropic'
+            ? await callAnthropic(provider, buildBookPrompt(chapters), { schema: null, maxTokens: 4000 })
+            : await callOpenAICompatible(provider, buildBookPrompt(chapters), { maxTokens: 4000 });
+        minted = parseMintedArray(raw);
+    } catch { /* a failed ceremony is a quiet one */ }
+    const byTheme = new Map((minted || []).map(c => [c.theme, c.prose]));
+    return chapters.map(c => {
+        const prose = byTheme.get(c.theme);
+        const ok = prose && validateAuthoredChapter(prose, c.text).ok;
+        return ok
+            ? { theme: c.theme, prose: prose.trim(), authored: true }
+            : { theme: c.theme, prose: c.text, authored: false };
+    });
+}
+
+/** Parse the first JSON array of objects from a model reply. Null on failure. */
+function parseMintedArray(text) {
+    if (!text) return null;
+    const cleaned = String(text).replace(/```(?:json)?/gi, '').trim();
+    const start = cleaned.indexOf('[');
+    const end = cleaned.lastIndexOf(']');
+    if (start < 0 || end <= start) return null;
+    try { const a = JSON.parse(cleaned.slice(start, end + 1)); return Array.isArray(a) ? a : null; } catch { return null; }
+}
 
 /**
  * Hold the ceremony: one mint, one validation, one re-mint on failure, then

@@ -123,9 +123,24 @@ function threads(coordinate, reading) {
     return lines.join('\n');
 }
 
+// The authored narrative is cloth (PLAN-THE-BINDING B2): the oracle writes it
+// once, at a weaving, and a reweave keeps it verbatim. These markers fence it
+// so weaveProfile can read it back without re-authoring.
+export const AUTHORED_START = '<!-- authored:start -->';
+export const AUTHORED_END = '<!-- authored:end -->';
+
+/** Pull the fenced authored narrative from an existing book note, or null. */
+export function extractAuthoredNarrative(noteText) {
+    const s = String(noteText).indexOf(AUTHORED_START);
+    const e = String(noteText).indexOf(AUTHORED_END);
+    if (s < 0 || e <= s) return null;
+    return noteText.slice(s + AUTHORED_START.length, e).trim() || null;
+}
+
 /** Build a Book of Origin's full markdown (no side effects) — shared by the
- *  filesystem weave and the per-account, generate-on-read path. */
-export function buildBookMarkdown({ name, narrative, coordinate, reading }) {
+ *  filesystem weave and the per-account, generate-on-read path. `authoredBy`
+ *  ('oracle' | 'skeleton') stamps provenance and fences the narrative as cloth. */
+export function buildBookMarkdown({ name, narrative, relations = '', coordinate, reading, authoredBy = null, authoredModel = null }) {
     const t = coordinate.tzolkin;
     const place = coordinate.moment?.place;
     const nRes = (reading?.findings || []).filter(f => f.kind === 'resonance').length;
@@ -145,16 +160,22 @@ export function buildBookMarkdown({ name, narrative, coordinate, reading }) {
         `sun-gate: ${coordinate.bodies?.sun?.spine?.gate}`,
         `resonances: ${nRes}`,
         `dissonances: ${nDis}`,
+        authoredBy ? `authored-by: ${authoredBy}` : null,
+        authoredBy === 'oracle' && authoredModel ? `authored-model: ${authoredModel}` : null,
         `woven: ${new Date().toISOString().slice(0, 10)}`,
         '---',
     ].filter(Boolean).join('\n');
 
-    return `${frontmatter}\n# Book of Origin — ${slug(name)}\n\n${narrative}\n\n${originCircleSection(coordinate)}\n\n## Threads\n\n${threads(coordinate, reading)}\n`;
+    // The authored narrative is cloth (fenced); the relations chapter and the
+    // reference sections sit outside the fence and refresh with every weave.
+    const body = `${AUTHORED_START}\n${narrative}\n${AUTHORED_END}`;
+    const relSection = relations ? `\n\n${relations}` : '';
+    return `${frontmatter}\n# Book of Origin — ${slug(name)}\n\n${body}${relSection}\n\n${originCircleSection(coordinate)}\n\n## Threads\n\n${threads(coordinate, reading)}\n`;
 }
 
 /** Write a Book of Origin into the vault. Returns the note's path. */
-export function weaveBookOfOrigin({ name, narrative, coordinate, reading, dir }) {
-    const note = buildBookMarkdown({ name, narrative, coordinate, reading });
+export function weaveBookOfOrigin({ name, narrative, relations, coordinate, reading, dir, authoredBy, authoredModel }) {
+    const note = buildBookMarkdown({ name, narrative, relations, coordinate, reading, authoredBy, authoredModel });
     const outDir = dir || path.join(writeRoot(), 'weavings', 'books');
     fs.mkdirSync(outDir, { recursive: true });
     const file = path.join(outDir, `${sanitize(slug(name))} — Book of Origin.md`);
