@@ -105,7 +105,7 @@ function renderInterpretation(blocks, findings = []) {
         const proofCards = (b.proof || []).map(i => findings[i]).filter(Boolean).map(findingCard).join('');
         const mirror = b.mirror ? `
             <div class="mt-4 pl-4 border-l-2 border-violet-500/40">
-                <p class="text-[13px] leading-relaxed text-violet-100/80 italic">
+                <p class="prose-book text-[13px] leading-relaxed text-violet-100/80 italic">
                     <span class="text-violet-300/70 not-italic text-xs uppercase tracking-widest mr-1">In the old stories</span><br>
                     “${b.mirror.passage}”
                 </p>
@@ -118,7 +118,7 @@ function renderInterpretation(blocks, findings = []) {
         return `
         <div class="p-6 bg-gray-900/70 rounded-2xl border border-amber-500/20">
             <div class="text-xs uppercase tracking-[0.25em] text-amber-300/90 mb-2">${b.theme}</div>
-            <p class="text-gray-200 leading-relaxed">${b.prose}</p>
+            <p class="prose-book text-gray-200 leading-relaxed">${b.prose}</p>
             ${mirror}
             ${inq}
             ${proofCards ? `<details class="mt-3 text-xs">

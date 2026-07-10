@@ -19,11 +19,21 @@ const { weaveProfile, reweaveAllBonds, setRelation, listPeople, RELATIONS } = aw
 const bookOf = (name) => path.join(tmpVault, 'weavings', 'books', `${name} — Book of Origin.md`);
 
 describe('Relations assigned with the name', () => {
+    // Re-weave everyone once the circle is whole — what "Reweave the circle"
+    // (POST /api/reweave) does — so every book's Part II is current (B3).
+    const reweaveEveryone = async () => {
+        for (const p of [
+            { name: 'Keeper', relation: 'Self', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 },
+            { name: 'Nora', relation: 'Mother', date: '1972-07-04', time: '08:00', city: 'London', timezone: 0 },
+            { name: 'Reed', relation: undefined, date: '1997-11-20', time: '15:00', city: 'Amsterdam', timezone: 1 },
+        ]) await weaveProfile(p);
+    };
     beforeAll(async () => {
         await weaveProfile({ name: 'Keeper', relation: 'Self', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 });
         await weaveProfile({ name: 'Nora', relation: 'Mother', date: '1972-07-04', time: '08:00', city: 'London', timezone: 0 });
         await weaveProfile({ name: 'Reed', date: '1997-11-20', time: '15:00', city: 'Amsterdam', timezone: 1 });
         reweaveAllBonds();
+        await reweaveEveryone();   // make every book comprehensive
     });
 
     test('relation lands in frontmatter and listPeople', async () => {
@@ -47,33 +57,27 @@ describe('Relations assigned with the name', () => {
         expect(keeper).toMatch(/\[\[Nora\]\] \(Mother\) — /);
     });
 
-    test("the keeper's book groups relations by Blood, with lore", () => {
+    test("the keeper's book binds the circle in Part II — a chapter per bond", () => {
         const book = fs.readFileSync(bookOf('Keeper'), 'utf-8');
-        expect(book).toContain('TO ALL OUR RELATIONS');
-        expect(book).toContain('### Blood');
-        expect(book).toContain('**Nora**');
-        expect(book).toContain(RELATION_SNIPPET);
-        expect(book).toContain('Still unwoven');
-        expect(book).toContain('**Reed**');
+        expect(book).toContain('# Part II — The Circle');
+        expect(book).toContain('## Nora — Mother');
+        expect(book).toContain('## Reed');           // unlabelled, still bound
+        expect(book).not.toContain('TO ALL OUR RELATIONS'); // the old chapter is gone
     });
-    const RELATION_SNIPPET = 'the first earth';
 
-    test('a non-self book lists bonds plainly with keeper-relative tags', () => {
+    test('a non-self book binds its own circle too', () => {
         const book = fs.readFileSync(bookOf('Nora'), 'utf-8');
-        expect(book).toContain('TO ALL OUR RELATIONS');
-        expect(book).not.toContain('### Blood');
-        expect(book).toContain('**Keeper**');
+        expect(book).toContain('# Part II — The Circle');
+        expect(book).toContain('## Keeper — Self');
     });
 
-    test('setRelation names the unwoven, and the chapter regenerates in place', () => {
+    test('setRelation names the unwoven; a re-weave shows the new label', async () => {
         setRelation('Reed', 'Brother');
-        reweaveAllBonds();
+        // The label lives in Reed's own note; the Keeper's book reflects it once
+        // the Keeper is re-woven (Part II is built at weave time, B3).
+        await weaveProfile({ name: 'Keeper', relation: 'Self', date: '2001-06-15', time: '10:00', city: 'London', timezone: 0 });
         const book = fs.readFileSync(bookOf('Keeper'), 'utf-8');
-        expect(book).toContain('**Reed** — ');
-        expect(book).toMatch(/### Blood[\s\S]*\*\*Reed\*\*/);
-        // markers survive regeneration so it can happen again
-        expect(book.match(/<!-- relations:start -->/g).length).toBe(1);
-        expect(book.match(/<!-- relations:end -->/g).length).toBe(1);
+        expect(book).toContain('## Reed — Brother');
     });
 
     test('Self is unique — promoting another demotes the first', () => {

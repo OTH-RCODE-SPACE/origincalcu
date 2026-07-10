@@ -109,32 +109,32 @@
             <nav class="flex-1 space-y-0.5 overflow-y-auto">
                 <div class="nav-section-label">Main</div>
                 <button onclick="switchView('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-active transition-all">
-                    <span class="w-5 text-center shrink-0">📊</span><span class="nav-label-wrap"><span>Observatory</span><span class="nav-alias">the Night Watch</span></span>
+                    <span class="nav-chapter">I</span><span class="w-5 text-center shrink-0">📊</span><span class="nav-label-wrap"><span>Observatory</span><span class="nav-alias">the Night Watch</span></span>
                 </button>
                 <button onclick="switchView('portal')" id="nav-portal" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span class="w-5 text-center shrink-0">🔮</span><span class="nav-label-wrap"><span>Natal Portal</span><span class="nav-alias">the Origin Point &amp; the Weaving</span></span>
+                    <span class="nav-chapter">II</span><span class="w-5 text-center shrink-0">🔮</span><span class="nav-label-wrap"><span>Natal Portal</span><span class="nav-alias">the Origin Point &amp; the Weaving</span></span>
                 </button>
                 <button onclick="switchView('systems')" id="nav-systems" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span class="w-5 text-center shrink-0">✺</span><span class="nav-label-wrap"><span>Systems</span><span class="nav-alias">the Seven Traditions</span></span>
+                    <span class="w-5 text-center shrink-0 ml-[19px]">✺</span><span class="nav-label-wrap"><span>Systems</span><span class="nav-alias">the Seven Traditions</span></span>
                 </button>
                 <button onclick="switchView('people')" id="nav-people" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span class="w-5 text-center shrink-0">🫂</span><span class="nav-label-wrap"><span>People</span><span class="nav-alias">the Circle &amp; the Living Weave</span></span>
+                    <span class="nav-chapter">III</span><span class="w-5 text-center shrink-0">🫂</span><span class="nav-label-wrap"><span>People</span><span class="nav-alias">the Circle &amp; the Living Weave</span></span>
                 </button>
 
                 <div class="nav-section-label">Practice</div>
                 <button onclick="switchView('daybook')" id="nav-daybook" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span class="w-5 text-center shrink-0">🕯️</span><span class="nav-label-wrap"><span>Day Journal</span><span class="nav-alias">the Daily Thread</span></span>
+                    <span class="nav-chapter">IV</span><span class="w-5 text-center shrink-0">🕯️</span><span class="nav-label-wrap"><span>Day Journal</span><span class="nav-alias">the Daily Thread</span></span>
                 </button>
                 <button onclick="switchView('profiles')" id="nav-profiles" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span class="w-5 text-center shrink-0">📖</span><span class="nav-label-wrap"><span>Books of Origin</span><span class="nav-alias">the Story Shelf</span></span>
+                    <span class="w-5 text-center shrink-0 ml-[19px]">📖</span><span class="nav-label-wrap"><span>Books of Origin</span><span class="nav-alias">the Story Shelf</span></span>
                 </button>
 
                 <div class="nav-section-label">Vault</div>
                 <button onclick="switchView('lore')" id="nav-lore" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span class="w-5 text-center shrink-0">📜</span><span class="nav-label-wrap"><span>Lore Codex</span><span class="nav-alias">the Codex Vault</span></span>
+                    <span class="nav-chapter">V</span><span class="w-5 text-center shrink-0">📜</span><span class="nav-label-wrap"><span>Lore Codex</span><span class="nav-alias">the Codex Vault</span></span>
                 </button>
                 <button onclick="switchView('forge')" id="nav-forge" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span class="w-5 text-center shrink-0">🔥</span><span class="nav-label-wrap"><span>Lore Forge</span><span class="nav-alias">the Forge</span></span>
+                    <span class="nav-chapter">VI</span><span class="w-5 text-center shrink-0">🔥</span><span class="nav-label-wrap"><span>Lore Forge</span><span class="nav-alias">the Forge</span></span>
                 </button>
 
                 <div class="nav-divider"></div>
@@ -565,7 +565,10 @@
                 </div>
                 <div id="bookReader" class="hidden max-w-3xl mx-auto">
                     <button onclick="closeBook()" class="mb-6 text-sm text-purple-400 hover:text-purple-300 transition-colors">← back to the shelf</button>
-                    <article id="bookContent" class="bg-gray-900/60 rounded-3xl border border-gray-800 p-8 md:p-12"></article>
+                    <div class="bg-gray-900/60 rounded-3xl border border-gray-800 p-8 md:p-12">
+                        <div id="bookCover"></div>
+                        <article id="bookContent" class="prose-book"></article>
+                    </div>
                 </div>
             </div>
 

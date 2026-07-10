@@ -606,7 +606,6 @@ export function readAttested(name) {
 export function reweaveAllBonds() {
     if (!fs.existsSync(peopleDir())) return 0;
     const people = existingPeople(null);
-    const selfName = people.find(p => p.relation === 'Self')?.name || null;
     let updated = 0;
     for (const file of fs.readdirSync(peopleDir())) {
         if (!file.endsWith('.md')) continue;
@@ -619,27 +618,11 @@ export function reweaveAllBonds() {
         const rebuilt = bondsSection(f.person, self.coord);
         const next = text.replace(/## Bonds\n\n[\s\S]*$/, `## Bonds\n\n${rebuilt}\n`);
         if (next !== text) { fs.writeFileSync(full, next); updated++; }
-
-        // Refresh — or backfill — the book's To All Our Relations chapter.
-        const bookFile = path.join(writeRoot(), 'weavings', 'books', `${sanitize(f.person)} — Book of Origin.md`);
-        if (fs.existsSync(bookFile)) {
-            const book = fs.readFileSync(bookFile, 'utf-8');
-            const chapter = renderRelationsChapter({
-                isSelf: f.person === selfName,
-                rows: bondRows(f.person, self.coord),
-            });
-            let nextBook;
-            if (book.includes('<!-- relations:start -->')) {
-                nextBook = book.replace(/<!-- relations:start -->[\s\S]*?<!-- relations:end -->/, chapter);
-            } else {
-                // Older book woven before the chapter existed: insert it where
-                // the renderer places it — before the vertical axis, else the epilogue.
-                const anchor = ['\n\n## 🏔️ THE VERTICAL ALIGNMENT', '\n\n## 🌀 THE CURRENT FLUX', '\n\n## 📖 EPILOGUE']
-                    .find(a => book.includes(a));
-                nextBook = anchor ? book.replace(anchor, `\n\n${chapter}${anchor}`) : `${book}\n\n${chapter}`;
-            }
-            if (nextBook !== book) fs.writeFileSync(bookFile, nextBook);
-        }
+        // Each person's Book of Origin gets its own Part II — The Circle
+        // whenever THAT person is woven (buildRelationsPartII, above); a book
+        // is refreshed by weaving its own person, not by a bystander's bond
+        // changing. A full "reweave the circle" re-weaves everyone, so every
+        // book catches up together.
     }
     return updated;
 }

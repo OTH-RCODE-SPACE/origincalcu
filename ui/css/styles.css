@@ -190,3 +190,28 @@
         .nav-alias { font-size: 10px; font-style: italic; opacity: .6; letter-spacing: .02em; }
         /* Page-header echo of the nav alias, so landing on a view reaffirms its mythic name. */
         .view-alias { font-size: .85rem; font-style: italic; color: var(--ink-faint); letter-spacing: .03em; margin-top: -0.15rem; }
+
+        /* ── The Storybook (PLAN-THE-BINDING B4) — one reading voice for every
+           composed surface: the Weaving, the Book, the mirrors, Tata Riri.
+           Usable directly on a paragraph, or as a wrapping container whose
+           child prose gets the same treatment plus a comfortable measure. ── */
+        .prose-book { font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.75; max-width: 65ch; }
+        .prose-book p, .prose-book blockquote, .prose-book li { font-family: var(--font-serif); line-height: 1.75; }
+        article.prose-book p, article.prose-book blockquote,
+        article.prose-book h1, article.prose-book h2, article.prose-book h3,
+        article.prose-book ul { max-width: 65ch; margin-left: auto; margin-right: auto; }
+        /* A chapter opens with a dropped first letter — only where a heading
+           is immediately followed by prose, so data tables and lists are untouched. */
+        article.prose-book h2 + p::first-letter {
+            float: left; font-weight: 700; color: var(--amber);
+            font-size: 3.4em; line-height: .78; padding: .05em .09em 0 0;
+        }
+
+        /* ── The book's table of contents ── */
+        .toc-book button { display: block; width: 100%; }
+
+        /* ── Chapter numerals beside the sidebar's primary storytelling views ── */
+        .nav-chapter {
+            font-family: var(--font-serif); font-size: 11px; color: var(--violet);
+            opacity: .55; width: 13px; text-align: center; flex-shrink: 0;
+        }

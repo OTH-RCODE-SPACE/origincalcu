@@ -490,7 +490,7 @@ async function loadTataRiri() {
                 ${arm('West · edge', d.cross.west, 'text-rose-400')}
                 ${arm('South', d.cross.south, 'text-gray-400')}
             </div>
-            <p class="text-gray-300 text-sm leading-relaxed max-w-2xl mx-auto mb-3">${d.affirmation}</p>
+            <p class="prose-book text-gray-300 text-sm leading-relaxed max-w-2xl mx-auto mb-3">${d.affirmation}</p>
             <p class="text-cyan-300 text-sm italic mb-4">↳ ${d.question}</p>
             ${circle.length ? `<div class="border-t border-white/10 pt-3"><div class="text-[10px] uppercase tracking-widest text-gray-500 mb-2">the circle under today's sky</div><div class="flex flex-wrap gap-2 justify-center">${circleChips}</div></div>` : ''}
         `;

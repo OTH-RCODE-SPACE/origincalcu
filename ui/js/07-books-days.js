@@ -1,6 +1,12 @@
 // ══════════════════════════════════════════════════
 // BOOKS OF ORIGIN
 // ══════════════════════════════════════════════════
+const bookEsc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// Cached from the last loadBooks() so openBook() can read a person's ORIGIN
+// Name without a second round trip.
+let _booksPeopleByName = {};
+
 async function loadBooks() {
     document.getElementById('bookReader').classList.add('hidden');
     document.getElementById('booksIndex').classList.remove('hidden');
@@ -23,6 +29,7 @@ async function loadBooks() {
             return;
         }
         const byName = Object.fromEntries((people.people || []).map(p => [p.name, p]));
+        _booksPeopleByName = byName;
         container.innerHTML = books.books.map(name => {
             const p = byName[name] || {};
             return `
@@ -43,18 +50,30 @@ async function loadBooks() {
     }
 }
 
+// The book as spreads (PLAN-THE-BINDING B4): a cover bearing the ORIGIN Name,
+// a table of contents built from the book's own ## headings (Part I's
+// Mythographer chapters, Part II's bonds, the reference sections), then the
+// continuous prose — one page, not a stack of cards.
 async function openBook(name) {
     document.getElementById('booksIndex').classList.add('hidden');
     const reader = document.getElementById('bookReader');
     reader.classList.remove('hidden');
+    const cover = document.getElementById('bookCover');
     const content = document.getElementById('bookContent');
+    if (cover) cover.innerHTML = '';
     content.innerHTML = '<div class="text-gray-600 text-center py-12">Turning the pages…</div>';
     try {
         const res = await fetch('/api/book?name=' + encodeURIComponent(name));
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
-        // Strip the YAML frontmatter — it's vault metadata, not reading content.
-        content.innerHTML = renderMarkdown(data.markdown.replace(/^---\n[\s\S]*?\n---\n?/, ''));
+        const authoredBy = (data.markdown.match(/^authored-by:\s*(\S+)/m) || [])[1] || null;
+        // Strip the YAML frontmatter and the redundant "Book of Origin — X"
+        // heading — the cover already carries the person's identity.
+        const body = data.markdown
+            .replace(/^---\n[\s\S]*?\n---\n?/, '')
+            .replace(/^#\s+Book of Origin.*\n+/, '');
+        if (cover) cover.innerHTML = renderBookCover(_booksPeopleByName[name], authoredBy) + renderBookTOC(bookTOC(body));
+        content.innerHTML = renderMarkdown(body, { chapterIds: true });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
         content.innerHTML = `<div class="text-red-400 text-center py-12">${e.message}</div>`;
@@ -64,6 +83,52 @@ async function openBook(name) {
 function closeBook() {
     document.getElementById('bookReader').classList.add('hidden');
     document.getElementById('booksIndex').classList.remove('hidden');
+}
+
+// The cover — the ORIGIN Name, epithet and essence, and how the book came
+// to be told. Silent (returns '') when the person carries no name yet.
+function renderBookCover(person, authoredBy) {
+    if (!person?.originName) return '';
+    const told = authoredBy === 'oracle' ? 'told by the oracle, at the moment of weaving'
+        : authoredBy === 'skeleton' ? "told in the codex's own voice"
+        : '';
+    return `<div class="text-center pb-8 mb-2 border-b border-gray-800">
+        <div class="text-[10px] uppercase tracking-[0.35em] text-gray-600 mb-3">Book of Origin</div>
+        <div class="text-3xl md:text-4xl font-bold text-amber-200" style="font-variant:small-caps;font-family:var(--font-serif)">${bookEsc(String(person.originName).toLowerCase())}</div>
+        ${person.originEpithet ? `<div class="text-sm italic text-amber-100/70 mt-2">${bookEsc(person.originEpithet)}</div>` : ''}
+        ${person.originEssence ? `<p class="prose-book text-sm text-gray-400 mt-4 max-w-xl mx-auto leading-relaxed">${bookEsc(person.originEssence)}</p>` : ''}
+        ${told ? `<div class="text-[11px] text-gray-600 mt-4 tracking-widest">${told}</div>` : ''}
+    </div>`;
+}
+
+// The table of contents: every ## heading in reading order, with a bond-
+// name h1 ("Part II — The Circle") rendered as a section divider between
+// groups rather than a link. Silent when the book carries no chapters.
+function bookTOC(md) {
+    const items = [];
+    let idx = 0;
+    for (const line of md.split('\n')) {
+        const h1 = line.match(/^#\s+(.+)$/);
+        const h2 = line.match(/^##\s+(.+)$/);
+        if (h1) items.push({ divider: true, label: h1[1] });
+        else if (h2) items.push({ label: h2[1], idx: idx++ });
+    }
+    return items;
+}
+
+function renderBookTOC(items) {
+    if (!items.length) return '';
+    let html = `<nav class="toc-book my-8"><div class="text-[10px] uppercase tracking-[0.3em] text-violet-300/60 mb-3">Table of Contents</div><ol class="space-y-1 text-sm">`;
+    for (const it of items) {
+        html += it.divider
+            ? `</ol><div class="text-xs uppercase tracking-widest text-amber-300/70 mt-4 mb-1.5">${bookEsc(it.label)}</div><ol class="space-y-1 text-sm">`
+            : `<li><button onclick="scrollToBookChapter(${it.idx})" class="text-gray-400 hover:text-violet-300 transition-colors text-left">${bookEsc(it.label)}</button></li>`;
+    }
+    return html + '</ol></nav>';
+}
+
+function scrollToBookChapter(idx) {
+    document.getElementById(`book-chapter-${idx}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ── Day Journal — Tata Riri's woven days ──
@@ -234,14 +299,14 @@ async function renderEarlier() {
 // Minimal markdown → HTML for the book reader (headings, bold, italic,
 // blockquote, lists, wikilinks-as-text, paragraphs). Books are engine-
 // generated, so the input shape is known and trusted.
-function renderMarkdown(md) {
+function renderMarkdown(md, { chapterIds = false } = {}) {
     const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const inline = (s) => esc(s)
         .replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, '<span class="text-purple-300">$1</span>')
         .replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-medium">$1</strong>')
         .replace(/\*([^*]+)\*/g, '<em class="text-gray-300">$1</em>');
     const lines = md.replace(/<!--[\s\S]*?-->/g, '').split('\n');
-    let html = '', list = false, tbl = [];
+    let html = '', list = false, tbl = [], chapterIdx = 0;
     const closeList = () => { if (list) { html += '</ul>'; list = false; } };
     const cells = (row) => row.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(c => c.trim());
     const isSep = (row) => cells(row).every(c => /^:?-+:?$/.test(c));
@@ -263,7 +328,7 @@ function renderMarkdown(md) {
         if (!line.trim()) { closeList(); continue; }
         let m;
         if ((m = line.match(/^###\s+(.*)/))) { closeList(); html += `<h3 class="text-lg font-medium text-amber-200 mt-8 mb-2">${inline(m[1])}</h3>`; }
-        else if ((m = line.match(/^##\s+(.*)/))) { closeList(); html += `<h2 class="text-2xl font-semibold text-white mt-10 mb-4 pb-2 border-b border-gray-800">${inline(m[1])}</h2>`; }
+        else if ((m = line.match(/^##\s+(.*)/))) { closeList(); const id = chapterIds ? ` id="book-chapter-${chapterIdx++}"` : ''; html += `<h2${id} class="text-2xl font-semibold text-white mt-10 mb-4 pb-2 border-b border-gray-800">${inline(m[1])}</h2>`; }
         else if ((m = line.match(/^#\s+(.*)/))) { closeList(); html += `<h1 class="text-3xl font-bold gradient-text mb-2">${inline(m[1])}</h1>`; }
         else if ((m = line.match(/^>\s?(.*)/))) { closeList(); html += `<blockquote class="border-l-2 border-purple-500/50 pl-4 my-4 text-purple-200/80 italic" style="font-family:var(--font-serif,serif)">${inline(m[1])}</blockquote>`; }
         else if ((m = line.match(/^[-*]\s+(.*)/))) { if (!list) { html += '<ul class="space-y-1.5 my-4 list-none">'; list = true; } html += `<li class="text-gray-300 pl-4 border-l border-gray-800">${inline(m[1])}</li>`; }
