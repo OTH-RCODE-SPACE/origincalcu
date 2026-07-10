@@ -250,7 +250,21 @@ const handler = {
         }
 
         // Per-account data routes — require a session once Supabase is live.
-        const DATA_ROUTES = ['/api/people', '/api/self', '/api/relation', '/api/groups', '/api/profile', '/api/books', '/api/book', '/api/journal', '/api/journal/history', '/api/journal/distill'];
+        // Everything here either reads/writes the vault, spends the oracle key,
+        // or burns real CPU (reweave is O(n²)); a pure-compute route
+        // (/api/calculate, /api/coordinate, /api/synastry, /api/reading, …)
+        // stays public on purpose — that's the open calculator. Local
+        // single-user mode (Supabase not configured) leaves all of these open,
+        // as before, since there is no account to check.
+        const DATA_ROUTES = [
+            '/api/people', '/api/self', '/api/relation', '/api/groups', '/api/profile',
+            '/api/books', '/api/book', '/api/journal', '/api/journal/history', '/api/journal/distill',
+            // Mutating / fs-touching / paid routes that were reachable
+            // unauthenticated on the live deployment before this list grew:
+            '/api/rename', '/api/rename-all', '/api/reweave', '/api/tata/weave',
+            '/api/oracle-config', '/api/attested',
+            '/api/lore/enrich', '/api/lore/fetch-url', '/api/lore/upload', '/api/lore/ingest',
+        ];
         const isConnectRoute = url.pathname.startsWith('/api/connect') || url.pathname.startsWith('/api/connections') || url.pathname.startsWith('/api/messages');
         if (isConfigured() && !accountId && (DATA_ROUTES.includes(url.pathname) || isConnectRoute)) {
             return json({ ok: false, error: 'Sign in to continue.' }, 401);

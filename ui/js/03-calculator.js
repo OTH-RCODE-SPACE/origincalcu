@@ -774,6 +774,7 @@ function buildBlueprintHTML(data, coordinate, transitPanelId = 'transitPanel') {
                     ${haab && haab.isWayeb ? `<div class="p-3 mb-2 rounded-xl bg-rose-900/20 border border-rose-500/30 text-xs text-rose-200/80"><strong>⚠ Born in the Wayeb'.</strong> ${haab.wayeb.character}</div>` : ''}` : ''}
                     <div class="text-[10px] uppercase tracking-widest text-orange-300/70 text-center">The Daily Cross</div>
                     ${renderMayanCross(cross)}
+                    <p class="text-[10px] text-gray-600 text-center mt-2">Kin uses the GMT correlation (584283, 13.0.0.0.0 = Dec 21 2012). Sites using 584285 read two kin ahead.</p>
                 </div>
 
                 ${iching ? `

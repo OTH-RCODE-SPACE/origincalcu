@@ -170,7 +170,12 @@ export function buildBookMarkdown({ name, narrative, relations = '', coordinate,
     // reference sections sit outside the fence and refresh with every weave.
     const body = `${AUTHORED_START}\n${narrative}\n${AUTHORED_END}`;
     const relSection = relations ? `\n\n${relations}` : '';
-    return `${frontmatter}\n# Book of Origin — ${slug(name)}\n\n${body}${relSection}\n\n${originCircleSection(coordinate)}\n\n## Threads\n\n${threads(coordinate, reading)}\n`;
+    // A quiet warning for anyone editing the raw file: this book is
+    // regenerated on every reweave, and only the oracle-authored fence above
+    // is preserved. HTML comments are invisible in the reader and in Obsidian
+    // preview, so it costs the reader nothing. (Audit finding C2.)
+    const regenNote = '<!-- ⚠ Generated file: rewoven from the vault on every reweave. Only the authored:start/end block survives; edits elsewhere are overwritten. Annotate in a separate note. -->';
+    return `${frontmatter}\n${regenNote}\n# Book of Origin — ${slug(name)}\n\n${body}${relSection}\n\n${originCircleSection(coordinate)}\n\n## Threads\n\n${threads(coordinate, reading)}\n`;
 }
 
 /** Write a Book of Origin into the vault. Returns the note's path. */

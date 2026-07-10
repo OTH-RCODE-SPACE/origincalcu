@@ -1,8 +1,10 @@
 /**
  * Ephemeris core for the ORIGIN Codex
- * The single module that talks to the astronomical engine (natalengine's
- * Meeus calculators today; swap the imports for Swiss Ephemeris later and
- * nothing upstream changes). Every system reads the sky through this file.
+ * The single module that talks to the astronomical engine. natalengine wraps
+ * astronomy-engine (VSOP87 theory, ~±1 arcminute — verified against JPL
+ * Horizons to 0.001° in the 2026 audit); only the lunar node is a Meeus
+ * series. Swap these imports for Swiss Ephemeris later and nothing upstream
+ * changes. Every system reads the sky through this file.
  */
 
 import {

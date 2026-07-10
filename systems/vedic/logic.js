@@ -12,9 +12,11 @@
  * nakshatra + pada, navamsa, and vargottama status. The sidereal Lagna
  * (Ascendant) is included when birth coordinates are known.
  *
- * Longitudes come from the shared ephemeris core (Meeus-grade today;
- * Swiss-Ephemeris-grade when that lands), so Vedic reads the same sky as
- * every other system.
+ * Longitudes come from the shared ephemeris core (VSOP87 via astronomy-engine,
+ * ~±1 arcminute; Swiss-Ephemeris-grade when that lands), so Vedic reads the
+ * same sky as every other system. The Lahiri ayanamsa here is a linear model
+ * (arcminute-grade, no nutation) — matched to that precision, verified against
+ * DrikPanchang in the 2026 audit.
  */
 
 import { positions } from '../../core/ephemeris.js';

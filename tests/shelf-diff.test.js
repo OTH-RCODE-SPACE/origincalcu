@@ -17,6 +17,14 @@ afterAll(() => {
     fs.rmSync(tmpVault, { recursive: true, force: true });
 });
 
+// These exercise the local keeper/vault routes (upload, ingest). Force
+// single-user mode so the session guard — which only fires when Supabase is
+// configured — doesn't 401 them under a developer's ambient .env. supabase.js
+// captures these at import time, so they must be cleared before server.js.
+delete process.env.SUPABASE_URL;
+delete process.env.SUPABASE_ANON_KEY;
+delete process.env.SUPABASE_SERVICE_KEY;
+
 const { SPINE } = await import('../core/spine.js');
 const { shelfDiff, topSourcesByGate } = await import('../core/language/shelf-diff.js');
 const { ingest, loadCorpus, booksDir, uningestedBooks } = await import('../core/lore-engine/corpus.js');
