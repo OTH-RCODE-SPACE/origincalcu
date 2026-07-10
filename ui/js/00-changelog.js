@@ -6,9 +6,19 @@
 // shown once — a first-ever visit is not "an update", so it's marked seen
 // silently instead of popping a wall of history at a stranger.
 
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';
 
 const CHANGELOG = [
+    {
+        version: '0.6.0', date: '2026-07-07', title: 'The Binding',
+        items: [
+            'A worthy door: sign-in and sign-up are now separate, guided steps, with a passwordless sign-in link and a proper "forgot password" that returns you here to set a new one — and every error now speaks plainly.',
+            'Your first minute is now a journey: a brand-new vault opens straight into the guided walk instead of an empty dashboard, and it ends by bestowing your ORIGIN Name — a small ceremony, not a form receipt.',
+            'The oracle can be woken: add a provider in Settings and every name — and every Book of Origin — is composed fresh instead of assembled from templates, still checked line by line before it\'s kept, still never touched again after the weaving.',
+            'The Book of Origin is authored, not printed: your chapters now read as continuous prose, and the book grows a second part — one chapter for every person in your circle, written in that relationship\'s own voice.',
+            'The whole app reads like a book now: chapter numerals in the sidebar, a proper reading typeface with drop capitals, and your Book of Origin opens on a cover with a table of contents rather than a wall of text.',
+        ],
+    },
     {
         version: '0.5.0', date: '2026-07-05', title: "The Weaver's Circle",
         items: [
