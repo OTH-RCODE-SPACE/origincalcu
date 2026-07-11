@@ -6,9 +6,17 @@
 // shown once — a first-ever visit is not "an update", so it's marked seen
 // silently instead of popping a wall of history at a stranger.
 
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.6.1';
 
 const CHANGELOG = [
+    {
+        version: '0.6.1', date: '2026-07-07', title: 'The audit — locks and anchors',
+        items: [
+            'Security: on the shared web app, the actions that change your vault, spend the AI key, or trigger a full re-weave now require you to be signed in — before, they were reachable by anyone. The open calculator (charts from birth data) stays public as intended.',
+            'Accuracy, verified: the planet positions were cross-checked against NASA’s JPL Horizons and agree to a thousandth of a degree; the Maya day-count, Vedic nakshatra, and moon phase were checked against independent authorities. New anchor tests freeze that ground truth so it can never silently drift.',
+            'A quiet note now marks each Book of Origin file as regenerated on re-weave, so hand-edits aren’t lost by surprise, and the Maya panel notes which day-count correlation it uses (584283).',
+        ],
+    },
     {
         version: '0.6.0', date: '2026-07-07', title: 'The Binding',
         items: [
