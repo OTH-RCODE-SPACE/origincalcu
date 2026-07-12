@@ -39,7 +39,7 @@ past entries.
   `.claude/settings.json`) that blocks any raw `flyctl`/`fly … deploy` lacking
   the `# via:release-skill` sentinel — this is the first release cut through
   that pipeline.
-Commit: `pending` · Deploy: pending
+Commit: `d09d3fe` · Deploy: ✅ origin-codex-kunwari.fly.dev, 2026-07-12 (badge confirmed v0.6.2, zero console errors)
 
 ## v0.6.1 — baseline
 The starting point when this log was created. Release history before this log
