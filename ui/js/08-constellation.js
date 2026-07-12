@@ -15,9 +15,9 @@ function renderConstellation(people, hostId = 'graphHost', focusName = null) {
 
     // The relation codex, mirrored UI-side: how each bond was formed, and its colour.
     const RELATION_GROUP = { Father: 'Blood', Mother: 'Blood', Sister: 'Blood', Brother: 'Blood', Lover: 'Heart', Friend: 'Road', Colleague: 'Road' };
-    const GROUP_FILL = { Blood: '#e11d48', Heart: '#db2777', Road: '#0d9488' };
+    const GROUP_FILL = { Blood: '#b23a48', Heart: '#c76b8a', Road: '#4f8f8b' };
     const groupOf = (rel) => RELATION_GROUP[rel] || null;
-    const fillFor = (n) => n.isSelf ? '#d97706' : (GROUP_FILL[groupOf(n.relation)] || '#7c3aed');
+    const fillFor = (n) => n.isSelf ? '#d8b25a' : (GROUP_FILL[groupOf(n.relation)] || '#82b2ce');
 
     // Nodes — the weaver (Self) is pinned at the exact center; everyone else
     // orbits it organically. No jitter on Self, so the center never wanders.
@@ -87,7 +87,7 @@ function renderConstellation(people, hostId = 'graphHost', focusName = null) {
     for (const e of edges) {
         const a = byId[e.a], b = byId[e.b];
         const line = document.createElementNS(SVGNS, 'line');
-        line.setAttribute('stroke', e.challenge ? '#fbbf24' : '#34d399');
+        line.setAttribute('stroke', e.challenge ? '#d8b25a' : '#8fbf9f');
         line.setAttribute('stroke-width', Math.max(1, Math.min(5, e.shared)));
         line.setAttribute('stroke-opacity', '0.45');
         line.dataset.a = e.a; line.dataset.b = e.b;
@@ -98,7 +98,7 @@ function renderConstellation(people, hostId = 'graphHost', focusName = null) {
             const other = byId[e.a === selfNode.id ? e.b : e.a];
             if (other.relation && other.relation !== 'Self') {
                 const t = document.createElementNS(SVGNS, 'text');
-                t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', '#fcd34d');
+                t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', '#e6c576');
                 t.setAttribute('font-size', '10'); t.setAttribute('font-style', 'italic');
                 t.textContent = e.lunar ? `${other.relation.toLowerCase()} ${e.lunar}` : other.relation.toLowerCase();
                 svg.appendChild(t);
@@ -116,14 +116,14 @@ function renderConstellation(people, hostId = 'graphHost', focusName = null) {
         const c = document.createElementNS(SVGNS, 'circle');
         c.setAttribute('r', n.isSelf ? 14 : 11);
         c.setAttribute('fill', fillFor(n));
-        c.setAttribute('stroke', n.isSelf ? '#fcd34d' : '#c4b5fd');
+        c.setAttribute('stroke', n.isSelf ? '#e6c576' : 'rgba(236,230,215,.5)');
         c.setAttribute('stroke-width','2');
         const label = document.createElementNS(SVGNS, 'text');
-        label.setAttribute('text-anchor','middle'); label.setAttribute('fill','#e9d5ff');
+        label.setAttribute('text-anchor','middle'); label.setAttribute('fill','#ece6d7');
         label.setAttribute('font-size','13'); label.setAttribute('font-weight','600');
         label.textContent = n.id;
         const sub = document.createElementNS(SVGNS, 'text');
-        sub.setAttribute('text-anchor','middle'); sub.setAttribute('fill','#9ca3af'); sub.setAttribute('font-size','10');
+        sub.setAttribute('text-anchor','middle'); sub.setAttribute('fill','#a29d8f'); sub.setAttribute('font-size','10');
         sub.textContent = n.nawal;
         const tip = document.createElementNS(SVGNS, 'title');
         tip.textContent = `${n.id}${n.relation ? ` (${n.relation})` : ''} · ${n.nawal} · ${n.hd}`;
@@ -232,7 +232,7 @@ function constelDailyQuality(birthKin, currentKin) {
     if (diff % 7 === 0) return 'Challenge';
     return 'Gift';
 }
-const CONSTEL_SKY_COLOR = { 'Mirror': '#fcd34d', 'Tonal Harmony': '#34d399', 'Nawal Resonance': '#22d3ee', 'Challenge': '#fbbf24', 'Gift': '#60a5fa' };
+const CONSTEL_SKY_COLOR = { 'Mirror': '#e6c576', 'Tonal Harmony': '#8fbf9f', 'Nawal Resonance': '#82b2ce', 'Challenge': '#d8b25a', 'Gift': '#82b2ce' };
 function constelApplySky() {
     const C = window.CONSTEL; if (!C) return;
     for (const n of C.nodes) {
@@ -265,44 +265,13 @@ function constelOnNodeClick(n) {
     const C = window.CONSTEL; if (!C) return;
     C.state.focus = (C.state.focus === n.id) ? null : n.id;   // click again to release
     applyConstelView();
-    if (C.state.focus) constelRenderDetail(n); else constelCloseDetail();
+    if (C.state.focus) openPersonDrawer(n.id); else closePersonDrawer();
 }
-function constelRenderDetail(n) {
-    const C = window.CONSTEL; const p = n.person || {};
-    const el = document.getElementById('nodeDetail'); if (!el) return;
-    let bond = '';
-    if (C.selfId && n.id !== C.selfId) {
-        const self = C.people.find(x => x.name === C.selfId);
-        bond = (self?.bonds || []).find(b => b.with === n.id)?.summary || '';
-    }
-    const esc = (s) => String(s).replace(/'/g, "\\'");
-    el.classList.remove('hidden');
-    el.innerHTML = `<div class="p-4 bg-gray-900 rounded-2xl border border-purple-500/30">
-        <div class="flex items-start justify-between">
-            <div><div class="text-lg font-bold text-white">${p.name || n.id}${p.relation ? ` <span class="text-xs text-gray-500">· ${p.relation}</span>` : ''}</div>
-            ${p.title ? `<div class="text-sm text-purple-300/80 italic">${p.title}</div>` : ''}</div>
-            <button onclick="constelCloseDetail()" class="text-gray-500 hover:text-white text-xl leading-none">×</button>
-        </div>
-        <div class="flex flex-wrap gap-2 mt-3 text-xs">
-            ${p.hdType ? `<span class="px-2 py-1 rounded-full bg-gray-800 text-gray-300">${p.hdType}</span>` : ''}
-            ${p.nawal ? `<span class="px-2 py-1 rounded-full bg-gray-800 text-gray-300">${p.tone || ''} ${p.nawal}</span>` : ''}
-            ${p.sunGate ? `<span class="px-2 py-1 rounded-full bg-gray-800 text-gray-300">☉ gate ${p.sunGate}</span>` : ''}
-            ${p.moonPhase ? `<span class="px-2 py-1 rounded-full bg-indigo-900/40 text-indigo-200">🌙 ${p.moonPhase}</span>` : ''}
-        </div>
-        ${bond ? `<p class="text-sm text-gray-300 mt-3"><span class="text-purple-300">Bond to you —</span> ${bond}</p>`
-            : (n.id === C.selfId ? '<p class="text-sm text-amber-300/80 mt-3">This is you — the weaver at the center.</p>' : '')}
-        <div class="mt-3"><button onclick="constelOpenBook('${esc(p.name || n.id)}')" class="px-4 py-2 rounded-xl bg-purple-600/80 hover:bg-purple-600 text-white text-sm">📖 Open Book of Origin</button></div>
-    </div>`;
-}
-function constelCloseDetail() {
-    const C = window.CONSTEL; if (C) { C.state.focus = null; applyConstelView(); }
-    document.getElementById('nodeDetail')?.classList.add('hidden');
-}
-function constelOpenBook(name) { switchView('profiles'); openBook(name); }
+function constelOpenBook(name) { closePersonDrawer(); switchView('profiles'); openBook(name); }
 
 function constelRecenter() {
     const C = window.CONSTEL; if (!C) return;
-    constelCloseDetail();
+    closePersonDrawer();
     const s = document.getElementById('constelSearch'); if (s) s.value = '';
     // Clear the filter chips' highlight so the toolbar matches the fresh state.
     document.querySelectorAll('.constel-chip, #constelTensions').forEach(b => b.classList.remove('ring-2'));
@@ -317,7 +286,7 @@ function constelExport() {
         const canvas = document.createElement('canvas');
         canvas.width = C.W * 2; canvas.height = C.H * 2;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#0a0a0f'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#0c0e14'; ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         const a = document.createElement('a');
         a.href = canvas.toDataURL('image/png'); a.download = 'origin-constellation.png'; a.click();

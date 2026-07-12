@@ -86,7 +86,7 @@ function renderPeopleCards() {
                 ${g}<button onclick="removeGroup('${_esc(p.name)}','${_esc(g)}')" title="remove" class="text-indigo-400/70 hover:text-rose-300 leading-none">×</button>
             </span>`).join(' ');
         return `
-        <div class="glow-card">
+        <div class="glow-card cursor-pointer" onclick="if(event.target.closest('button,select,input,a'))return; openPersonDrawer('${_esc(p.name)}')">
             <div class="flex items-start justify-between mb-3">
                 <div>
                     <h3 class="text-xl font-bold text-white">${p.name}${p.relation === 'Self' ? ' <span class="text-amber-300 text-sm">★ Self</span>' : ''}</h3>
@@ -166,4 +166,92 @@ async function saveGroups(name, groups) {
     } catch (e) {
         alert('Could not update groups: ' + e.message);
     }
+}
+
+// ══════════════════════════════════════════════════
+// PERSON DRAWER — click a node or a roster card, see the profile in place.
+// Everything it renders already lives on the /api/people record; no new fetch.
+// ══════════════════════════════════════════════════
+function _findPerson(name) {
+    return _people.find(p => p.name === name) || (window.CONSTEL?.people || []).find(p => p.name === name) || null;
+}
+
+function openPersonDrawer(name) {
+    const p = _findPerson(name);
+    if (!p) return;
+    renderPersonDrawer(p);
+    const drawer = document.getElementById('personDrawer');
+    const backdrop = document.getElementById('personDrawerBackdrop');
+    if (drawer) drawer.style.transform = 'translateX(0)';
+    if (backdrop) backdrop.classList.remove('hidden');
+    document.addEventListener('keydown', _personDrawerEsc, { once: true });
+}
+
+function _personDrawerEsc(ev) { if (ev.key === 'Escape') closePersonDrawer(); }
+
+function closePersonDrawer() {
+    const drawer = document.getElementById('personDrawer');
+    const backdrop = document.getElementById('personDrawerBackdrop');
+    if (drawer) drawer.style.transform = 'translateX(100%)';
+    if (backdrop) backdrop.classList.add('hidden');
+    const C = window.CONSTEL;
+    if (C) { C.state.focus = null; applyConstelView(); }
+}
+
+function drawerFocusBond(name) {
+    const C = window.CONSTEL;
+    if (C && C.byId[name]) { C.state.focus = name; applyConstelView(); }
+    openPersonDrawer(name);
+}
+
+function renderPersonDrawer(p) {
+    const el = document.getElementById('personDrawer');
+    if (!el) return;
+    const C = window.CONSTEL;
+    let bond = '';
+    if (C && C.selfId && p.name !== C.selfId) {
+        const self = (C.people || _people).find(x => x.name === C.selfId);
+        bond = (self?.bonds || []).find(b => b.with === p.name)?.summary || '';
+    }
+    const facts = [
+        ['Born', `${_escHtml(p.date || '')}${p.time ? ' at ' + _escHtml(p.time) : ''}`],
+        ['Place', `${_escHtml(p.birthplace || '')}${p.anchored ? ' <span class="text-amber-400 text-xs">(anchored)</span>' : ''}`],
+        ['Design', `${_escHtml(p.hdType || '')} · ${_escHtml(p.authority || '')}`],
+        ['Sun gate', p.sunGate ? `Gate ${_escHtml(String(p.sunGate))}` : '—'],
+        ['Kin', `${_escHtml(p.tone || '')} ${_escHtml(p.nawal || '')} · kin ${_escHtml(String(p.kin ?? ''))}`],
+        ['Moon', p.moonPhase ? _escHtml(p.moonPhase) : '—'],
+        ['Weave', `${p.resonances ?? 0} resonance${p.resonances === 1 ? '' : 's'} · ${p.dissonances ?? 0} tension${p.dissonances === 1 ? '' : 's'}`],
+    ];
+    const groupChips = (p.groups || []).map(g => `<span class="badge badge-violet">${_escHtml(g)}</span>`).join(' ');
+    const bondsList = (p.bonds || []).length ? `
+        <div class="mt-5 pt-4" style="border-top:1px solid var(--hair)">
+            <div class="eyebrow">Bonds</div>
+            <div class="space-y-1">
+                ${p.bonds.map(b => `<button onclick="drawerFocusBond('${_esc(b.with)}')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-gray-900 transition-colors">
+                    <span class="text-purple-300 font-medium">${_escHtml(b.with)}</span>
+                    <span class="block text-xs text-gray-500">${_escHtml(b.summary)}</span>
+                </button>`).join('')}
+            </div>
+        </div>` : '';
+    el.innerHTML = `
+        <div class="flex items-start justify-between mb-4">
+            <div class="eyebrow" style="margin-bottom:.25rem">Profile</div>
+            <button onclick="closePersonDrawer()" class="text-gray-500 hover:text-white text-2xl leading-none">×</button>
+        </div>
+        <div class="mb-5">
+            ${p.originName ? `<div class="text-lg text-amber-200" style="font-variant:small-caps">${_escHtml(String(p.originName).toLowerCase())}</div>
+                ${p.originEpithet ? `<div class="text-sm italic text-gray-400">${_escHtml(p.originEpithet)}</div>` : ''}` : ''}
+            <h3 class="text-2xl font-bold text-white mt-1">${_escHtml(p.name)}${p.relation ? ` <span class="text-sm font-normal text-gray-500">· ${_escHtml(p.relation)}</span>` : ''}</h3>
+            ${p.title ? `<p class="text-sm text-gray-400 italic mt-0.5">${_escHtml(p.title)}</p>` : ''}
+        </div>
+        ${p.originEssence ? `<p class="prose-book text-gray-300 mb-5">${_escHtml(p.originEssence)}</p>` : ''}
+        <div>
+            ${facts.map(([k, v]) => `<div class="claim-row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}
+        </div>
+        ${groupChips ? `<div class="flex flex-wrap gap-1.5 mt-4">${groupChips}</div>` : ''}
+        ${bond ? `<p class="text-sm text-gray-300 mt-5"><span class="text-purple-300">Bond to you —</span> ${_escHtml(bond)}</p>`
+            : (C && p.name === C.selfId ? '<p class="text-sm text-amber-300/80 mt-5">This is you — the weaver at the center.</p>' : '')}
+        ${bondsList}
+        <button onclick="constelOpenBook('${_esc(p.name)}')" class="btn-primary w-full mt-6 py-2.5 text-sm">📖 Open the full Book of Origin</button>
+    `;
 }

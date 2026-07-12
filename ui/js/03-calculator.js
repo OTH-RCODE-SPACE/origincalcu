@@ -865,7 +865,7 @@ function displayBlueprint(data, coordinate) {
     // Per-system paged view (Origin Circle overview + a page per tradition).
     resultsDiv.innerHTML = renderSystemsPaged(data, coordinate, { prefix: 'sys', transitId: 'transitPanel' }) + `
         <div class="text-center">
-            <button id="saveBtn" class="py-4 px-10 bg-gradient-to-r from-purple-600 via-orange-600 to-indigo-600 text-white rounded-2xl font-bold text-xl transition-all transform hover:scale-105 shadow-2xl">
+            <button id="saveBtn" class="btn-primary py-4 px-10 rounded-2xl font-bold text-xl">
                 Weave into ORIGIN-LORE 🕸️
             </button>
             <p class="text-xs text-gray-600 mt-2">Creates an ORIGIN PROFILE + Book of Origin in the vault, and bonds them to everyone already woven.</p>

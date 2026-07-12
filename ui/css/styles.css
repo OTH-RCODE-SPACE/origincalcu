@@ -1,20 +1,27 @@
         :root {
             --font-serif: 'Cormorant Garamond', 'Hoefler Text', 'Georgia', serif;
             --font-sans: 'Inter', system-ui, sans-serif;
-            --ink: #f0eeff; --ink-soft: #cdc9e0; --ink-faint: #9d98be;
-            --surface: rgba(38, 35, 58, .82); --surface-2: rgba(54, 50, 80, .78);
-            --hair: rgba(255,255,255,.09); --hair-lit: rgba(167,139,250,.45);
-            --violet: #a78bfa; --violet-dim: rgba(124,58,237,.18); --amber: #fbbf24;
+            --ground: #0c0e14; --ground-2: #11141d; --panel: #141822;
+            --ink: #ece6d7; --ink-soft: #a29d8f; --ink-faint: #6d6a5f;
+            --hair: #242936; --hair-lit: rgba(216,178,90,.45);
+            --brass: #d8b25a; --brass-ink: #e6c576; --brass-deep: #6f5a24;
+            --star: #82b2ce; --rubric: #d0684f; --reso: #8fbf9f;
+            /* Aliases so pre-existing usages keep working under the new palette. */
+            --violet: var(--brass); --violet-dim: rgba(216,178,90,.16); --amber: var(--brass-ink);
+            --surface: var(--panel); --surface-2: var(--ground-2);
             --sidebar-w: 256px;
         }
 
-        /* ── Background — luminous deep-indigo night ── */
+        /* ── Background — the night observatory, a faint scatter of stars ── */
         body {
             background:
-                radial-gradient(1400px 780px at 85% -8%, rgba(124,58,237,.13), transparent 55%),
-                radial-gradient(900px 600px at -5% 110%, rgba(251,146,60,.06), transparent 58%),
-                radial-gradient(600px 400px at 50% 50%, rgba(99,102,241,.04), transparent 70%),
-                #131220;
+                radial-gradient(1.5px 1.5px at 18% 22%, rgba(236,230,215,.24), transparent),
+                radial-gradient(1px 1px at 63% 11%, rgba(130,178,206,.22), transparent),
+                radial-gradient(1.5px 1.5px at 84% 64%, rgba(236,230,215,.15), transparent),
+                radial-gradient(1px 1px at 37% 78%, rgba(216,178,90,.14), transparent),
+                radial-gradient(1px 1px at 92% 30%, rgba(236,230,215,.16), transparent),
+                radial-gradient(1200px 700px at 50% -10%, var(--ground-2), transparent 60%),
+                var(--ground);
             background-attachment: fixed;
             color: var(--ink);
             font-family: var(--font-sans);
@@ -29,103 +36,113 @@
             letter-spacing: .004em;
         }
 
-        /* ── Gradient text ── */
+        /* ── Gradient text — kept for markup compatibility, now a plain brass mark ── */
         .gradient-text {
-            background: linear-gradient(118deg, #c4b5fd 0%, #fcd9a8 50%, #93c5fd 100%);
-            -webkit-background-clip: text; background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-size: 220% auto;
-            animation: gradShift 6s ease infinite;
+            color: var(--brass-ink);
+            -webkit-text-fill-color: currentColor;
+            letter-spacing: .02em;
         }
-        @keyframes gradShift { 0%,100% { background-position: 0% center } 50% { background-position: 100% center } }
 
         /* While the first-run arc walks, the rest of the Observatory waits.
            !important because several panels manage their own hidden state. */
         .arc-hidden { display: none !important; }
 
-        /* ── Glassy cards ── */
+        /* ── Ledger panels — the atlas-page card ── */
         .glow-card {
-            background: var(--surface);
-            backdrop-filter: blur(18px) saturate(130%);
-            -webkit-backdrop-filter: blur(18px) saturate(130%);
+            background: var(--panel);
             border: 1px solid var(--hair);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 12px 48px rgba(0,0,0,.32);
-            border-radius: 1.5rem;
+            border-radius: 3px;
             padding: 1.75rem;
-            transition: border-color .25s, box-shadow .25s;
+            transition: border-color .2s;
         }
         .glow-card:hover {
             border-color: var(--hair-lit);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 20px 60px rgba(124,58,237,.2);
         }
 
         /* ── Stat numbers ── */
         .stat-value { font-size: 2.5rem; font-weight: 700; line-height: 1.05; font-family: var(--font-serif); }
 
         /* ── Animations ── */
-        .fade-in { animation: fadeIn .65s cubic-bezier(.2,.7,.2,1) forwards; opacity: 0; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-        .stagger > * { opacity: 0; animation: fadeIn .55s cubic-bezier(.2,.7,.2,1) forwards; }
+        .fade-in { animation: fadeIn .5s cubic-bezier(.2,.7,.2,1) forwards; opacity: 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .stagger > * { opacity: 0; animation: fadeIn .45s cubic-bezier(.2,.7,.2,1) forwards; }
         .stagger > *:nth-child(1) { animation-delay: .04s } .stagger > *:nth-child(2) { animation-delay: .12s }
         .stagger > *:nth-child(3) { animation-delay: .20s } .stagger > *:nth-child(4) { animation-delay: .28s }
         .stagger > *:nth-child(5) { animation-delay: .36s } .stagger > *:nth-child(6) { animation-delay: .44s }
         .stagger > *:nth-child(7) { animation-delay: .52s } .stagger > *:nth-child(8) { animation-delay: .60s }
 
-        /* ── Primary shimmer buttons ── */
+        /* ── Primary button — solid brass ── */
         .btn-primary {
-            position: relative; overflow: hidden;
-            background: linear-gradient(110deg, #7c3aed, #d97706, #4f46e5);
-            background-size: 200% auto;
-            animation: btnShift 4s ease infinite;
-            color: #fff; font-weight: 700; border-radius: 1rem;
-            transition: transform .15s, box-shadow .15s;
-            box-shadow: 0 8px 28px rgba(124,58,237,.35);
+            background: var(--brass);
+            color: #0c0e14; font-weight: 600; border-radius: 2px;
+            letter-spacing: .02em;
+            transition: background .15s, transform .1s;
         }
-        .btn-primary::after {
-            content: ''; position: absolute; inset: 0;
-            background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.12) 50%, transparent 70%);
-            transform: translateX(-100%);
-            transition: transform .55s ease;
-        }
-        .btn-primary:hover::after { transform: translateX(100%); }
-        .btn-primary:hover { transform: scale(1.02); box-shadow: 0 12px 36px rgba(124,58,237,.45); }
+        .btn-primary:hover { background: var(--brass-ink); }
         .btn-primary:active { transform: scale(.98); }
-        @keyframes btnShift { 0%,100% { background-position: 0% } 50% { background-position: 100% } }
 
         /* ── Journey progress rail ── */
-        .rail-dot { width: 36px; height: 36px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 15px; border: 1.5px solid rgba(255,255,255,.13); color: var(--ink-faint); transition: all .4s cubic-bezier(.2,.8,.2,1); }
-        .rail-dot.active { border-color: var(--violet); color: #fff; background: rgba(124,58,237,.88); box-shadow: 0 0 24px rgba(124,58,237,.5); transform: scale(1.12); }
-        .rail-dot.done { border-color: #6ee7b7; color: #6ee7b7; background: rgba(110,231,183,.1); }
-        .rail-line { flex: 1; height: 1.5px; background: rgba(255,255,255,.1); transition: background .5s; }
-        .rail-line.done { background: linear-gradient(90deg, #6ee7b7, rgba(110,231,183,.4)); }
+        .rail-dot { width: 36px; height: 36px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 15px; border: 1.5px solid var(--hair); color: var(--ink-faint); transition: all .4s cubic-bezier(.2,.8,.2,1); }
+        .rail-dot.active { border-color: var(--brass); color: #0c0e14; background: var(--brass); transform: scale(1.1); }
+        .rail-dot.done { border-color: var(--reso); color: var(--reso); background: rgba(143,191,159,.1); }
+        .rail-line { flex: 1; height: 1.5px; background: var(--hair); transition: background .5s; }
+        .rail-line.done { background: linear-gradient(90deg, var(--reso), rgba(143,191,159,.35)); }
         .journey-step { display: none; }
-        .journey-step.active { display: block; animation: fadeIn .45s ease-out forwards; }
+        .journey-step.active { display: block; animation: fadeIn .4s ease-out forwards; }
 
-        /* ── Navigation ── */
+        /* ── Navigation / unified tab ── */
         .nav-active {
-            color: #fff;
-            background: linear-gradient(135deg, rgba(124,58,237,.85), rgba(79,70,229,.70));
-            box-shadow: 0 6px 22px rgba(124,58,237,.30), inset 0 1px 0 rgba(255,255,255,.1);
-            border: 1px solid rgba(167,139,250,.25);
+            color: #0c0e14;
+            background: var(--brass);
+            border: 1px solid var(--brass);
         }
         .nav-inactive { color: var(--ink-soft); background: transparent; border: 1px solid transparent; }
-        .nav-inactive:hover { background: rgba(255,255,255,.055); color: var(--ink); border-color: rgba(255,255,255,.07); }
+        .nav-inactive:hover { background: rgba(236,230,215,.05); color: var(--ink); border-color: var(--hair); }
+
+        /* Sidebar reads as a table of contents — the active entry is a marked
+           page, not a filled pill. */
+        #appSidebar .nav-active {
+            background: rgba(216,178,90,.08);
+            color: var(--brass-ink);
+            border: 1px solid transparent;
+            border-left: 2px solid var(--brass);
+            border-radius: 0;
+        }
+        #appSidebar .nav-inactive:hover { border-left: 2px solid var(--hair); }
 
         /* Sidebar */
         .sidebar { transition: transform 0.28s cubic-bezier(.4,0,.2,1); }
         .nav-section-label {
-            font-size: 10px; font-weight: 600; letter-spacing: .12em;
-            text-transform: uppercase; color: var(--ink-faint);
+            font-size: 10px; font-weight: 600; letter-spacing: .18em;
+            text-transform: uppercase; color: var(--brass-ink);
             padding: 0 12px; margin: 18px 0 6px;
+            display: flex; align-items: center; gap: .5rem;
+            opacity: .75;
         }
+        .nav-section-label::after { content: ''; flex: 1; height: 1px; background: var(--brass); opacity: .35; }
         .nav-divider { height: 1px; background: var(--hair); margin: 10px 0; }
+
+        /* ── Eyebrow — small-caps section marker with a brass rule ── */
+        .eyebrow {
+            font: 600 10px var(--font-sans); letter-spacing: .18em; text-transform: uppercase;
+            color: var(--brass-ink); display: flex; align-items: center; gap: .6rem;
+            margin: 0 0 .75rem;
+        }
+        .eyebrow::after { content: ''; height: 1px; width: 2.5rem; background: var(--brass); opacity: .5; }
+
+        /* ── Ledger claim row — a dotted-leader line between a label and a value ── */
+        .claim-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .55rem 0; border-bottom: 1px dotted var(--hair); }
+        .claim-row:last-child { border-bottom: 0; }
+        .claim-row .k { color: var(--ink-faint); font-size: .85rem; }
+        .claim-row .v { color: var(--ink); text-align: right; }
+        .ledger-num { font-variant-numeric: tabular-nums; font-family: ui-monospace, 'SF Mono', monospace; }
 
         /* ── Skeleton loaders ── */
         .skel {
-            background: linear-gradient(90deg, rgba(255,255,255,.04) 25%, rgba(255,255,255,.09) 50%, rgba(255,255,255,.04) 75%);
+            background: linear-gradient(90deg, rgba(236,230,215,.04) 25%, rgba(236,230,215,.09) 50%, rgba(236,230,215,.04) 75%);
             background-size: 200% 100%;
             animation: skelShimmer 1.6s ease infinite;
-            border-radius: 8px;
+            border-radius: 3px;
         }
         @keyframes skelShimmer { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
         .skel-line { height: 14px; margin-bottom: 10px; }
@@ -140,32 +157,31 @@
         /* ── Scrollbar ── */
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(167,139,250,.18); border-radius: 6px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(167,139,250,.38); }
+        ::-webkit-scrollbar-thumb { background: rgba(216,178,90,.22); border-radius: 6px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(216,178,90,.4); }
 
-        /* ── Tailwind surface overrides ── */
-        .bg-gray-950 { background-color: #1a1829 !important; }
-        .bg-gray-900 { background-color: rgba(38, 35, 58, .80) !important; }
-        .bg-gray-800 { background-color: rgba(54, 50, 80, .72) !important; }
-        .border-gray-800 { border-color: rgba(255,255,255,.09) !important; }
-        .border-gray-700 { border-color: rgba(255,255,255,.13) !important; }
-        .text-gray-600 { color: #8a85a8 !important; }
-        .text-gray-500 { color: #aaa6c6 !important; }
-        .text-gray-400 { color: #c4c0db !important; }
+        /* ── Solid brass button legibility ──
+           The old saturated CTAs carried light text on a solid fill. purple/violet
+           now map to bright brass, so light-on-brass is illegible (~2.3:1). Force
+           dark ink on the SOLID brass fills only. Low-alpha washes (bg-*-600/30,
+           bg-amber-700/70 …) use slashed class tokens a bare .bg-* selector never
+           matches, so dark-ground buttons keep their correct light text. */
+        .bg-purple-600, .bg-purple-500, .bg-violet-600, .bg-violet-500,
+        .bg-purple-600\/80, .bg-purple-600\/90 { color: #0c0e14 !important; }
 
         /* ── Inputs ── */
         input, select, textarea {
-            background-color: rgba(255,255,255,.055) !important;
-            border-color: rgba(255,255,255,.12) !important;
+            background-color: rgba(236,230,215,.04) !important;
+            border-color: var(--hair) !important;
             color: var(--ink);
             transition: border-color .2s, box-shadow .2s;
         }
         input:focus, select:focus, textarea:focus {
-            border-color: rgba(167,139,250,.5) !important;
-            box-shadow: 0 0 0 3px rgba(124,58,237,.14) !important;
+            border-color: rgba(216,178,90,.55) !important;
+            box-shadow: 0 0 0 3px rgba(216,178,90,.14) !important;
             outline: none;
         }
-        input::placeholder, textarea::placeholder { color: rgba(196,191,219,.45); }
+        input::placeholder, textarea::placeholder { color: var(--ink-faint); }
 
         /* ── Lore section labels ── */
         .lore-label {
@@ -182,9 +198,9 @@
             border-radius: 999px; font-size: 10px; font-weight: 600;
             letter-spacing: .05em; border: 1px solid;
         }
-        .badge-violet { background: rgba(124,58,237,.15); border-color: rgba(167,139,250,.3); color: #c4b5fd; }
-        .badge-emerald { background: rgba(16,185,129,.12); border-color: rgba(110,231,183,.3); color: #6ee7b7; }
-        .badge-amber { background: rgba(217,119,6,.12); border-color: rgba(251,191,36,.3); color: #fcd34d; }
+        .badge-violet { background: rgba(216,178,90,.12); border-color: rgba(216,178,90,.3); color: var(--brass-ink); }
+        .badge-emerald { background: rgba(143,191,159,.12); border-color: rgba(143,191,159,.3); color: var(--reso); }
+        .badge-amber { background: rgba(216,178,90,.12); border-color: rgba(216,178,90,.3); color: var(--brass-ink); }
         /* Mythic alias shown beneath each nav label — world-building without losing the functional name. */
         .nav-label-wrap { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
         .nav-alias { font-size: 10px; font-style: italic; opacity: .6; letter-spacing: .02em; }
@@ -203,7 +219,7 @@
         /* A chapter opens with a dropped first letter — only where a heading
            is immediately followed by prose, so data tables and lists are untouched. */
         article.prose-book h2 + p::first-letter {
-            float: left; font-weight: 700; color: var(--amber);
+            float: left; font-weight: 700; color: var(--brass-ink);
             font-size: 3.4em; line-height: .78; padding: .05em .09em 0 0;
         }
 
@@ -212,6 +228,6 @@
 
         /* ── Chapter numerals beside the sidebar's primary storytelling views ── */
         .nav-chapter {
-            font-family: var(--font-serif); font-size: 11px; color: var(--violet);
-            opacity: .55; width: 13px; text-align: center; flex-shrink: 0;
+            font-family: var(--font-serif); font-size: 11px; color: var(--brass);
+            opacity: .7; width: 13px; text-align: center; flex-shrink: 0;
         }

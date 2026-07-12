@@ -423,6 +423,7 @@ function renderForgeTab() {
 
 async function loadForge() {
     switchForgeTab(currentForgeTab || 'coverage');
+    loadLoreHealth();
     // If a weave is already running (e.g. navigated away and back), resume polling.
     try {
         const res = await fetch('/api/lore/enrich/status');

@@ -8,6 +8,27 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="/assets/tailwind.js"></script>
+    <script>
+        // Night Observatory palette — remaps every stock Tailwind color utility
+        // (including hover:/ring-/opacity variants and runtime-interpolated
+        // classes like `text-${accent}-400` in 11-systems.js) to the brand's
+        // brass/star/rubric family. One config, ~1,800 call sites covered.
+        (function () {
+            const GRAY   = {50:'#faf7ee',100:'#f4efe2',200:'#ece6d7',300:'#ded8c8',400:'#c6c0b0',500:'#a29d8f',600:'#6d6a5f',700:'#242936',800:'#1a1f2b',900:'#11141d',950:'#0c0e14'};
+            const BRASS  = {50:'#fbf4e2',100:'#f6e7c2',200:'#efd48f',300:'#e6c576',400:'#dfbb68',500:'#d8b25a',600:'#b8933f',700:'#8a6f30',800:'#6f5a24',900:'#4d3e19',950:'#2c2310'};
+            const STAR   = {50:'#eef6fa',100:'#d7e9f1',200:'#b3d6e4',300:'#82b2ce',400:'#6aa0bf',500:'#5088a8',600:'#3f6f8f',700:'#325a73',800:'#274757',900:'#1c353f',950:'#111f26'};
+            const RESO   = {50:'#eef7f1',100:'#d6ecdd',200:'#b3dac0',300:'#8fbf9f',400:'#78ac8a',500:'#639874',600:'#4e7d5d',700:'#3d624a',800:'#2e4a38',900:'#213527',950:'#141f17'};
+            const RUBRIC = {50:'#fbeeeb',100:'#f5d5cd',200:'#e8ab9a',300:'#d0684f',400:'#c25a41',500:'#b04a33',600:'#943c29',700:'#763120',800:'#5a2519',900:'#3e1a12',950:'#241009'};
+            tailwind.config = { theme: { extend: { colors: {
+                gray: GRAY,
+                purple: BRASS, violet: BRASS, indigo: STAR, cyan: STAR, blue: STAR, sky: STAR,
+                amber: BRASS, orange: BRASS, yellow: BRASS,
+                emerald: RESO, green: RESO, teal: RESO,
+                rose: RUBRIC, red: RUBRIC, pink: RUBRIC,
+                white: '#ece6d7',
+            } } } };
+        })();
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         // Account session state + a fetch interceptor that attaches the signed-in
@@ -33,10 +54,10 @@
 </head>
 <body class="min-h-screen">
     <!-- ═══ SIGN-IN OVERLAY (shown only when Supabase is configured and no session) ═══ -->
-    <div id="authOverlay" class="hidden fixed inset-0 z-[100] flex items-center justify-center" style="background:radial-gradient(1200px 800px at 60% -10%,rgba(124,58,237,.2),transparent 55%),#0e0d1c">
+    <div id="authOverlay" class="hidden fixed inset-0 z-[100] flex items-center justify-center" style="background:radial-gradient(1200px 800px at 60% -10%,rgba(216,178,90,.1),transparent 55%),#0c0e14">
         <div class="w-full max-w-sm mx-4 fade-in">
             <div class="text-center mb-8">
-                <div class="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center text-3xl" style="background:linear-gradient(135deg,rgba(124,58,237,.5),rgba(79,70,229,.35));border:1px solid rgba(167,139,250,.3);box-shadow:0 12px 40px rgba(124,58,237,.3)">🌌</div>
+                <div class="w-16 h-16 mx-auto mb-4 rounded-sm flex items-center justify-center text-3xl" style="background:var(--panel);border:1px solid var(--hair)">🌌</div>
                 <h1 class="text-3xl font-bold gradient-text mb-1">ORIGIN Codex</h1>
                 <p class="text-sm" style="color:var(--ink-faint)">Every codex begins with a single thread — yours.</p>
             </div>
@@ -68,7 +89,7 @@
                         <button id="authModeToggle" onclick="toggleAuthMode()" class="text-violet-300 hover:text-violet-200">New here? Begin your codex</button>
                         <button id="authForgot" onclick="forgotPassword()" class="text-gray-500 hover:text-gray-300">Forgot password?</button>
                     </div>
-                    <button onclick="sendMagicLink()" class="w-full py-2 rounded-xl text-xs text-violet-200/90 transition hover:bg-violet-900/30" style="border:1px dashed rgba(167,139,250,.3)">✉ Email me a sign-in link instead</button>
+                    <button onclick="sendMagicLink()" class="w-full py-2 rounded-xl text-xs text-violet-200/90 transition hover:bg-violet-900/30" style="border:1px dashed rgba(216,178,90,.35)">✉ Email me a sign-in link instead</button>
                 </div>
 
                 <!-- Password recovery — shown when the user arrives from a reset email -->
@@ -93,21 +114,21 @@
             <!-- Logo -->
             <div class="mb-8 px-1">
                 <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center text-xl shrink-0" style="background:linear-gradient(135deg,rgba(124,58,237,.6),rgba(79,70,229,.4));border:1px solid rgba(167,139,250,.3)">🌌</div>
+                    <div class="w-9 h-9 rounded-sm flex items-center justify-center text-xl shrink-0" style="background:var(--panel);border:1px solid var(--hair)">🌌</div>
                     <div>
                         <h1 class="text-base font-bold gradient-text leading-tight">ORIGIN Codex</h1>
-                        <span id="appVersionBadge" onclick="showChangelog()" class="text-[10px] text-gray-600 tracking-widest cursor-pointer hover:text-purple-300 transition-colors" title="What's new">v0.6.1</span>
+                        <span id="appVersionBadge" onclick="showChangelog()" class="text-[10px] text-gray-600 tracking-widest cursor-pointer hover:text-purple-300 transition-colors" title="What's new">v0.6.2</span>
                     </div>
                 </div>
             </div>
 
             <!-- CTA -->
-            <button onclick="startJourney()" class="btn-primary w-full mb-6 py-2.5 px-4 text-sm">
-                ⊕ Begin a Journey
+            <button onclick="startJourney()" id="nav-journey-cta" class="btn-primary w-full mb-6 py-2.5 px-4 text-sm">
+                ✦ Begin a Journey
             </button>
 
             <nav class="flex-1 space-y-0.5 overflow-y-auto">
-                <div class="nav-section-label">Main</div>
+                <div class="nav-section-label">The Sky</div>
                 <button onclick="switchView('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-active transition-all">
                     <span class="nav-chapter">I</span><span class="w-5 text-center shrink-0">📊</span><span class="nav-label-wrap"><span>Observatory</span><span class="nav-alias">the Night Watch</span></span>
                 </button>
@@ -120,8 +141,11 @@
                 <button onclick="switchView('people')" id="nav-people" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
                     <span class="nav-chapter">III</span><span class="w-5 text-center shrink-0">🫂</span><span class="nav-label-wrap"><span>People</span><span class="nav-alias">the Circle &amp; the Living Weave</span></span>
                 </button>
+                <button onclick="startJourney()" id="nav-journey" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span class="nav-chapter">✦</span><span class="w-5 text-center shrink-0">🌅</span><span class="nav-label-wrap"><span>The Journey</span><span class="nav-alias">the Initiation</span></span>
+                </button>
 
-                <div class="nav-section-label">Practice</div>
+                <div class="nav-section-label">The Practice</div>
                 <button onclick="switchView('daybook')" id="nav-daybook" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
                     <span class="nav-chapter">IV</span><span class="w-5 text-center shrink-0">🕯️</span><span class="nav-label-wrap"><span>Day Journal</span><span class="nav-alias">the Daily Thread</span></span>
                 </button>
@@ -129,7 +153,7 @@
                     <span class="w-5 text-center shrink-0 ml-[19px]">📖</span><span class="nav-label-wrap"><span>Books of Origin</span><span class="nav-alias">the Story Shelf</span></span>
                 </button>
 
-                <div class="nav-section-label">Vault</div>
+                <div class="nav-section-label">The Vault</div>
                 <button onclick="switchView('lore')" id="nav-lore" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
                     <span class="nav-chapter">V</span><span class="w-5 text-center shrink-0">📜</span><span class="nav-label-wrap"><span>Lore Codex</span><span class="nav-alias">the Codex Vault</span></span>
                 </button>
@@ -159,7 +183,7 @@
         <!-- Main Content -->
         <div class="md:ml-64 flex-1 max-w-7xl">
             <!-- Mobile top bar -->
-            <div class="md:hidden sticky top-0 z-30 flex items-center gap-3 px-4 py-3 border-b border-gray-800" style="background:rgba(19,18,32,.92);backdrop-filter:blur(16px)">
+            <div class="md:hidden sticky top-0 z-30 flex items-center gap-3 px-4 py-3 border-b border-gray-800" style="background:rgba(12,14,20,.92);backdrop-filter:blur(16px)">
                 <button onclick="toggleSidebar(true)" aria-label="Open menu" class="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-white transition" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)">
                     <svg width="16" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="0" y1="2" x2="16" y2="2"/><line x1="0" y1="7" x2="16" y2="7"/><line x1="0" y1="12" x2="16" y2="12"/></svg>
                 </button>
@@ -175,15 +199,15 @@
                 <div id="weaverBanner"></div>
                 <!-- Journey-aware nudge: where you are, what happened last, what's next -->
                 <div id="nextStep" class="hidden"></div>
-                <div id="weaverTransit" class="hidden bg-gray-900 p-8 rounded-3xl border border-cyan-500/30 shadow-xl"></div>
+
                 <div class="flex items-center justify-between">
                     <div>
+                        <div class="eyebrow">Chapter I · The Night Watch</div>
                         <h2 class="text-3xl font-bold text-white" id="dashboardTitle">Observatory</h2>
-                        <p class="view-alias">the Night Watch</p>
                         <p class="text-gray-500 mt-1" id="dashboardDate">Loading...</p>
                     </div>
                     <div class="flex gap-3">
-                        <button onclick="switchView('portal')" class="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold hover:from-purple-500 hover:to-indigo-500 transition-all shadow-lg shadow-purple-500/20">
+                        <button onclick="switchView('portal')" class="btn-primary px-5 py-2.5 text-sm">
                             ✦ New Reading
                         </button>
                     </div>
@@ -192,11 +216,7 @@
                 <!-- ORIGIN DAY NAME — today's synthesized name -->
                 <div id="originDayName"></div>
 
-                <!-- THE SYNTHESIS — lived days that echo the natal blueprint -->
-                <div id="synthesisPanel"></div>
-
-                <!-- THE WEAVER'S ACCOUNT — your own testimony against the sky -->
-                <div id="attestedPanel"></div>
+                <div class="eyebrow">Tonight's sky</div>
 
                 <!-- Today's Energy & Trecena -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -224,85 +244,66 @@
                     </div>
                 </div>
 
-                <!-- The full readout — meters and dense grids, folded so the story leads (W4) -->
-                <details class="group">
-                    <summary class="cursor-pointer list-none text-xs uppercase tracking-widest text-gray-500 hover:text-gray-300 select-none py-2">🔭 The full readout — vault meters, today's cross, the Vedic day, the Keeper's pulse</summary>
-                    <div class="space-y-8 mt-4">
+                <!-- Today's sky against the weaver's own natal design -->
+                <div id="weaverTransit" class="hidden glow-card"></div>
 
-                <!-- Quick Stats -->
-                <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-                    <div class="glow-card text-center">
-                        <div class="stat-value text-orange-400" id="statNawals">0</div>
-                        <div class="text-xs text-gray-500 mt-1">Nawals</div>
-                    </div>
-                    <div class="glow-card text-center">
-                        <div class="stat-value text-purple-400" id="statNumbers">0</div>
-                        <div class="text-xs text-gray-500 mt-1">Number Keys</div>
-                    </div>
-                    <div class="glow-card text-center">
-                        <div class="stat-value text-indigo-400" id="statHDTypes">0</div>
-                        <div class="text-xs text-gray-500 mt-1">HD Types</div>
-                    </div>
-                    <div class="glow-card text-center">
-                        <div class="stat-value text-pink-400" id="statSystems">0</div>
-                        <div class="text-xs text-gray-500 mt-1">Systems</div>
-                    </div>
-                    <div class="glow-card text-center">
-                        <div class="stat-value text-emerald-400" id="statProfiles">0</div>
-                        <div class="text-xs text-gray-500 mt-1">Profiles</div>
-                    </div>
-                </div>
+                <div class="eyebrow">The story</div>
 
-                <!-- Mayan Cross Visualization -->
-                <div class="glow-card">
-                    <div class="flex items-center justify-between mb-6">
-                        <span class="text-xs uppercase tracking-widest text-gray-500">✦ Mayan Cross — Today</span>
-                    </div>
-                    <div id="crossDisplay" class="text-center py-4">
-                        <div class="text-gray-600">Loading cross...</div>
-                    </div>
-                </div>
+                <!-- THE SYNTHESIS — lived days that echo the natal blueprint -->
+                <div id="synthesisPanel"></div>
 
-                <!-- Tata Riri — the day-keeper -->
-                <div class="glow-card" style="background:linear-gradient(135deg,rgba(120,53,15,.25),rgba(30,27,75,.4))">
-                    <div class="flex items-center justify-between mb-4">
-                        <span class="text-xs uppercase tracking-widest text-amber-300/80">🕯️ Tata Riri — the day-keeper</span>
-                        <button onclick="weaveToday(this)" class="text-xs text-amber-300/70 hover:text-amber-200 transition-colors">weave today →</button>
-                    </div>
-                    <div id="tataPanel"><div class="skel skel-line med mb-2"></div><div class="skel skel-line w-full mb-2"></div><div class="skel skel-line short"></div></div>
-                </div>
+                <!-- THE WEAVER'S ACCOUNT — your own testimony against the sky -->
+                <div id="attestedPanel"></div>
 
                 <!-- Today's Reflection — the authored response to the day -->
-                <div class="glow-card" style="background:linear-gradient(135deg,rgba(30,58,46,.3),rgba(30,27,75,.4))">
+                <div class="glow-card">
                     <div class="flex items-center justify-between mb-4">
-                        <span class="text-xs uppercase tracking-widest text-emerald-300/80">🌱 Today's Reflection</span>
-                        <button onclick="switchView('daybook')" class="text-xs text-emerald-300/70 hover:text-emerald-200 transition-colors">open the journal →</button>
+                        <span class="text-xs uppercase tracking-widest text-gray-500">🌱 Today's Reflection</span>
+                        <button onclick="switchView('daybook')" class="text-xs text-purple-400 hover:text-purple-300 transition-colors">open the journal →</button>
                     </div>
                     <div id="todayPractice"><div class="skel skel-line med mb-2"></div><div class="skel skel-line w-full mb-2"></div><div class="skel skel-line short"></div></div>
                 </div>
 
+                <div class="eyebrow">The ledger</div>
+
+                <!-- Quick Stats — one ledger, five claims -->
+                <div class="glow-card">
+                    <div class="claim-row"><span class="k">Nawals</span><span class="v ledger-num stat-value" style="font-size:1.1rem" id="statNawals">0</span></div>
+                    <div class="claim-row"><span class="k">Number Keys</span><span class="v ledger-num stat-value" style="font-size:1.1rem" id="statNumbers">0</span></div>
+                    <div class="claim-row"><span class="k">HD Types</span><span class="v ledger-num stat-value" style="font-size:1.1rem" id="statHDTypes">0</span></div>
+                    <div class="claim-row"><span class="k">Systems</span><span class="v ledger-num stat-value" style="font-size:1.1rem" id="statSystems">0</span></div>
+                    <div class="claim-row"><span class="k">Profiles</span><span class="v ledger-num stat-value" style="font-size:1.1rem" id="statProfiles">0</span></div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Mayan Cross Visualization -->
+                    <div class="glow-card">
+                        <div class="flex items-center justify-between mb-6">
+                            <span class="text-xs uppercase tracking-widest text-gray-500">✦ Mayan Cross — Today</span>
+                        </div>
+                        <div id="crossDisplay" class="text-center py-4">
+                            <div class="text-gray-600">Loading cross...</div>
+                        </div>
+                    </div>
+
+                    <!-- Tata Riri — the day-keeper -->
+                    <div class="glow-card">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs uppercase tracking-widest text-gray-500">🕯️ Tata Riri — the day-keeper</span>
+                            <button onclick="weaveToday(this)" class="text-xs text-purple-400 hover:text-purple-300 transition-colors">weave today →</button>
+                        </div>
+                        <div id="tataPanel"><div class="skel skel-line med mb-2"></div><div class="skel skel-line w-full mb-2"></div><div class="skel skel-line short"></div></div>
+                    </div>
+                </div>
+
                 <!-- Panchanga — the Vedic day -->
-                <div class="glow-card" style="background:linear-gradient(135deg,rgba(127,29,29,.18),rgba(30,27,75,.4))">
+                <div class="glow-card">
                     <div class="flex items-center justify-between mb-4">
-                        <span class="text-xs uppercase tracking-widest text-rose-300/80">🕉️ Panchanga — the Vedic day</span>
+                        <span class="text-xs uppercase tracking-widest text-gray-500">🕉️ Panchanga — the Vedic day</span>
                         <span class="text-xs text-gray-600">sidereal · Lahiri</span>
                     </div>
                     <div id="panchangaPanel"><div class="skel skel-line med mb-2"></div><div class="skel skel-line w-full mb-2"></div><div class="skel skel-line short"></div></div>
                 </div>
-
-                <!-- Lore Health (the Keeper's pulse) -->
-                <div class="glow-card">
-                    <div class="flex items-center justify-between mb-4">
-                        <span class="text-xs uppercase tracking-widest text-gray-500">🗝 Lore Health — the Keeper's pulse</span>
-                        <span class="text-xs text-gray-600">bun scripts/lore-engine.js keeper</span>
-                    </div>
-                    <div id="loreHealth" class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                        <div class="text-gray-600 text-sm col-span-4 py-2">Auditing the vault…</div>
-                    </div>
-                </div>
-
-                    </div>
-                </details>
 
                 <!-- Saved Profiles Preview -->
                 <div class="glow-card">
@@ -325,8 +326,8 @@
 
                 <!-- Mode switch: one chart, or two held against each other -->
                 <div class="inline-flex rounded-xl bg-gray-900 border border-gray-700 p-1 gap-1">
-                    <button id="portalTabSingle" onclick="portalTab('single')" class="px-4 py-2 rounded-lg text-sm font-medium transition-all">🔮 Single Chart</button>
-                    <button id="portalTabBond" onclick="portalTab('bond')" class="px-4 py-2 rounded-lg text-sm font-medium transition-all">⛓️ Bond Two</button>
+                    <button id="portalTabSingle" onclick="portalTab('single')" class="px-4 py-2 rounded-lg text-sm font-medium transition-all nav-inactive">🔮 Single Chart</button>
+                    <button id="portalTabBond" onclick="portalTab('bond')" class="px-4 py-2 rounded-lg text-sm font-medium transition-all nav-inactive">⛓️ Bond Two</button>
                 </div>
 
                 <!-- ═══ SINGLE CHART (the Origin Point) ═══ -->
@@ -396,7 +397,7 @@
                     <div class="lg:col-span-2 space-y-6">
                         <div id="results" class="hidden space-y-8 fade-in"></div>
                         <div id="calcEmpty" class="glow-card text-center py-20">
-                            <div class="w-20 h-20 mx-auto mb-6 rounded-2xl flex items-center justify-center text-4xl" style="background:linear-gradient(135deg,rgba(124,58,237,.2),rgba(79,70,229,.12));border:1px solid rgba(167,139,250,.2)">🌌</div>
+                            <div class="w-20 h-20 mx-auto mb-6 rounded-sm flex items-center justify-center text-4xl" style="background:var(--panel);border:1px solid var(--hair)">🌌</div>
                             <h3 class="text-2xl font-semibold mb-2" style="color:var(--ink-soft)">Awaiting Coordinates</h3>
                             <p class="text-sm max-w-xs mx-auto" style="color:var(--ink-faint)">Enter birth data on the left and consult the codex to reveal your cosmic blueprint.</p>
                         </div>
@@ -516,7 +517,7 @@
                     </div>
                     <div class="flex items-center gap-2">
                         <label class="flex items-center gap-1.5 text-xs text-gray-400"><input type="checkbox" id="forgeForce" class="accent-amber-500"> re-weave (force)</label>
-                        <button id="forgeWeaveBtn" onclick="startWeave()" class="px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-xl text-sm font-semibold hover:from-amber-500 hover:to-orange-500 transition-all shadow-lg shadow-amber-500/20">🔥 Weave the lore</button>
+                        <button id="forgeWeaveBtn" onclick="startWeave()" class="btn-primary px-4 py-2 text-sm">🔥 Weave the lore</button>
                     </div>
                 </div>
 
@@ -524,6 +525,17 @@
                     <button onclick="switchForgeTab('coverage')" id="forge-tab-coverage" class="px-4 py-2 rounded-full text-sm font-medium nav-active transition-all">📊 Coverage</button>
                     <button onclick="switchForgeTab('bookshelf')" id="forge-tab-bookshelf" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">📚 Bookshelf</button>
                     <button onclick="switchForgeTab('sources')" id="forge-tab-sources" class="px-4 py-2 rounded-full text-sm font-medium nav-inactive transition-all">🗂️ All sources</button>
+                </div>
+
+                <!-- Lore Health (the Keeper's pulse) -->
+                <div class="glow-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs uppercase tracking-widest text-gray-500">🗝 Lore Health — the Keeper's pulse</span>
+                        <span class="text-xs text-gray-600">bun scripts/lore-engine.js keeper</span>
+                    </div>
+                    <div id="loreHealth" class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                        <div class="text-gray-600 text-sm col-span-4 py-2">Auditing the vault…</div>
+                    </div>
                 </div>
 
                 <!-- Live weave status -->
@@ -636,7 +648,7 @@
                                 <div id="jTimezoneCombo"></div>
                             </div>
                         </div>
-                        <button onclick="journeyNext(2)" class="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-bold transition-all transform hover:scale-[1.02]">Walk South →</button>
+                        <button onclick="journeyNext(2)" class="btn-primary w-full py-3 rounded-2xl font-bold">Walk South →</button>
                     </div>
                 </div>
 
@@ -648,7 +660,7 @@
                         <div id="jSystems" class="space-y-2 stagger"></div>
                         <div class="flex gap-3">
                             <button onclick="journeyBack(1)" class="flex-1 py-3 bg-gray-800 border border-gray-700 text-gray-300 rounded-2xl font-medium hover:bg-gray-700 transition-all">← East</button>
-                            <button onclick="journeyReading()" class="flex-[2] py-3 bg-gradient-to-r from-orange-600 to-purple-600 text-white rounded-2xl font-bold transition-all transform hover:scale-[1.02]">Read the Codex →</button>
+                            <button onclick="journeyReading()" class="btn-primary flex-[2] py-3 rounded-2xl font-bold">Read the Codex →</button>
                         </div>
                     </div>
                 </div>
@@ -660,7 +672,7 @@
                         <div id="jTransitPanel" class="bg-gray-900 p-8 rounded-3xl border border-cyan-500/30 shadow-xl hidden"></div>
                         <div class="flex gap-3 max-w-2xl">
                             <button onclick="journeyBack(2)" class="flex-1 py-3 bg-gray-800 border border-gray-700 text-gray-300 rounded-2xl font-medium hover:bg-gray-700 transition-all">← South</button>
-                            <button id="jWeaveBtn" onclick="journeyWeave()" class="flex-[2] py-3 bg-gradient-to-r from-purple-600 via-orange-600 to-indigo-600 text-white rounded-2xl font-bold transition-all transform hover:scale-[1.02]">Weave into ORIGIN-LORE & walk North 🕸️</button>
+                            <button id="jWeaveBtn" onclick="journeyWeave()" class="btn-primary flex-[2] py-3 rounded-2xl font-bold">Weave into ORIGIN-LORE & walk North 🕸️</button>
                             <button onclick="journeyNorth(false)" class="flex-1 py-3 bg-gray-800 border border-gray-700 text-gray-400 rounded-2xl text-sm hover:bg-gray-700 transition-all">North without weaving</button>
                         </div>
                     </div>
@@ -676,7 +688,7 @@
                         <div id="jGraphHost" class="w-full" style="height:420px;"></div>
                         <div class="flex gap-3">
                             <button onclick="startJourney()" class="flex-1 py-3 bg-gray-800 border border-gray-700 text-gray-300 rounded-2xl font-medium hover:bg-gray-700 transition-all">⊕ Another journey</button>
-                            <button onclick="switchView('people')" class="flex-1 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-bold transition-all">Visit the People →</button>
+                            <button onclick="switchView('people')" class="btn-primary flex-1 py-3 rounded-2xl font-bold">Visit the People →</button>
                         </div>
                     </div>
                 </div>
@@ -700,12 +712,12 @@
                             <div>
                                 <div class="uppercase tracking-widest text-gray-600 mb-1.5">Bonds — tap to filter</div>
                                 <div class="space-y-1">
-                                    <button data-group="Blood" onclick="constelToggleGroup('Blood')" class="constel-chip w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-gray-800 text-gray-300 hover:bg-gray-800"><span class="w-2.5 h-2.5 rounded-full" style="background:#e11d48"></span> Blood</button>
-                                    <button data-group="Heart" onclick="constelToggleGroup('Heart')" class="constel-chip w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-gray-800 text-gray-300 hover:bg-gray-800"><span class="w-2.5 h-2.5 rounded-full" style="background:#db2777"></span> Heart</button>
-                                    <button data-group="Road" onclick="constelToggleGroup('Road')" class="constel-chip w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-gray-800 text-gray-300 hover:bg-gray-800"><span class="w-2.5 h-2.5 rounded-full" style="background:#0d9488"></span> Road</button>
+                                    <button data-group="Blood" onclick="constelToggleGroup('Blood')" class="constel-chip w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-gray-800 text-gray-300 hover:bg-gray-800"><span class="w-2.5 h-2.5 rounded-full" style="background:#b23a48"></span> Blood</button>
+                                    <button data-group="Heart" onclick="constelToggleGroup('Heart')" class="constel-chip w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-gray-800 text-gray-300 hover:bg-gray-800"><span class="w-2.5 h-2.5 rounded-full" style="background:#c76b8a"></span> Heart</button>
+                                    <button data-group="Road" onclick="constelToggleGroup('Road')" class="constel-chip w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-gray-800 text-gray-300 hover:bg-gray-800"><span class="w-2.5 h-2.5 rounded-full" style="background:#4f8f8b"></span> Road</button>
                                 </div>
-                                <div class="flex items-center gap-2 px-2.5 py-1 mt-1 text-gray-500"><span class="w-2.5 h-2.5 rounded-full" style="background:#d97706"></span> weaver</div>
-                                <div class="flex items-center gap-2 px-2.5 py-1 text-gray-500"><span class="w-2.5 h-2.5 rounded-full" style="background:#7c3aed"></span> unwoven</div>
+                                <div class="flex items-center gap-2 px-2.5 py-1 mt-1 text-gray-500"><span class="w-2.5 h-2.5 rounded-full" style="background:#d8b25a"></span> weaver</div>
+                                <div class="flex items-center gap-2 px-2.5 py-1 text-gray-500"><span class="w-2.5 h-2.5 rounded-full" style="background:#82b2ce"></span> unwoven</div>
                             </div>
                             <div>
                                 <div class="uppercase tracking-widest text-gray-600 mb-1.5">Lenses</div>
@@ -715,8 +727,8 @@
                             <div>
                                 <div class="uppercase tracking-widest text-gray-600 mb-1.5">Threads</div>
                                 <div class="space-y-1 text-gray-500">
-                                    <div class="flex items-center gap-2"><span class="inline-block w-4 h-0.5" style="background:#34d399"></span> resonant bond</div>
-                                    <div class="flex items-center gap-2"><span class="inline-block w-4 h-0.5" style="background:#fbbf24"></span> challenge bond</div>
+                                    <div class="flex items-center gap-2"><span class="inline-block w-4 h-0.5" style="background:#8fbf9f"></span> resonant bond</div>
+                                    <div class="flex items-center gap-2"><span class="inline-block w-4 h-0.5" style="background:#d8b25a"></span> challenge bond</div>
                                     <div class="text-gray-600">line weight = shared gates</div>
                                 </div>
                             </div>
@@ -725,10 +737,9 @@
                                 <button onclick="constelExport()" class="flex-1 px-2 py-1.5 rounded-lg border border-gray-700 text-gray-400 hover:bg-gray-800">⬇ PNG</button>
                             </div>
                         </aside>
-                        <!-- Graph + detail -->
+                        <!-- Graph -->
                         <div class="flex-1 min-w-0">
                             <div id="graphHost" class="w-full" style="height:420px;"></div>
-                            <div id="nodeDetail" class="hidden mt-3"></div>
                         </div>
                     </div>
                 </div>
@@ -878,6 +889,11 @@
             </div><!-- /padded content -->
         </div><!-- /main -->
     </div><!-- /flex -->
+
+    <!-- Person profile drawer — opened from a constellation node or a roster card.
+         Mobile backdrop only; on desktop the graph stays visible/clickable behind it. -->
+    <div id="personDrawerBackdrop" onclick="closePersonDrawer()" class="hidden fixed inset-0 bg-black/50 z-[60] md:hidden"></div>
+    <aside id="personDrawer" class="glow-card fixed top-0 right-0 h-full w-full max-w-md z-[70] overflow-y-auto p-6" style="border-radius:0;border-top:0;border-right:0;border-bottom:0;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1)"></aside>
 
   <script src="/js/00-changelog.js"></script>
   <script src="/js/01-navigation.js"></script>

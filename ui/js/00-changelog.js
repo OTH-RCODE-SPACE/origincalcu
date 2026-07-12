@@ -6,9 +6,18 @@
 // shown once — a first-ever visit is not "an update", so it's marked seen
 // silently instead of popping a wall of history at a stranger.
 
-const APP_VERSION = '0.6.1';
+const APP_VERSION = '0.6.2';
 
 const CHANGELOG = [
+    {
+        version: '0.6.2', date: '2026-07-12', title: 'The Night Observatory',
+        items: [
+            'A new look, top to bottom: brass and star-blue in place of purple, ledger-style panels instead of glass cards — the whole app now matches the look of the front page.',
+            'The Observatory no longer hides half its readout behind a "full readout" fold — everything is laid out under clear headings, story first.',
+            'The Constellation is finally clickable the way it should be: tap any person\'s node — or their card in the roster below — and their whole profile slides in beside the graph, no need to leave and go find their Book.',
+            'Fixed a few buttons where light text had become hard to read against the new lighter backgrounds, and retuned the Human Design chart\'s colors to match.',
+        ],
+    },
     {
         version: '0.6.1', date: '2026-07-07', title: 'The audit — locks and anchors',
         items: [
@@ -115,7 +124,7 @@ function _renderChangelog(entries) {
                     <button onclick="closeChangelog()" class="text-gray-500 hover:text-white text-2xl leading-none">×</button>
                 </div>
                 <div id="changelogBody"></div>
-                <button onclick="closeChangelog()" class="w-full mt-2 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold hover:from-purple-500 hover:to-indigo-500 transition-all">Continue weaving →</button>
+                <button onclick="closeChangelog()" class="btn-primary w-full mt-2 py-2.5 text-sm font-semibold">Continue weaving →</button>
             </div>`;
         document.body.appendChild(overlay);
     }

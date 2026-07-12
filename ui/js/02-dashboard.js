@@ -24,14 +24,14 @@ async function loadWeaver() {
             const candidates = data.candidates || [];
             if (!candidates.length) {
                 // Brand-new, empty vault — invite them to create their first profile.
-                host.innerHTML = `<div class="glow-card flex items-center justify-between gap-3 flex-wrap" style="background:linear-gradient(135deg,rgba(76,29,149,.3),rgba(30,27,75,.4))">
+                host.innerHTML = `<div class="glow-card flex items-center justify-between gap-3 flex-wrap">
                     <div><div class="text-sm font-semibold text-white">✺ Welcome — begin your codex</div><p class="text-xs text-gray-400 mt-0.5">Create your <span class="text-purple-300">ORIGIN Profile</span> from your birth data to centre the circle on you.</p></div>
                     <button onclick="startJourney()" class="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm hover:bg-purple-500 transition-all whitespace-nowrap">✦ Create your profile</button>
                 </div>`;
                 return;
             }
             // Profiles exist but none is Self yet — let them name themselves.
-            host.innerHTML = `<div class="glow-card flex items-center justify-between gap-3 flex-wrap" style="background:linear-gradient(135deg,rgba(76,29,149,.3),rgba(30,27,75,.4))">
+            host.innerHTML = `<div class="glow-card flex items-center justify-between gap-3 flex-wrap">
                 <div><div class="text-sm font-semibold text-white">✺ Make this yours</div><p class="text-xs text-gray-400 mt-0.5">Mark your own ORIGIN Profile as <span class="text-purple-300">Self</span> to centre the circle on you.</p></div>
                 <div class="flex items-center gap-2">
                     <select id="weaverPick" class="p-2 rounded-lg bg-gray-800 border border-gray-700 text-white text-sm outline-none">
@@ -45,7 +45,7 @@ async function loadWeaver() {
         }
         const s = data.self, r = data.resonance, [glyph, color] = RESO_STYLE[r?.quality] || ['✦', 'text-gray-300'];
         if (title) title.textContent = `${greetingFor()}, ${s.name.split(' ')[0]}`;
-        host.innerHTML = `<div class="glow-card" style="background:linear-gradient(135deg,rgba(76,29,149,.28),rgba(120,53,15,.2))">
+        host.innerHTML = `<div class="glow-card">
             <div class="flex items-center justify-between gap-4 flex-wrap">
                 <div class="flex items-center gap-4">
                     <div class="w-14 h-14 rounded-full bg-gradient-to-br from-purple-700/60 to-orange-700/50 border border-white/15 flex flex-col items-center justify-center shrink-0">
@@ -155,7 +155,7 @@ async function loadFirstRunArc() {
         return `<button onclick="switchView('daybook')" class="${btn}">🖋️ Open the Daybook</button>`;
     };
     host.innerHTML = `<div class="max-w-xl mx-auto mt-10">
-        <div class="glow-card" style="background:linear-gradient(135deg,rgba(76,29,149,.28),rgba(30,27,75,.35))">
+        <div class="glow-card">
             <div class="text-center mb-6">
                 <div class="text-3xl mb-2">✺</div>
                 <h2 class="text-2xl font-bold text-white">The circle begins with you</h2>
@@ -203,7 +203,6 @@ async function loadDashboard() {
     loadAttested();
     loadWeaver();
     loadNextStep();
-    loadLoreHealth();
     loadTataRiri();
     loadTodayPractice();
     loadPanchanga();
@@ -220,7 +219,7 @@ async function loadOriginDayName() {
         const n = data.ok && data.originName;
         if (!n) { host.innerHTML = ''; return; }
         const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-        host.innerHTML = `<div class="glow-card mb-6" style="background:linear-gradient(135deg,rgba(120,53,15,.22),rgba(76,29,149,.18))">
+        host.innerHTML = `<div class="glow-card mb-6">
             <div class="text-[10px] uppercase tracking-[0.2em] text-amber-300/70 mb-1">✦ The ORIGIN Day Name</div>
             <div class="text-2xl md:text-3xl font-bold text-white" style="font-variant:small-caps">${esc(n.title.toLowerCase())}</div>
             ${n.epithet ? `<div class="text-sm text-amber-200/80 italic mt-0.5">${esc(n.epithet)}</div>` : ''}
@@ -267,7 +266,7 @@ async function loadSynthesis() {
                 <span class="text-gray-300">${esc(line)}${f.narration?.medicine ? ` <span class="text-amber-200/60 italic">— ${esc(f.narration.medicine)}</span>` : ''}</span>
             </div>`;
         }).join('');
-        host.innerHTML = `<div class="glow-card mb-6" style="background:linear-gradient(135deg,rgba(6,78,59,.18),rgba(76,29,149,.16))">
+        host.innerHTML = `<div class="glow-card mb-6">
             <div class="text-[10px] uppercase tracking-[0.2em] text-emerald-300/70 mb-1">🕸️ The Synthesis</div>
             <p class="text-xs text-gray-500 mb-3">Across ${data.synthesis.livedDays} distilled day${data.synthesis.livedDays === 1 ? '' : 's'}, where your living has echoed your design.</p>
             <div class="space-y-2">${rows}</div>
@@ -322,7 +321,7 @@ function renderAttested(data) {
             <div class="text-xs uppercase tracking-widest text-purple-300/70 mb-2">Your word and the sky</div>
             <div class="space-y-2">${findings}</div>
         </div>` : '';
-    host.innerHTML = `<div class="glow-card mb-6" style="background:linear-gradient(135deg,rgba(88,28,135,.18),rgba(30,64,175,.14))">
+    host.innerHTML = `<div class="glow-card mb-6">
         <div class="text-[10px] uppercase tracking-[0.2em] text-purple-300/70 mb-1">🪞 The Weaver's Account</div>
         <p class="text-xs text-gray-500 mb-3">Five quick questions — the codex compares what you say with what the sky says, honestly. Skip any of them; nothing here changes anything else.</p>
         <div class="space-y-3">${questions}</div>
@@ -377,7 +376,7 @@ async function loadNextStep() {
             action = "switchView('daybook')";
         }
 
-        host.innerHTML = `<div class="glow-card flex items-center justify-between gap-3 flex-wrap" style="background:linear-gradient(135deg,rgba(8,47,73,.35),rgba(30,27,75,.35))">
+        host.innerHTML = `<div class="glow-card flex items-center justify-between gap-3 flex-wrap">
             <div class="flex items-center gap-3">
                 <span class="text-xl">${icon}</span>
                 <p class="text-sm text-gray-300">${line}</p>

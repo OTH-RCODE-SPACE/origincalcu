@@ -7,7 +7,39 @@ past entries.
 
 ## Releases
 
-<!-- newest entries prepended here by the `release` skill -->
+## v0.6.2 — 2026-07-12 · The Night Observatory
+- Full visual retheme: styles.css tokens moved from the purple/glassmorphism
+  palette to brass/star-blue/rubric; a `tailwind.config` remap in index.html
+  retunes ~1,800 scattered Tailwind color-utility call sites in one place
+  (purple/violet/indigo/cyan/blue → brass or star; amber/orange/yellow →
+  brass; emerald/green/teal stay resonance-green; rose/red/pink stay tension-red).
+- Sidebar restyled as a table of contents (eyebrow section labels, brass
+  left-border active state, explicit Journey nav entry).
+- Observatory (dashboard) restructured: the `<details>` "full readout" fold
+  removed, panels regrouped under named sections, stat grid collapsed into one
+  ledger card, Lore Health relocated to the Forge view (`loadLoreHealth()`
+  moved from `loadDashboard()` to `loadForge()`).
+- Portal's single/bond tabs unified onto the shared `.nav-active`/`.nav-inactive`
+  convention (was inline `bg-purple-600`), matching Lore/Forge/Systems tabs.
+- New constellation profile drawer: `openPersonDrawer()`/`renderPersonDrawer()`
+  in `ui/js/05-people.js` replace the old inline `#nodeDetail` card and the old
+  "open node → navigate to Books" flow; node click and roster-card click both
+  open the same right-edge drawer without leaving the People view. Bond rows
+  jump focus in place.
+- Follow-up fix: several solid `bg-purple-600/bg-violet-600 text-white` buttons
+  fell to ~2.3:1 contrast once purple remapped to bright brass. Added a
+  targeted `.bg-purple-600/.bg-violet-600` → dark-ink override in styles.css
+  and converted four leftover gradient CTAs to `.btn-primary`. Re-audited
+  programmatically: 0 contrast failures across all views (was 3+ visible).
+- BodyGraph (Human Design) SVG recolored: defined centres and undefined-gate
+  fills moved off raw purple hex to the brass/neutral palette; Design (red) /
+  Personality (white) convention kept.
+- Tooling: added the `release` skill (`.claude/skills/release/`) and a
+  `PreToolUse(Bash)` deploy guard (`.claude/hooks/guard-deploy.sh`, wired via
+  `.claude/settings.json`) that blocks any raw `flyctl`/`fly … deploy` lacking
+  the `# via:release-skill` sentinel — this is the first release cut through
+  that pipeline.
+Commit: `pending` · Deploy: pending
 
 ## v0.6.1 — baseline
 The starting point when this log was created. Release history before this log

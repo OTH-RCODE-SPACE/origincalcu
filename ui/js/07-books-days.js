@@ -187,7 +187,7 @@ async function renderDayPage(date) {
                 <div class="flex items-center gap-3">
                     <span id="journalSaveMsg" class="text-xs text-gray-500"></span>
                     <button id="distillBtn" onclick="distillDay(this)" class="px-4 py-2 border border-amber-500/30 text-amber-200 rounded-xl text-sm font-semibold hover:bg-amber-900/30 transition-all ${e.text ? '' : 'hidden'}" title="Turn this reflection into a permanent note in your Lore Codex">✦ Distill into Lore</button>
-                    <button onclick="saveJournalEntry(this)" class="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold hover:from-purple-500 hover:to-indigo-500 transition-all">Save</button>
+                    <button onclick="saveJournalEntry(this)" class="btn-primary px-6 py-2 text-sm font-semibold">Save</button>
                 </div>
             </div>
             <div id="dayCross" class="hidden mt-4 bg-gray-900/60 rounded-2xl border border-gray-800 p-6 md:p-8"></div>`;

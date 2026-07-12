@@ -176,7 +176,7 @@ function _hdGateState(g, pSet, dSet) {
 // the colour a gate / its channel-half is drawn in
 function _hdStateColor(state) {
     return state === 'design' || state === 'both' ? '#ef4444'
-         : state === 'personality' ? '#e5e7eb' : '#2a1f4d';
+         : state === 'personality' ? '#e5e7eb' : '#33384a';
 }
 
 function renderBodygraphInteractive(hd) {
@@ -213,12 +213,12 @@ function renderBodygraphInteractive(hd) {
     // — Centres —
     for (const [id, c] of Object.entries(HD_CENTERS_GEO)) {
         const isDef = definedSet.has(id);
-        const fill = isDef ? 'rgba(124,58,237,0.55)' : 'rgba(30,27,75,0.55)';
-        const stroke = isDef ? '#a78bfa' : '#4c1d95';
+        const fill = isDef ? 'rgba(216,178,90,0.5)' : 'rgba(20,24,34,0.6)';
+        const stroke = isDef ? '#e6c576' : '#3a3320';
         const dash = isDef ? '' : 'stroke-dasharray="4,3"';
         svg += `<g style="cursor:pointer" onclick="openNote('hd-centers','${_q(c.file)}','${_q(c.file)}')"><title>${c.name} Center — ${isDef ? 'defined' : 'open'}</title>`;
         svg += `<polygon points="${c.pts}" fill="${fill}" stroke="${stroke}" stroke-width="2" ${dash}/>`;
-        svg += `<text x="${c.lx}" y="${c.ly}" text-anchor="middle" font-size="8.5" fill="${isDef ? '#ede9fe' : '#8b7bc7'}" style="pointer-events:none">${c.name}</text></g>`;
+        svg += `<text x="${c.lx}" y="${c.ly}" text-anchor="middle" font-size="8.5" fill="${isDef ? '#0c0e14' : '#6d6a5f'}" style="pointer-events:none">${c.name}</text></g>`;
     }
 
     // — Gates (dots on top) —
@@ -226,7 +226,7 @@ function renderBodygraphInteractive(hd) {
         const g = +gStr;
         const state = _hdGateState(g, pSet, dSet);
         let fill, stroke, sw, txt;
-        if (state === 'none')        { fill = '#1b1438'; stroke = '#3a2a63'; sw = 1; txt = '#6b5ca8'; }
+        if (state === 'none')        { fill = '#141822'; stroke = '#242936'; sw = 1; txt = '#6d6a5f'; }
         else if (state === 'design') { fill = '#ef4444'; stroke = '#fca5a5'; sw = 1.5; txt = '#fff'; }
         else if (state === 'personality') { fill = '#e5e7eb'; stroke = '#cbd5e1'; sw = 1.5; txt = '#1e1b3a'; }
         else /* both */              { fill = '#e5e7eb'; stroke = '#ef4444'; sw = 2.5; txt = '#1e1b3a'; }
@@ -243,7 +243,7 @@ function renderBodygraphInteractive(hd) {
             <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full" style="background:#ef4444"></span>Design</span>
             <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full" style="background:#e5e7eb"></span>Personality</span>
             <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full" style="background:#e5e7eb;border:2px solid #ef4444"></span>Both</span>
-            <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full" style="background:#7c3aed"></span>Defined centre</span>
+            <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full" style="background:#d8b25a"></span>Defined centre</span>
         </div>
         <p class="text-[10px] text-gray-600 text-center mt-1.5">✦ tap any gate, channel or centre to open its full lore.</p>`;
     return `<div class="w-full">${svg}${legend}</div>`;
@@ -606,7 +606,7 @@ async function loadSystems() {
                 <div class="text-6xl mb-4">✺</div>
                 <h3 class="text-xl text-gray-300 mb-2">No Self woven yet</h3>
                 <p class="text-gray-500 text-sm mb-5">Set your own ORIGIN PROFILE as Self, and your seven traditions appear here.</p>
-                <button onclick="switchView('portal')" class="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-sm font-semibold">Go to the Natal Portal →</button>
+                <button onclick="switchView('portal')" class="btn-primary px-5 py-2.5 text-sm font-semibold">Go to the Natal Portal →</button>
             </div>`;
             return;
         }
