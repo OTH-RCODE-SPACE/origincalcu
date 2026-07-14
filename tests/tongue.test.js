@@ -51,7 +51,7 @@ describe('Law 2 — narration quotes, never paraphrases', () => {
     });
 
     test('dissonance medicine passes through untouched', () => {
-        const self = selfReading(manila, { tempo: 'initiating' });
+        const self = selfReading(manila, { 'attested-tempo': 'initiating' });
         const d = self.findings.find(f => f.kind === 'dissonance');
         expect(d).toBeTruthy();
         expect(d.narration.medicine).toBe(d.medicine);
@@ -75,14 +75,14 @@ describe('Narration is additive and opt-in on reading/1', () => {
 
 describe('The verbs keep their jurisdiction', () => {
     test('testimony that matches the chart is in tune', () => {
-        const self = selfReading(manila, { tempo: 'adapting' });
+        const self = selfReading(manila, { 'attested-tempo': 'adapting' });
         const r = self.findings.find(f => f.kind === 'resonance' && f.axis === 'tempo');
         expect(r.narration.line).toContain('You say:');
         expect(r.narration.line).toContain('in tune with');
     });
 
     test('testimony that opposes the chart beats against it, testimony first', () => {
-        const self = selfReading(manila, { tempo: 'initiating' });
+        const self = selfReading(manila, { 'attested-tempo': 'initiating' });
         const d = self.findings.find(f => f.kind === 'dissonance' && f.axis === 'tempo');
         expect(d.narration.line).toContain('beats against');
         expect(d.narration.line.indexOf('You say:')).toBeLessThan(d.narration.line.indexOf('beats against'));

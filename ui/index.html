@@ -539,20 +539,22 @@
                     <div>
                         <h2 class="text-3xl font-bold text-white">✦ The Journey</h2>
                         <p class="view-alias">the Initiation</p>
-                        <p class="text-gray-500 mt-1">Four directions: arrive in the East, choose in the South, read in the West, return in the North.</p>
+                        <p class="text-gray-500 mt-1">Arrive in the East, choose in the South, read in the West, turn inward at the Center, return in the North.</p>
                     </div>
                 </div>
 
                 <!-- Progress rail -->
                 <p id="journeyProgress" class="text-xs uppercase tracking-[0.25em] text-purple-300/70 mb-2">Step 1 of 4 · East — arrive</p>
-                <div class="flex items-center gap-3 max-w-2xl">
+                <div class="flex items-center gap-3 max-w-3xl">
                     <div class="flex flex-col items-center gap-1"><div id="rail-1" class="rail-dot active">🌅</div><span class="text-xs text-gray-500">East</span></div>
                     <div id="railline-1" class="rail-line"></div>
                     <div class="flex flex-col items-center gap-1"><div id="rail-2" class="rail-dot">🔥</div><span class="text-xs text-gray-500">South</span></div>
                     <div id="railline-2" class="rail-line"></div>
                     <div class="flex flex-col items-center gap-1"><div id="rail-3" class="rail-dot">📖</div><span class="text-xs text-gray-500">West</span></div>
                     <div id="railline-3" class="rail-line"></div>
-                    <div class="flex flex-col items-center gap-1"><div id="rail-4" class="rail-dot">🕸️</div><span class="text-xs text-gray-500">North</span></div>
+                    <div class="flex flex-col items-center gap-1"><div id="rail-4" class="rail-dot">◉</div><span class="text-xs text-gray-500">Center</span></div>
+                    <div id="railline-4" class="rail-line"></div>
+                    <div class="flex flex-col items-center gap-1"><div id="rail-5" class="rail-dot">🕸️</div><span class="text-xs text-gray-500">North</span></div>
                 </div>
 
                 <!-- Step 1 · EAST — The Seeker -->
@@ -591,13 +593,22 @@
                     </div>
                 </div>
 
-                <!-- Step 4 · NORTH — The Constellation -->
+                <!-- Step 4 · CENTER — The Weaver's Account (interview) -->
                 <div id="journey-4" class="journey-step">
+                    <div class="glow-card max-w-2xl space-y-5">
+                        <h3 class="text-xl font-semibold text-white">◉ The Center — the codex asks you</h3>
+                        <p class="text-gray-500 text-sm">The wheel turns inward. A few plain questions — the codex holds each answer against the sky, honestly. Answer or skip freely; nothing here is graded, and you can change any of it later.</p>
+                        <div id="jInterview"></div>
+                    </div>
+                </div>
+
+                <!-- Step 5 · NORTH — The Constellation -->
+                <div id="journey-5" class="journey-step">
                     <div class="glow-card space-y-4">
                         <h3 class="text-xl font-semibold text-white">🕸️ North — The return to all our relations</h3>
                         <div id="jNameReveal"></div>
                         <p id="jNorthNote" class="text-gray-500 text-sm"></p>
-                        <button id="jSelfAttestedLink" onclick="switchView('dashboard')" class="hidden text-xs text-purple-300/80 hover:text-purple-200 underline">🪞 Answer 5 questions about yourself, on the Observatory →</button>
+                        <button id="jSelfAttestedLink" onclick="switchView('dashboard')" class="hidden text-xs text-purple-300/80 hover:text-purple-200 underline">🪞 Revisit your Account anytime on the Observatory →</button>
                         <div id="jGraphHost" class="w-full" style="height:420px;"></div>
                         <div class="flex gap-3">
                             <button onclick="startJourney()" class="flex-1 py-3 bg-gray-800 border border-gray-700 text-gray-300 rounded-2xl font-medium hover:bg-gray-700 transition-all">⊕ Another journey</button>

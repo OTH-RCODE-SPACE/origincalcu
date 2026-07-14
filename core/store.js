@@ -12,6 +12,7 @@
 
 import { admin } from './supabase.js';
 import { computeBlueprint, pairBond, formatBondSummary, normalizeGroups } from './profile.js';
+import { questionByKey } from './language/attested.js';
 import { cosmicCoordinate } from './coordinate.js';
 import { buildBookMarkdown } from './weave.js';
 import { renderOdyssey, renderRelationsChapter } from '../api/interpret.js';
@@ -181,6 +182,37 @@ export async function setRelation(accountId, name, relation) {
     }
     const rows = await rawRows(accountId);
     return rows.map(r => ({ name: r.name, relation: r.relation }));
+}
+
+/**
+ * The Weaver's Account testimony, stored under the profile's `computed` jsonb
+ * (survives reweave, which preserves existing computed keys). Keyed by each
+ * question's unique key, mirroring the filesystem frontmatter path.
+ */
+export async function readAttested(accountId, name) {
+    const { data } = await admin().from(TABLE)
+        .select('computed').eq('account_id', accountId).eq('name', name).maybeSingle();
+    return data?.computed?.attested || {};
+}
+
+export async function setAttested(accountId, name, key, value) {
+    const q = questionByKey(key);
+    if (!q) throw new Error(`Unknown attested question "${key}"`);
+    if (value != null && !q.options.some(o => o.value === value)) {
+        throw new Error(`Unknown value "${value}" for question "${key}"`);
+    }
+    const db = admin();
+    const { data, error: selErr } = await db.from(TABLE)
+        .select('id, computed').eq('account_id', accountId).eq('name', name).maybeSingle();
+    if (selErr) throw new Error(`store.setAttested(lookup): ${selErr.message}`);
+    if (!data) throw new Error(`No profile named "${name}" in the vault`);
+    const attested = { ...(data.computed?.attested || {}) };
+    if (value == null) delete attested[key];
+    else attested[key] = value;
+    const computed = { ...(data.computed || {}), attested };
+    const { error } = await db.from(TABLE).update({ computed }).eq('id', data.id);
+    if (error) throw new Error(`store.setAttested: ${error.message}`);
+    return attested;
 }
 
 /** Set a person's custom groups (arbitrary tags). Returns the cleaned groups. */

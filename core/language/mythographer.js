@@ -269,11 +269,11 @@ function inquiryFor(theme, top, coord) {
     if (theme === 'The Confirmed Self' || theme === 'The Forge') {
         const axis = (theme === 'The Forge' ? top?.dissonance : top?.resonance)?.axis;
         const q = ATTEST_BY_AXIS[axis];
-        return q ? { kind: 'attest', axis, question: q.question, options: q.options } : null;
+        return q ? { kind: 'attest', axis, key: q.key, question: q.question, options: q.options } : null;
     }
     if (theme === 'The Tide') {
         const q = ATTEST_BY_AXIS['rhythm'];
-        return q ? { kind: 'attest', axis: 'rhythm', question: q.question, options: q.options } : null;
+        return q ? { kind: 'attest', axis: 'rhythm', key: q.key, question: q.question, options: q.options } : null;
     }
     if (theme === 'The Instrument') {
         const gift = coord?.bodies?.sun?.spine?.geneKey?.gift;

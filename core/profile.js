@@ -576,11 +576,11 @@ function upsertFrontmatterLine(text, key, value) {
  * with what someone says about themselves. Same enumerated-value contract as
  * every other claim: only a value from that question's options is accepted.
  */
-export function setAttested(name, axis, value) {
-    const q = ATTESTED_QUESTIONS.find(x => x.axis === axis);
-    if (!q) throw new Error(`Unknown attested axis "${axis}"`);
+export function setAttested(name, key, value) {
+    const q = ATTESTED_QUESTIONS.find(x => x.key === key);
+    if (!q) throw new Error(`Unknown attested question "${key}"`);
     if (value != null && !q.options.some(o => o.value === value)) {
-        throw new Error(`Unknown value "${value}" for axis "${axis}"`);
+        throw new Error(`Unknown value "${value}" for question "${key}"`);
     }
     const file = path.join(peopleDir(), `${sanitize(name)}.md`);
     if (!fs.existsSync(file)) throw new Error(`No profile named "${name}" in the vault`);
@@ -588,13 +588,13 @@ export function setAttested(name, axis, value) {
     return readAttested(name);
 }
 
-/** A person's currently-answered attested questions, as { axis: value }. */
+/** A person's currently-answered attested questions, as { key: value }. */
 export function readAttested(name) {
     const file = path.join(peopleDir(), `${sanitize(name)}.md`);
     if (!fs.existsSync(file)) return {};
     const f = parseFrontmatter(fs.readFileSync(file, 'utf-8'));
     const out = {};
-    for (const q of ATTESTED_QUESTIONS) if (f[q.key]) out[q.axis] = f[q.key];
+    for (const q of ATTESTED_QUESTIONS) if (f[q.key]) out[q.key] = f[q.key];
     return out;
 }
 

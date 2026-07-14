@@ -19,6 +19,8 @@ import {
     weaveProfile,
     listBooks as fsListBooks,
     readBook as fsReadBook,
+    readAttested as fsReadAttested,
+    setAttested as fsSetAttested,
 } from './profile.js';
 import {
     readJournal as fsReadJournal,
@@ -40,6 +42,8 @@ function storeVault(accountId) {
         setGroups: (name, groups) => store.setGroups(accountId, name, groups),
         deletePerson: (name) => store.deletePerson(accountId, name),
         reweave: () => store.reweaveBonds(accountId),
+        getAttested: (name) => store.readAttested(accountId, name),
+        setAttested: (name, key, value) => store.setAttested(accountId, name, key, value),
         // Every person in the account has a Book of Origin, generated on read
         // from their stored birth data (no files written server-side).
         listBooks: async () => (await store.listPeople(accountId)).map(p => p.name),
@@ -75,6 +79,8 @@ function legacyVault() {
         setGroups: async (name, groups) => fsSetGroups(name, groups),
         deletePerson: async () => { throw new Error('Delete is not supported in legacy single-vault mode.'); },
         reweave: async () => reweaveAllBonds(),
+        getAttested: async (name) => fsReadAttested(name),
+        setAttested: async (name, key, value) => fsSetAttested(name, key, value),
         listBooks: async () => fsListBooks(),
         readBook: async (name) => fsReadBook(name),
         getJournal: async (date) => fsReadJournal(date),

@@ -24,7 +24,7 @@ describe('Attested claims', () => {
     });
 
     test('an answered question becomes a claim on its axis, sourced from the weaver', () => {
-        const claims = attestedClaims({ tempo: 'initiating' });
+        const claims = attestedClaims({ 'attested-tempo': 'initiating' });
         expect(claims.length).toBe(1);
         expect(claims[0].axis).toBe('tempo');
         expect(claims[0].value).toBe('initiating');
@@ -34,17 +34,25 @@ describe('Attested claims', () => {
     });
 
     test('an unrecognized value for a question is silently ignored (never a bad claim)', () => {
-        expect(attestedClaims({ tempo: 'sideways' })).toEqual([]);
+        expect(attestedClaims({ 'attested-tempo': 'sideways' })).toEqual([]);
     });
 
-    test('every question has at least two enumerated options and a unique axis', () => {
-        const axes = new Set();
+    test('two questions may share an axis; answers are keyed by unique question key', () => {
+        // element-seen and element (home) both probe the element axis.
+        const claims = attestedClaims({ 'attested-element': 'Water', 'attested-element-seen': 'Fire' });
+        expect(claims.length).toBe(2);
+        expect(claims.every(c => c.axis === 'element')).toBe(true);
+        expect(claims.map(c => c.value).sort()).toEqual(['Fire', 'Water']);
+    });
+
+    test('every question has at least two options and a unique key', () => {
+        const keys = new Set();
         for (const q of ATTESTED_QUESTIONS) {
             expect(q.options.length).toBeGreaterThanOrEqual(2);
-            expect(axes.has(q.axis)).toBe(false);
-            axes.add(q.axis);
+            expect(q.key).toBeTruthy();
+            expect(keys.has(q.key)).toBe(false);
+            keys.add(q.key);
         }
-        expect(ATTESTED_QUESTIONS.length).toBeLessThanOrEqual(6);
     });
 });
 
@@ -56,7 +64,7 @@ describe('Self reading: testimony meets the sky', () => {
     });
 
     test('testimony that matches the chart confirms — a resonance with mixed provenance', () => {
-        const self = selfReading(manila, { tempo: 'adapting' });
+        const self = selfReading(manila, { 'attested-tempo': 'adapting' });
         const f = self.findings.find(x => x.kind === 'resonance' && x.axis === 'tempo' && x.value === 'adapting');
         expect(f).toBeTruthy();
         expect(f.sources).toContain('weaver');
@@ -66,7 +74,7 @@ describe('Self reading: testimony meets the sky', () => {
     });
 
     test('testimony that opposes the chart clashes — a dissonance naming both poles', () => {
-        const self = selfReading(manila, { tempo: 'initiating' });
+        const self = selfReading(manila, { 'attested-tempo': 'initiating' });
         const f = self.findings.find(x => x.kind === 'dissonance' && x.axis === 'tempo');
         expect(f).toBeTruthy();
         expect(f.poles.sort()).toEqual(['adapting', 'initiating']);
@@ -75,7 +83,7 @@ describe('Self reading: testimony meets the sky', () => {
     });
 
     test('every self-reading finding involves testimony (chart-only pairs are excluded)', () => {
-        const self = selfReading(manila, { tempo: 'initiating', element: 'Fire' });
+        const self = selfReading(manila, { 'attested-tempo': 'initiating', 'attested-element': 'Fire' });
         for (const f of self.findings) expect(f.sources).toContain('weaver');
     });
 
@@ -103,23 +111,26 @@ describe('Attested storage on a person profile', () => {
     });
 
     test('setAttested writes a valid answer and readAttested reads it back', () => {
-        setAttested('Test Weaver', 'tempo', 'sustaining');
-        expect(readAttested('Test Weaver')).toEqual({ tempo: 'sustaining' });
+        setAttested('Test Weaver', 'attested-tempo', 'sustaining');
+        expect(readAttested('Test Weaver')).toEqual({ 'attested-tempo': 'sustaining' });
     });
 
-    test('setAttested rejects an axis or value outside the enumerated set', () => {
-        expect(() => setAttested('Test Weaver', 'not-an-axis', 'x')).toThrow();
-        expect(() => setAttested('Test Weaver', 'tempo', 'sideways')).toThrow();
+    test('setAttested rejects a question key or value outside the enumerated set', () => {
+        expect(() => setAttested('Test Weaver', 'not-a-question', 'x')).toThrow();
+        expect(() => setAttested('Test Weaver', 'attested-tempo', 'sideways')).toThrow();
     });
 
     test('setAttested with null clears the answer', () => {
-        setAttested('Test Weaver', 'tempo', null);
-        expect(readAttested('Test Weaver').tempo).toBeUndefined();
+        setAttested('Test Weaver', 'attested-tempo', null);
+        expect(readAttested('Test Weaver')['attested-tempo']).toBeUndefined();
     });
 
-    test('multiple axes accumulate independently', () => {
-        setAttested('Test Weaver', 'tempo', 'initiating');
-        setAttested('Test Weaver', 'element', 'Water');
-        expect(readAttested('Test Weaver')).toEqual({ tempo: 'initiating', element: 'Water' });
+    test('multiple questions accumulate independently, including two on one axis', () => {
+        setAttested('Test Weaver', 'attested-tempo', 'initiating');
+        setAttested('Test Weaver', 'attested-element', 'Water');
+        setAttested('Test Weaver', 'attested-element-seen', 'Fire');
+        expect(readAttested('Test Weaver')).toEqual({
+            'attested-tempo': 'initiating', 'attested-element': 'Water', 'attested-element-seen': 'Fire',
+        });
     });
 });

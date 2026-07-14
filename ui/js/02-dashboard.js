@@ -300,8 +300,8 @@ function renderAttested(data) {
             <div class="text-sm text-gray-300 mb-1.5">${esc(q.question)}</div>
             <div class="flex flex-wrap gap-1.5">
                 ${q.options.map(o => {
-                    const active = answered[q.axis] === o.value;
-                    return `<button onclick="answerAttested('${q.axis}','${o.value}')" class="px-3 py-1.5 rounded-full text-xs border transition-all ${active ? 'bg-purple-600 text-white border-purple-500' : 'bg-gray-800 text-gray-400 border-gray-700 hover:border-purple-500/40'}">${esc(o.label)}</button>`;
+                    const active = answered[q.key] === o.value;
+                    return `<button onclick="answerAttested('${q.key}','${o.value}')" class="px-3 py-1.5 rounded-full text-xs border transition-all ${active ? 'bg-purple-600 text-white border-purple-500' : 'bg-gray-800 text-gray-400 border-gray-700 hover:border-purple-500/40'}">${esc(o.label)}</button>`;
                 }).join('')}
             </div>
         </div>`).join('');
@@ -323,17 +323,17 @@ function renderAttested(data) {
         </div>` : '';
     host.innerHTML = `<div class="glow-card mb-6">
         <div class="text-[10px] uppercase tracking-[0.2em] text-purple-300/70 mb-1">🪞 The Weaver's Account</div>
-        <p class="text-xs text-gray-500 mb-3">Five quick questions — the codex compares what you say with what the sky says, honestly. Skip any of them; nothing here changes anything else.</p>
+        <p class="text-xs text-gray-500 mb-3">A few plain questions — the codex compares what you say with what the sky says, honestly. Skip any of them; nothing here changes anything else.</p>
         <div class="space-y-3">${questions}</div>
         ${findingsBlock}
     </div>`;
 }
 
-async function answerAttested(axis, value) {
+async function answerAttested(key, value) {
     try {
         const res = await fetch('/api/attested', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ axis, value }),
+            body: JSON.stringify({ key, value }),
         });
         const data = await res.json();
         if (data.ok) { renderAttested(data); loadFirstRunArc(); }

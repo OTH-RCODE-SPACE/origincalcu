@@ -16,7 +16,7 @@ import { coordinateNow, transits } from '../core/compare.js';
 import { readingFromCoordinate, readingFromPair, synthesisReading, weatherReading, selfReading, pairWeather, bondEchoes } from '../core/reading.js';
 import { bondMemory } from '../core/language/bond.js';
 import { weaveBookOfOrigin } from '../core/weave.js';
-import { RELATIONS, setAttested, readAttested, weaveProfile, reweaveAllBonds } from '../core/profile.js';
+import { RELATIONS, weaveProfile, reweaveAllBonds } from '../core/profile.js';
 import { ATTESTED_QUESTIONS } from '../core/language/attested.js';
 import { isConfigured, accountFromToken, publicConfig, admin as supabaseAdmin } from '../core/supabase.js';
 import { vaultFor } from '../core/vault-access.js';
@@ -1120,10 +1120,10 @@ const handler = {
                     return new Response(JSON.stringify({ ok: false, reason: 'no-self', error: 'Weave a Self with a birth date to answer the Weaver\'s Account.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
                 }
                 if (req.method === 'POST') {
-                    const { axis, value } = await req.json();
-                    setAttested(self.name, axis, value ?? null);
+                    const { key, value } = await req.json();
+                    await vault.setAttested(self.name, key, value ?? null);
                 }
-                const answered = readAttested(self.name);
+                const answered = await vault.getAttested(self.name);
                 const coordinate = cosmicCoordinate(self.date, self.time || '12:00', self.anchorCity || self.birthplace || null, self.anchorTz ?? 0);
                 const self_ = selfReading(coordinate, answered);
                 return new Response(JSON.stringify({ ok: true, questions: ATTESTED_QUESTIONS, answered, findings: self_.findings }), { headers: { 'Content-Type': 'application/json' } });

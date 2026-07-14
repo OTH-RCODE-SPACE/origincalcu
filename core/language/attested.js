@@ -17,9 +17,15 @@ import { claim } from './claim.js';
 const WEIGHT = 0.4;
 
 /**
- * Five questions, each mapped to one existing axis so no new detector logic
- * is needed — the existing resonance/dissonance machinery does the rest the
- * moment testimony and a computed claim share an axis and value.
+ * The interview — plain questions, each mapped to one existing axis so no new
+ * detector logic is needed: the resonance/dissonance machinery does the rest
+ * the moment testimony and a computed claim share an axis and value.
+ *
+ * Answers are stored and read by each question's unique `key`, not by axis, so
+ * more than one question may probe the same axis from a different angle (your
+ * inner "home" element vs. the element others first feel). Where two answers
+ * agree with the chart, the resonance deepens; where they diverge, the reading
+ * surfaces the honest tension.
  */
 export const ATTESTED_QUESTIONS = [
     {
@@ -97,13 +103,66 @@ export const ATTESTED_QUESTIONS = [
             { value: '9', label: '9 — the Peacemaker (easy, self-forgetting)' },
         ],
     },
+    {
+        // A second element facet — not the state that feels like home (above),
+        // but the one others meet first. Same axis, different angle.
+        axis: 'element',
+        key: 'attested-element-seen',
+        question: 'When someone first meets you, which element do they feel?',
+        options: [
+            { value: 'Fire', label: 'Fire — heat, drive, a spark' },
+            { value: 'Earth', label: 'Earth — solidity, calm, presence' },
+            { value: 'Air', label: 'Air — quickness, wit, ideas' },
+            { value: 'Water', label: 'Water — warmth, depth, feeling' },
+        ],
+    },
+    {
+        // A second tempo facet — not what you do when something matters, but
+        // your first move when a plan breaks. Reveals default-under-pressure.
+        axis: 'tempo',
+        key: 'attested-tempo-broken',
+        question: 'When a plan falls apart, what is your first move?',
+        options: [
+            { value: 'initiating', label: 'Force a new way through' },
+            { value: 'sustaining', label: 'Hold steady and keep going' },
+            { value: 'adapting', label: 'Bend, and find the opening' },
+        ],
+    },
+    {
+        // Numerology / tarot / life-path all claim the number axis; a single
+        // "companion number" meets them the way the Enneagram type does.
+        axis: 'number',
+        key: 'attested-number-life',
+        question: 'Is there a single number that has quietly followed you through your life?',
+        options: [
+            { value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' },
+            { value: '4', label: '4' }, { value: '5', label: '5' }, { value: '6', label: '6' },
+            { value: '7', label: '7' }, { value: '8', label: '8' }, { value: '9', label: '9' },
+        ],
+    },
+    {
+        // A second direction facet — Q4 asks what you face now; this asks where
+        // you are walking this season. Meets the season/day-sign direction claim.
+        axis: 'direction',
+        key: 'attested-direction-walking',
+        question: 'Which way are you walking this season of your life?',
+        options: [
+            { value: 'East', label: 'Toward a dawn — something new' },
+            { value: 'South', label: 'Into the noon — being fully seen' },
+            { value: 'West', label: 'Toward the dusk — gathering the harvest' },
+            { value: 'North', label: 'Into the dark — quiet and rest' },
+        ],
+    },
 ];
 
-/** Claims from a person's answered questions: { axis: value } → claim atoms. */
+/** Look up a question by its unique key. */
+export const questionByKey = (key) => ATTESTED_QUESTIONS.find(q => q.key === key) || null;
+
+/** Claims from a person's answered questions: { key: value } → claim atoms. */
 export function attestedClaims(answers = {}) {
     const out = [];
     for (const q of ATTESTED_QUESTIONS) {
-        const value = answers[q.axis];
+        const value = answers[q.key];
         if (!value) continue;
         const opt = q.options.find(o => o.value === value);
         if (!opt) continue;

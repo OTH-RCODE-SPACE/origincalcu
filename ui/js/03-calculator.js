@@ -150,7 +150,7 @@ function renderInquiry(inq) {
         </div>`;
     }
     const opts = inq.options.map(o =>
-        `<button onclick="answerInquiry('${inq.axis}','${_escAttr(o.value)}',this)" class="text-xs px-3 py-1.5 rounded-full bg-purple-900/30 text-purple-200 border border-purple-500/30 hover:bg-purple-900/60 transition-all">${_escHtml(o.label)}</button>`).join(' ');
+        `<button onclick="answerInquiry('${inq.key}','${_escAttr(o.value)}',this)" class="text-xs px-3 py-1.5 rounded-full bg-purple-900/30 text-purple-200 border border-purple-500/30 hover:bg-purple-900/60 transition-all">${_escHtml(o.label)}</button>`).join(' ');
     return `<div class="mt-4 pt-3 border-t border-gray-800/60">
         <p class="text-sm text-indigo-100/70 italic mb-2">❔ ${q}</p>
         <div class="flex flex-wrap gap-1.5">${opts}</div>
@@ -158,13 +158,13 @@ function renderInquiry(inq) {
     </div>`;
 }
 
-async function answerInquiry(axis, value, btn) {
+async function answerInquiry(key, value, btn) {
     const wrap = btn.closest('div').parentElement;
     const ack = wrap.querySelector('.inquiry-ack');
     try {
         const res = await fetch('/api/attested', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ axis, value }),
+            body: JSON.stringify({ key, value }),
         });
         const data = await res.json();
         wrap.querySelectorAll('button').forEach(b => b.classList.remove('ring-2', 'ring-purple-400'));
