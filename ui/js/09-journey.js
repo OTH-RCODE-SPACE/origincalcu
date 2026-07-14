@@ -6,6 +6,10 @@ let jState = {};
 function startJourney(asSelf = false) {
     jState = {};
     switchView('journey');
+    renderBirthFieldsOnce('journeyFields', {
+        name: 'jName', relation: 'jRelation', date: 'jDate', time: 'jTime',
+        city: 'jCity', tz: 'jTimezone', tzDisplay: 'jTzOffsetDisplay',
+    }, { relation: true, namePlaceholder: "The seeker's name" });
     populateTimezoneDropdown('jTimezone', 'jTzOffsetDisplay', 'jDate', 'jCity');
     loadJourneySystems();
     // The threshold: a first-run auto-launch is the weaver's own journey —

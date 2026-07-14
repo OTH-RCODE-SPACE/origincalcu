@@ -139,7 +139,10 @@
                     <span class="w-5 text-center shrink-0 ml-[19px]">✺</span><span class="nav-label-wrap"><span>Systems</span><span class="nav-alias">the Seven Traditions</span></span>
                 </button>
                 <button onclick="switchView('people')" id="nav-people" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
-                    <span class="nav-chapter">III</span><span class="w-5 text-center shrink-0">🫂</span><span class="nav-label-wrap"><span>People</span><span class="nav-alias">the Circle &amp; the Living Weave</span></span>
+                    <span class="nav-chapter">III</span><span class="w-5 text-center shrink-0">🫂</span><span class="nav-label-wrap"><span>People</span><span class="nav-alias">the Circle</span></span>
+                </button>
+                <button onclick="switchView('connect')" id="nav-connect" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
+                    <span class="w-5 text-center shrink-0 ml-[19px]">🔗</span><span class="nav-label-wrap"><span>Connect</span><span class="nav-alias">the Living Weave</span></span>
                 </button>
                 <button onclick="startJourney()" id="nav-journey" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium nav-inactive transition-all">
                     <span class="nav-chapter">✦</span><span class="w-5 text-center shrink-0">🌅</span><span class="nav-label-wrap"><span>The Journey</span><span class="nav-alias">the Initiation</span></span>
@@ -337,52 +340,8 @@
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     <div class="lg:col-span-1 glow-card">
                         <h3 class="text-lg font-semibold text-white mb-6">Birth Coordinates</h3>
-                        <div class="space-y-5">
-                            <div class="grid grid-cols-3 gap-3">
-                                <div class="col-span-2">
-                                    <label class="block text-sm font-medium text-gray-400 mb-2">Name</label>
-                                    <input type="text" id="calcName" placeholder="Enter name" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-400 mb-2">Relation</label>
-                                    <select id="calcRelation" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
-                                        <option value="">—</option>
-                                        <option>Self</option><option>Father</option><option>Mother</option><option>Sister</option><option>Brother</option><option>Lover</option><option>Friend</option><option>Colleague</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-400 mb-2">Birth Date</label>
-                                <input type="date" id="birthDate" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
-                            </div>
-                            <div class="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-400 mb-2">Birth Time</label>
-                                    <input type="time" id="birthTime" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-400 mb-2">Gender <span class="text-xs text-red-400/60 font-normal">· for 大運</span></label>
-                                    <select id="calcGender" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
-                                        <option value="">—</option>
-                                        <option value="male">Male</option>
-                                        <option value="female">Female</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-400 mb-2">City of Birth</label>
-                                <input type="text" id="city" placeholder="e.g. New York" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-400 mb-2">Timezone <span class="text-xs text-emerald-400/70 font-normal">· auto from city</span></label>
-                                <div class="w-full p-3 rounded-xl bg-gray-800/60 border border-gray-700 flex items-center justify-between gap-2">
-                                    <span id="tzOffsetDisplay" class="text-sm text-gray-300 truncate">Type a city above…</span>
-                                    <button type="button" onclick="toggleManualTz('timezone')" class="text-xs text-purple-400 hover:text-purple-300 shrink-0 whitespace-nowrap">set manually</button>
-                                </div>
-                                <div id="timezoneManualWrap" class="hidden mt-2">
-                                    <div id="timezoneCombo"></div>
-                                </div>
-                            </div>
+                        <div id="portalSingleFields"></div>
+                        <div class="space-y-5 mt-5">
                             <div>
                                 <label class="block text-sm font-medium text-gray-400 mb-2">System of Systems</label>
                                 <p class="text-xs text-gray-600 mb-3">Choose which traditions write your book. The spine — gate = hexagram = Gene Key — is always woven.</p>
@@ -414,24 +373,14 @@
                             <select id="synAPerson" onchange="pickSynastryPerson('a', this.value)" class="w-full p-3 rounded-xl bg-gray-800 border border-purple-700/40 text-white focus:ring-2 focus:ring-purple-500 outline-none">
                                 <option value="">— Choose from People, or enter below —</option>
                             </select>
-                            <input type="text" id="synAName" placeholder="Name (optional)" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none">
-                            <div class="grid grid-cols-2 gap-3">
-                                <input type="date" id="synADate" class="p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
-                                <input type="time" id="synATime" class="p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
-                            </div>
-                            <input type="text" id="synACity" oninput="synTz.a=null" placeholder="City of birth" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                            <div id="synAFields"></div>
                         </div>
                         <div class="glow-card space-y-4">
                             <h3 class="text-lg font-semibold text-orange-300">Person B</h3>
                             <select id="synBPerson" onchange="pickSynastryPerson('b', this.value)" class="w-full p-3 rounded-xl bg-gray-800 border border-orange-700/40 text-white focus:ring-2 focus:ring-orange-500 outline-none">
                                 <option value="">— Choose from People, or enter below —</option>
                             </select>
-                            <input type="text" id="synBName" placeholder="Name (optional)" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-orange-500 outline-none">
-                            <div class="grid grid-cols-2 gap-3">
-                                <input type="date" id="synBDate" class="p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
-                                <input type="time" id="synBTime" class="p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
-                            </div>
-                            <input type="text" id="synBCity" oninput="synTz.b=null" placeholder="City of birth" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
+                            <div id="synBFields"></div>
                         </div>
                     </div>
                     <div class="flex items-center justify-center gap-3 flex-wrap">
@@ -611,43 +560,7 @@
                     <div class="glow-card max-w-2xl space-y-5">
                         <h3 class="text-xl font-semibold text-white">🌅 East — The Seeker arrives</h3>
                         <p class="text-gray-500 text-sm">Every codex begins with a coordinate: who, when, where.</p>
-                        <div class="grid grid-cols-3 gap-3">
-                            <div class="col-span-2">
-                                <label class="block text-sm text-gray-400 mb-2">Name</label>
-                                <input type="text" id="jName" placeholder="The seeker's name" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-sm text-gray-400 mb-2">Relation to you</label>
-                                <select id="jRelation" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
-                                    <option value="">—</option>
-                                    <option>Self</option><option>Father</option><option>Mother</option><option>Sister</option><option>Brother</option><option>Lover</option><option>Friend</option><option>Colleague</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-sm text-gray-400 mb-2">Birth date</label>
-                                <input type="date" id="jDate" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-sm text-gray-400 mb-2">Birth time</label>
-                                <input type="time" id="jTime" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block text-sm text-gray-400 mb-2">City of birth</label>
-                            <input type="text" id="jCity" placeholder="e.g. Lagos" class="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-sm text-gray-400 mb-2">Timezone <span class="text-xs text-emerald-400/70">· auto from city</span></label>
-                            <div class="w-full p-3 rounded-xl bg-gray-800/60 border border-gray-700 flex items-center justify-between gap-2">
-                                <span id="jTzOffsetDisplay" class="text-sm text-gray-300 truncate">Type a city above…</span>
-                                <button type="button" onclick="toggleManualTz('jTimezone')" class="text-xs text-purple-400 hover:text-purple-300 shrink-0 whitespace-nowrap">set manually</button>
-                            </div>
-                            <div id="jTimezoneManualWrap" class="hidden mt-2">
-                                <div id="jTimezoneCombo"></div>
-                            </div>
-                        </div>
+                        <div id="journeyFields"></div>
                         <button onclick="journeyNext(2)" class="btn-primary w-full py-3 rounded-2xl font-bold">Walk South →</button>
                     </div>
                 </div>
@@ -748,14 +661,17 @@
                 <div id="peopleContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="text-gray-600 py-8">Loading people...</div>
                 </div>
+            </div>
 
-                <!-- ═══ CONNECT — the social layer, folded into People; revealed once signed in ═══ -->
-                <div id="connectSection" class="hidden space-y-6 pt-6 mt-2 border-t border-gray-800">
-                    <div>
-                        <h3 class="text-2xl font-bold text-white">🔗 Connect <span class="text-sm font-normal italic ml-1" style="color:var(--ink-faint)">the Living Weave</span></h3>
-                        <p class="text-gray-500 text-sm">Find other weavers, bond your circles, and talk.</p>
-                    </div>
+            <!-- ═══ CONNECT (the Living Weave) ═══ -->
+            <div id="view-connect" class="hidden space-y-8 fade-in">
+                <h2 class="text-3xl font-bold text-white">🔗 Connect</h2>
+                <p class="view-alias">the Living Weave</p>
+                <p class="text-gray-500">Find other weavers, bond your circles, and talk.</p>
 
+                <p id="connectSignedOut" class="hidden text-gray-500 text-sm">Sign in to find other weavers and bond your circles.</p>
+
+                <div id="connectSection" class="hidden space-y-6">
                     <div class="glow-card">
                         <div class="text-xs uppercase tracking-widest text-gray-500 mb-2">Find people</div>
                         <input id="connectSearchInput" oninput="connectSearchDebounced(this.value)" placeholder="🔍 search by name…"

@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════
 // NAVIGATION
 // ══════════════════════════════════════════════════
-const views = ['dashboard', 'portal', 'systems', 'journey', 'people', 'daybook', 'lore', 'forge', 'profiles', 'settings'];
+const views = ['dashboard', 'portal', 'systems', 'journey', 'people', 'connect', 'daybook', 'lore', 'forge', 'profiles', 'settings'];
 
 function switchView(view) {
     views.forEach(v => {
@@ -14,7 +14,8 @@ function switchView(view) {
     });
     if (view === 'dashboard') loadDashboard();
     if (view === 'profiles') loadBooks();
-    if (view === 'people') { loadPeople(); loadConnect(); }   // Connect is folded into People
+    if (view === 'people') loadPeople();
+    if (view === 'connect') loadConnect();
     if (view === 'settings') loadSettings();
     if (view === 'portal') portalTab('single');              // default to the single-chart tab
     if (view === 'systems') loadSystems();
@@ -39,8 +40,18 @@ function portalTab(tab) {
     };
     setStyle('portalTabSingle', single);
     setStyle('portalTabBond', !single);
-    if (single) { loadSystemSelector(); populateTimezoneDropdown(); }
-    else loadSynastryPeople();
+    if (single) {
+        renderBirthFieldsOnce('portalSingleFields', {
+            name: 'calcName', relation: 'calcRelation', date: 'birthDate', time: 'birthTime',
+            gender: 'calcGender', city: 'city', tz: 'timezone', tzDisplay: 'tzOffsetDisplay',
+        }, { relation: true, gender: true });
+        loadSystemSelector();
+        populateTimezoneDropdown();
+    } else {
+        renderBirthFieldsOnce('synAFields', { name: 'synAName', date: 'synADate', time: 'synATime', city: 'synACity', cityOninput: 'synTz.a=null' }, { timezone: false, namePlaceholder: 'Name (optional)' });
+        renderBirthFieldsOnce('synBFields', { name: 'synBName', date: 'synBDate', time: 'synBTime', city: 'synBCity', cityOninput: 'synTz.b=null' }, { timezone: false, namePlaceholder: 'Name (optional)' });
+        loadSynastryPeople();
+    }
 }
 
 // Mobile sidebar drawer. open=true slides it in; false slides it out.
@@ -51,6 +62,79 @@ function toggleSidebar(open) {
     if (open === undefined) open = bar.classList.contains('-translate-x-full');
     bar.classList.toggle('-translate-x-full', !open);
     backdrop?.classList.toggle('hidden', !open);
+}
+
+// ══════════════════════════════════════════════════
+// SHARED BIRTH-COORDINATE FIELDS
+// ══════════════════════════════════════════════════
+// One field-set behind Portal Single, Journey step 1, and each side of Bond
+// Two — they differ only in which blocks they need and which ids their own
+// read/submit functions already expect (calculateOrigin, journeyNext/Weave,
+// runSynastry), so this renders markup only; every existing id is unchanged.
+const RELATION_OPTS_PERSON = ['Self', 'Father', 'Mother', 'Sister', 'Brother', 'Lover', 'Friend', 'Colleague'];
+const RELATION_OPTS_BOND = ['Lover', 'Friend', 'Colleague', 'Mother', 'Father', 'Sister', 'Brother', 'Self'];
+
+function birthCoordinateFieldsHTML(ids, opts = {}) {
+    const { relation = false, relationOptions = RELATION_OPTS_PERSON, gender = false, city = true, timezone = true, namePlaceholder = 'Enter name' } = opts;
+    const inputCls = 'w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all';
+    const label = (text, extra = '') => `<label class="block text-sm font-medium text-gray-400 mb-2">${text}${extra}</label>`;
+
+    let html = `<div class="grid grid-cols-3 gap-3">
+        <div class="${relation ? 'col-span-2' : 'col-span-3'}">
+            ${label('Name')}
+            <input type="text" id="${ids.name}" placeholder="${namePlaceholder}" class="${inputCls}">
+        </div>`;
+    if (relation) {
+        html += `<div>
+            ${label('Relation')}
+            <select id="${ids.relation}" class="${inputCls}">
+                <option value="">—</option>
+                ${relationOptions.map(r => `<option>${r}</option>`).join('')}
+            </select>
+        </div>`;
+    }
+    html += `</div>
+        <div class="grid grid-cols-2 gap-3">
+            <div>${label('Birth Date')}<input type="date" id="${ids.date}" class="${inputCls}"></div>
+            <div>${label('Birth Time')}<input type="time" id="${ids.time}" class="${inputCls}"></div>
+        </div>`;
+
+    if (gender) {
+        html += `<div>
+            ${label('Gender', ' <span class="text-xs text-red-400/60 font-normal">· for 大運</span>')}
+            <select id="${ids.gender}" class="${inputCls}">
+                <option value="">—</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+            </select>
+        </div>`;
+    }
+    if (city) {
+        const cityOninput = ids.cityOninput ? ` oninput="${ids.cityOninput}"` : '';
+        html += `<div>${label('City of Birth')}<input type="text" id="${ids.city}" placeholder="e.g. New York" class="${inputCls}"${cityOninput}></div>`;
+    }
+    if (timezone) {
+        html += `<div>
+            ${label('Timezone', ' <span class="text-xs text-emerald-400/70 font-normal">· auto from city</span>')}
+            <div class="w-full p-3 rounded-xl bg-gray-800/60 border border-gray-700 flex items-center justify-between gap-2">
+                <span id="${ids.tzDisplay}" class="text-sm text-gray-300 truncate">Type a city above…</span>
+                <button type="button" onclick="toggleManualTz('${ids.tz}')" class="text-xs text-purple-400 hover:text-purple-300 shrink-0 whitespace-nowrap">set manually</button>
+            </div>
+            <div id="${ids.tz}ManualWrap" class="hidden mt-2">
+                <div id="${ids.tz}Combo"></div>
+            </div>
+        </div>`;
+    }
+    return `<div class="space-y-5">${html}</div>`;
+}
+
+// Renders once per host — a guard so re-entering a view (portalTab, startJourney)
+// never wipes what the person already typed.
+function renderBirthFieldsOnce(hostId, ids, opts) {
+    const host = document.getElementById(hostId);
+    if (!host || host.dataset.rendered) return;
+    host.innerHTML = birthCoordinateFieldsHTML(ids, opts);
+    host.dataset.rendered = '1';
 }
 
 // ══════════════════════════════════════════════════

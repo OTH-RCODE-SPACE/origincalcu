@@ -266,10 +266,13 @@ const _avatar = (a) => a.avatar_url
 const _name = (a) => a.display_name || 'A weaver';
 
 async function loadConnect() {
-    // Connect is folded into the People view; its section only appears with an account.
+    // Connect has its own nav destination; its content only appears with an account,
+    // so a signed-out visitor sees a prompt instead of a blank page.
     const section = document.getElementById('connectSection');
-    if (!window.__AUTH?.session) { section?.classList.add('hidden'); return; }
+    const signedOut = document.getElementById('connectSignedOut');
+    if (!window.__AUTH?.session) { section?.classList.add('hidden'); signedOut?.classList.remove('hidden'); return; }
     section?.classList.remove('hidden');
+    signedOut?.classList.add('hidden');
     const data = await fetch('/api/connections').then(r => r.json()).catch(() => null);
     if (!data?.ok) return;
 
@@ -625,7 +628,7 @@ async function renderAccountChip() {
         </div>
         <button onclick="signOut()" class="mt-2 text-[11px] text-gray-500 hover:text-rose-300 underline">sign out</button>`;
     host.classList.remove('hidden');
-    document.getElementById('connectSection')?.classList.remove('hidden');  // Connect (folded into People) needs an account
+    document.getElementById('connectSection')?.classList.remove('hidden');  // pre-warm Connect's content for once they visit it
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
