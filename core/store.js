@@ -119,6 +119,14 @@ export async function upsertPerson(accountId, input) {
     if (!name) throw new Error('A name is required.');
     const { isoDate, anchor, anchored, fields } = computeBlueprint(input);
 
+    // computeBlueprint also emits nakshatra/moon_rashi/dasha_lord, but the
+    // profiles table has no columns for them — PostgREST 500s on an unknown
+    // column, which is what blocked every account-mode weave. Nothing reads
+    // them back (rowToPerson ignores them), so drop them here.
+    // ponytail: if listing ever needs to filter on these, add a migration for
+    // the three columns and map them in rowToPerson — until then they're dead weight.
+    const { nakshatra, moon_rashi, dasha_lord, ...columns } = fields;
+
     const row = {
         account_id: accountId,
         name,
@@ -128,7 +136,7 @@ export async function upsertPerson(accountId, input) {
         birthplace: input.city || null,
         anchor_city: anchor || null,
         anchored: anchored ? anchor : null,
-        ...fields,                 // kin, tone, nawal, hd_type, authority, sun_gate, moon_phase, anchor_tz, systems, resonances, dissonances
+        ...columns,                // kin, tone, nawal, hd_type, authority, sun_gate, moon_phase, anchor_tz, systems, resonances, dissonances
         relation: relation || null,
         linked_account_id: input.linkedAccountId || null,
         updated_at: new Date().toISOString(),

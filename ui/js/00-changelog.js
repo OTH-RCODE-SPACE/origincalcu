@@ -6,9 +6,17 @@
 // shown once — a first-ever visit is not "an update", so it's marked seen
 // silently instead of popping a wall of history at a stranger.
 
-const APP_VERSION = '0.6.2';
+const APP_VERSION = '0.6.3';
 
 const CHANGELOG = [
+    {
+        version: '0.6.3', date: '2026-07-14', title: 'The mending — weaving restored',
+        items: [
+            'Fixed a bug on the shared web app where weaving a new profile could fail outright with "Weaving failed" — a database mismatch was silently rejecting every save. New profiles weave cleanly again.',
+            'The birth-date form — wherever you enter it, starting your own journey, adding a person, or a bond\'s second half — is now the same form everywhere, so it behaves the same everywhere too.',
+            'Connect (finding and linking other weavers) now has its own place in the sidebar instead of living at the bottom of People.',
+        ],
+    },
     {
         version: '0.6.2', date: '2026-07-12', title: 'The Night Observatory',
         items: [

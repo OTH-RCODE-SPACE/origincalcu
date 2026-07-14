@@ -7,6 +7,21 @@ past entries.
 
 ## Releases
 
+## v0.6.3 — 2026-07-14 · The mending — weaving restored
+- Fixed a schema-drift bug where `store.upsertPerson` spread `computeBlueprint().fields`
+  straight into the Supabase `profiles` insert. The Vedic-depth pass (`c9fe4fe`) added
+  `nakshatra`/`moon_rashi`/`dasha_lord` to that fields object without a matching migration,
+  so PostgREST 500'd on the unknown columns — every account-mode weave failed with
+  "Weaving failed." `core/store.js` now drops those three keys before the insert (they were
+  write-only: `rowToPerson` never mapped them back, and nothing else reads them).
+- Added `tests/store-columns.test.js` — parses `supabase/migrations/*.sql` for the real
+  `profiles` columns and asserts every `computeBlueprint().fields` key either has one or is
+  explicitly in the dropped-list, so this drift class can't silently recur.
+- Includes the birth-form dedup + Connect nav entry from `fb6478d` (committed/pushed
+  previously, not yet released): Portal Single, Journey step 1, and Bond Two's cards now
+  share one field renderer; Connect moved to its own sidebar view.
+Commit: `pending` · Deploy: pending
+
 ## v0.6.2 — 2026-07-12 · The Night Observatory
 - Full visual retheme: styles.css tokens moved from the purple/glassmorphism
   palette to brass/star-blue/rubric; a `tailwind.config` remap in index.html
