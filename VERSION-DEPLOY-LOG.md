@@ -20,7 +20,7 @@ past entries.
 - Includes the birth-form dedup + Connect nav entry from `fb6478d` (committed/pushed
   previously, not yet released): Portal Single, Journey step 1, and Bond Two's cards now
   share one field renderer; Connect moved to its own sidebar view.
-Commit: `pending` · Deploy: pending
+Commit: `0aaa9dc` · Deploy: ✅ origin-codex-kunwari.fly.dev, 2026-07-14
 
 ## v0.6.2 — 2026-07-12 · The Night Observatory
 - Full visual retheme: styles.css tokens moved from the purple/glassmorphism
