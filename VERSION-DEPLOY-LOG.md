@@ -25,7 +25,7 @@ past entries.
 - The one-time onboarding threshold is now set the moment the Self is woven
   (entering the Center), not only at the old North step, so it can't
   re-trigger even if the interview is abandoned partway through.
-Commit: `pending` · Deploy: pending
+Commit: `568ccef` · Deploy: ✅ origin-codex-kunwari.fly.dev, 2026-07-15
 
 ## v0.6.3 — 2026-07-14 · The mending — weaving restored
 - Fixed a schema-drift bug where `store.upsertPerson` spread `computeBlueprint().fields`
