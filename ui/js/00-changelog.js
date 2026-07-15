@@ -6,9 +6,17 @@
 // shown once — a first-ever visit is not "an update", so it's marked seen
 // silently instead of popping a wall of history at a stranger.
 
-const APP_VERSION = '0.6.3';
+const APP_VERSION = '0.6.4';
 
 const CHANGELOG = [
+    {
+        version: '0.6.4', date: '2026-07-15', title: 'The Center — the codex asks you',
+        items: [
+            'The Journey (your first time weaving yourself) gains a new step: after your reading, the wheel turns inward and the codex asks you ten plain questions — one at a time — before you return North to your name. Each answer meets your chart live, right there.',
+            'The Weaver\'s Account (previously five quick questions on the Observatory) is now this same ten-question interview, reachable anytime — deeper self-portrait, same honest comparison against the sky.',
+            'Fixed a bug where those testimony answers silently failed to save on the shared web app — they now keep properly, every time.',
+        ],
+    },
     {
         version: '0.6.3', date: '2026-07-14', title: 'The mending — weaving restored',
         items: [

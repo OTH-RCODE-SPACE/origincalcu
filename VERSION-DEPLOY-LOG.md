@@ -7,6 +7,26 @@ past entries.
 
 ## Releases
 
+## v0.6.4 — 2026-07-15 · The Center — the codex asks you
+- Onboarding: PR #1 (`onboarding-center-interview`, merged as `d4cbb30`) folds
+  the Weaver's Account interview into the Journey as a new fifth step, the
+  Center, between West (the reading) and North (the name reveal). A Self
+  journey weaves first, then turns inward: the codex asks its questions one
+  per screen, each meeting the chart live as testimony. A third-party journey
+  skips the Center and weaves straight to North.
+- Expanded the interview from 6 to 10 axis-mapped questions (second
+  element/tempo facets, a life-companion number, a season-direction), keyed by
+  question key instead of axis so multiple questions can share one axis.
+- Fixed account-mode persistence: `/api/attested` now routes through the vault
+  façade instead of calling filesystem functions directly, so testimony
+  actually saves on the shipped Supabase site (previously silently discarded —
+  same divergence class as the v0.6.3 weave-failure bug). Stored in the
+  existing `computed` jsonb column — no migration.
+- The one-time onboarding threshold is now set the moment the Self is woven
+  (entering the Center), not only at the old North step, so it can't
+  re-trigger even if the interview is abandoned partway through.
+Commit: `pending` · Deploy: pending
+
 ## v0.6.3 — 2026-07-14 · The mending — weaving restored
 - Fixed a schema-drift bug where `store.upsertPerson` spread `computeBlueprint().fields`
   straight into the Supabase `profiles` insert. The Vedic-depth pass (`c9fe4fe`) added
