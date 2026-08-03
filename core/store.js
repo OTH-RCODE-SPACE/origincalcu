@@ -13,9 +13,11 @@
 import { admin } from './supabase.js';
 import { computeBlueprint, pairBond, formatBondSummary, normalizeGroups } from './profile.js';
 import { questionByKey } from './language/attested.js';
+import { mintOriginName, composeBookNarrative, buildRelationsPartII } from './language/compose.js';
+import { skeletonNarrative } from './language/book.js';
 import { cosmicCoordinate } from './coordinate.js';
 import { buildBookMarkdown } from './weave.js';
-import { renderOdyssey, renderRelationsChapter } from '../api/interpret.js';
+import { renderRelationsChapter } from '../api/interpret.js';
 
 const TABLE = 'profiles';
 
@@ -38,6 +40,14 @@ function rowToPerson(row) {
         authority: row.authority,
         sunGate: Number(row.sun_gate),
         moonPhase: row.moon_phase || null,
+        // The ORIGIN Name ceremony's result, composed at weave time by
+        // upsertPerson and kept in computed.book.named — flat fields here,
+        // matching the markdown vault's listPeople() shape (see rowToPerson's
+        // sibling in profile.js). null until the first weave completes.
+        originName: row.computed?.book?.named?.title || null,
+        originEpithet: row.computed?.book?.named?.epithet || null,
+        originEssence: row.computed?.book?.named?.essence || null,
+        namedBy: row.computed?.book?.named?.namedBy || null,
         relation: row.relation || null,
         groups: Array.isArray(row.groups) ? row.groups : [],
         isSelf: !!row.is_self,
@@ -77,8 +87,10 @@ export async function getPerson(accountId, name) {
 /**
  * Generate a person's Book of Origin markdown on the fly from stored birth
  * data — the per-account equivalent of the filesystem weave, with no files
- * written. Recomputes the coordinate, reading, and bonds against the account's
- * other people, then renders the same narrative the markdown vault produces.
+ * written. Recomputes the coordinate, reading, and Part II circle chapters
+ * fresh (bonds change), but reads the ORIGIN Name and narrative as cloth from
+ * computed.book — composed once at upsertPerson time, same as the markdown
+ * vault's authored-fence doctrine.
  */
 export async function generateBook(accountId, name) {
     const rows = await rawRows(accountId);
@@ -86,12 +98,19 @@ export async function generateBook(accountId, name) {
     if (!me) return null;
     const { coord, reading } = computeBlueprint(birthInputFromPerson(rowToPerson(me)));
     const coords = new Map(rows.map(r => [r.id, r.id === me.id ? coord : coordOf(r)]));
-    const rows4chapter = rows
-        .filter(r => r.id !== me.id)
-        .map(r => ({ name: r.name, relation: r.relation, ...pairBond(coord, coords.get(r.id)) }));
-    const relationsChapter = renderRelationsChapter({ isSelf: !!me.is_self, rows: rows4chapter });
-    const narrative = renderOdyssey(coord, reading, { relationsChapter });
-    return buildBookMarkdown({ name, narrative, coordinate: coord, reading });
+    // ponytail: account-mode journals don't record per-person mentions yet
+    // (the fs vault's bondMemory reads that off disk), so lived-memory clauses
+    // stay silent here — same visible behaviour as a keeper with no journal.
+    const circle = rows.filter(r => r.id !== me.id).map(r => ({
+        name: r.name, relation: r.relation, coord: coords.get(r.id), memory: null,
+    }));
+    const book = me.computed?.book || null;
+    const relationsChapter = buildRelationsPartII(coord, circle)
+        || renderRelationsChapter({ isSelf: !!me.is_self, rows: circle.map(o => ({ name: o.name, relation: o.relation, ...pairBond(coord, o.coord) })) });
+    // A row written before this composer existed has no computed.book yet;
+    // fall back to a bare skeleton rather than a blank book.
+    const narrative = book?.narrative || skeletonNarrative(reading);
+    return buildBookMarkdown({ name, narrative, relations: relationsChapter, coordinate: coord, reading, authoredBy: book?.authoredBy || 'skeleton', authoredModel: book?.model || null });
 }
 
 /** The account's Self profile (the centre of their circle), or null. */
@@ -114,11 +133,22 @@ export function birthInputFromPerson(p) {
 /**
  * Add or update a person from birth data, computing their blueprint, then
  * reweave bonds across the vault. `input` mirrors weaveProfile's args.
+ *
+ * The ORIGIN Name and Book narrative are composed here too (core/language/
+ * compose.js — the same composer the markdown vault uses) and kept in
+ * computed.book as cloth: an existing oracle-authored name/narrative is read
+ * back verbatim, never re-minted or re-authored, exactly like a filesystem
+ * reweave. `ceremony` is always offered, same as the markdown vault's own
+ * façade (core/vault-access.js legacyVault) — cloth is what actually gates
+ * whether the oracle is consulted, not this flag. `remint: true` (the naming
+ * ceremony held again — see remintPerson below) forces both past that cloth:
+ * the oracle speaks again for the name and a fresh book is authored, mirroring
+ * weaveProfile's own `remint` flag exactly.
  */
-export async function upsertPerson(accountId, input) {
+export async function upsertPerson(accountId, input, { remint = false } = {}) {
     const { name, title, relation = null } = input;
     if (!name) throw new Error('A name is required.');
-    const { isoDate, anchor, anchored, fields } = computeBlueprint(input);
+    const { isoDate, anchor, anchored, fields, coord, reading } = computeBlueprint(input);
 
     // computeBlueprint also emits nakshatra/moon_rashi/dasha_lord, but the
     // profiles table has no columns for them — PostgREST 500s on an unknown
@@ -127,6 +157,21 @@ export async function upsertPerson(accountId, input) {
     // ponytail: if listing ever needs to filter on these, add a migration for
     // the three columns and map them in rowToPerson — until then they're dead weight.
     const { nakshatra, moon_rashi, dasha_lord, ...columns } = fields;
+
+    const rows = await rawRows(accountId);
+    const existing = rows.find(r => r.name === name) || null;
+    const priorBook = remint ? null : (existing?.computed?.book || null);
+    const forbiddenTitles = rows
+        .filter(r => r.name !== name)
+        .map(r => r.computed?.book?.named?.title)
+        .filter(Boolean);
+
+    const named = priorBook?.named
+        || await mintOriginName({ name, coord, forbiddenTitles, ceremony: true, remint });
+    const priorNarrative = priorBook?.authoredBy === 'oracle'
+        ? { narrative: priorBook.narrative, authoredBy: priorBook.authoredBy, model: priorBook.model }
+        : null;
+    const { narrative, authoredBy, model } = await composeBookNarrative({ reading, ceremony: true, remint, priorNarrative });
 
     const row = {
         account_id: accountId,
@@ -140,6 +185,7 @@ export async function upsertPerson(accountId, input) {
         ...columns,                // kin, tone, nawal, hd_type, authority, sun_gate, moon_phase, anchor_tz, systems, resonances, dissonances
         relation: relation || null,
         linked_account_id: input.linkedAccountId || null,
+        computed: { ...(existing?.computed || {}), book: { named, narrative, authoredBy, model } },
         updated_at: new Date().toISOString(),
     };
 
@@ -147,9 +193,6 @@ export async function upsertPerson(accountId, input) {
     // one — an explicit upsert so we don't depend on a DB-level (account,name)
     // constraint being present.
     const db = admin();
-    const { data: existing, error: selErr } = await db
-        .from(TABLE).select('id').eq('account_id', accountId).eq('name', name).maybeSingle();
-    if (selErr) throw new Error(`store.upsertPerson(lookup): ${selErr.message}`);
     const { error } = existing
         ? await db.from(TABLE).update(row).eq('id', existing.id)
         : await db.from(TABLE).insert(row);
@@ -157,7 +200,30 @@ export async function upsertPerson(accountId, input) {
 
     if (relation === 'Self') await setRelation(accountId, name, 'Self');
     await reweaveBonds(accountId);
-    return getPerson(accountId, name);
+    const person = await getPerson(accountId, name);
+    // The ceremony reveal (the Journey's North step) needs the full named
+    // object ({title, epithet, essence, ...}), not the flat title string
+    // listPeople()/getPerson() report elsewhere — same dual shape the
+    // markdown vault's weaveProfile already returns.
+    return { ...person, originName: named };
+}
+
+/**
+ * Hold the naming ceremony again for one already-woven person — the
+ * account-mode twin of core/profile.js's remintPerson. Rebuilds their weave
+ * input from their own stored birth data (the caller only needs a name) and
+ * upserts with `remint: true`.
+ */
+export async function remintPerson(accountId, name) {
+    const person = await getPerson(accountId, name);
+    if (!person) throw new Error('No such person to rename.');
+    // birthInputFromPerson omits relation and linkedAccountId (it's for
+    // coordinate mirroring, not a full round-trip) — carry both explicitly so
+    // a remint can't silently demote the account's Self, clear a
+    // Lover/Sister/etc. relation, or sever a connected-account link.
+    const input = { ...birthInputFromPerson(person), relation: person.relation, linkedAccountId: person.linkedAccountId };
+    const result = await upsertPerson(accountId, input, { remint: true });
+    return result.originName;
 }
 
 /**

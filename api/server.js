@@ -9,17 +9,17 @@ import { getBirthdayLanguage } from '../systems/birthday-language/logic.js';
 import { getSabbat, calculateLunarPhase, getAnimisticTotem } from '../systems/natural-rhythm/logic.js';
 import { calculateChinese, chineseCompatibility, calculateBazi, baziCompatibility } from '../systems/chinese-zodiac/logic.js';
 import { ANIMAL_LORE as CHINESE_ANIMALS, ELEMENT_LORE as CHINESE_ELEMENTS } from './chinese-zodiac-lore.js';
-import { renderShort, renderOdyssey, LoreCodex, NAWAL_LORE, NUMBER_LORE, HD_STORIES } from './interpret.js';
+import { renderShort, LoreCodex, NAWAL_LORE, NUMBER_LORE, HD_STORIES } from './interpret.js';
 import { ZODIAC_SIGNS } from 'natalengine/astrology';
 import { cosmicCoordinate } from '../core/coordinate.js';
 import { coordinateNow, transits } from '../core/compare.js';
 import { readingFromCoordinate, readingFromPair, synthesisReading, weatherReading, selfReading, pairWeather, bondEchoes } from '../core/reading.js';
 import { bondMemory } from '../core/language/bond.js';
-import { weaveBookOfOrigin } from '../core/weave.js';
 import { RELATIONS, weaveProfile, reweaveAllBonds } from '../core/profile.js';
 import { ATTESTED_QUESTIONS } from '../core/language/attested.js';
 import { isConfigured, accountFromToken, publicConfig, admin as supabaseAdmin } from '../core/supabase.js';
 import { vaultFor } from '../core/vault-access.js';
+import { needsAuth, isConnectRoute } from '../core/route-scope.js';
 import { ensureAccount, getAccount, updateAccount, deleteAccount } from '../core/store.js';
 import * as connect from '../core/connect.js';
 import { keeperReport } from '../core/lore-engine/keeper.js';
@@ -114,14 +114,6 @@ function loreJobStatus(id) {
     try { log = fs.readFileSync(job.logPath, 'utf-8'); } catch (e) {}
     return { id: job.id, running: job.running, exitCode: job.exitCode, cmd: job.cmd, log: log.slice(-6000) };
 }
-
-// Books of Origin are woven into the ORIGIN-LORE vault, where their
-// wikilinks tie each person into the lore graph.
-const saveWeaving = async (name, narrative, coordinate, reading) => {
-    const filePath = weaveBookOfOrigin({ name, narrative, coordinate, reading });
-    console.log(`[VAULT] Book of Origin woven into ${filePath}`);
-    return { ok: true, cardId: filePath };
-};
 
 // Serve static files from the ui/ directory
 const UI_DIR = path.join(import.meta.dir, '..', 'ui');
@@ -249,29 +241,19 @@ const handler = {
             } });
         }
 
-        // Per-account data routes — require a session once Supabase is live.
-        // Everything here either reads/writes the vault, spends the oracle key,
-        // or burns real CPU (reweave is O(n²)); a pure-compute route
-        // (/api/calculate, /api/coordinate, /api/synastry, /api/reading, …)
-        // stays public on purpose — that's the open calculator. Local
-        // single-user mode (Supabase not configured) leaves all of these open,
-        // as before, since there is no account to check.
-        const DATA_ROUTES = [
-            '/api/people', '/api/self', '/api/relation', '/api/groups', '/api/profile',
-            '/api/books', '/api/book', '/api/journal', '/api/journal/history', '/api/journal/distill',
-            // Mutating / fs-touching / paid routes that were reachable
-            // unauthenticated on the live deployment before this list grew:
-            '/api/rename', '/api/rename-all', '/api/reweave', '/api/tata/weave',
-            '/api/oracle-config', '/api/attested',
-            '/api/lore/enrich', '/api/lore/fetch-url', '/api/lore/upload', '/api/lore/ingest',
-        ];
-        const isConnectRoute = url.pathname.startsWith('/api/connect') || url.pathname.startsWith('/api/connections') || url.pathname.startsWith('/api/messages');
-        if (isConfigured() && !accountId && (DATA_ROUTES.includes(url.pathname) || isConnectRoute)) {
+        // ── Auth gate, structural: deny by default ──────────────────────────
+        // needsAuth() / PUBLIC_ROUTES (core/route-scope.js) name what's
+        // exposed, not what's protected — the inverse of the old DATA_ROUTES
+        // design, which failed open (a new mutating route shipped
+        // unauthenticated until someone remembered to add it to a list).
+        // Local single-user mode (Supabase not configured) leaves everything
+        // open, as before — there is no account to check.
+        if (isConfigured() && !accountId && needsAuth({ method: req.method, pathname: url.pathname })) {
             return json({ ok: false, error: 'Sign in to continue.' }, 401);
         }
 
         // ── Connect: the social graph + chat ─────────────────────────────────
-        if (isConnectRoute) {
+        if (isConnectRoute(url.pathname)) {
             if (!accountId) return json({ ok: false, error: 'Sign in to continue.' }, 401);
             try {
                 if (req.method === 'GET' && url.pathname === '/api/connect/search') {
@@ -527,39 +509,6 @@ const handler = {
             }), { headers: { 'Content-Type': 'application/json' } });
         }
 
-        if (req.method === 'POST' && url.pathname === '/api/origin-card') {
-            try {
-                const body = await req.json();
-                const { name, date, time, city, timezone, systems, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex } = body;
-
-                const hd = calculateHD(date, time, city, timezone);
-                const mayan = calculateMayan(date, time, city, timezone);
-                const astro = calculateAstrology(date, time, city, timezone);
-                const iching = calculateIChing(hd.primaryKey || 1);
-                const bdayLang = getBirthdayLanguage(new Date(date).getMonth() + 1, new Date(date).getDate());
-                const sabbat = getSabbat(new Date(date).getMonth() + 1, new Date(date).getDate());
-                const totem = getAnimisticTotem(astro.dominantElement || 'Earth', mayan.cross.center.nawal);
-                const cross = getCross(mayan);
-
-                // Mayan Awakening: Current Tzolkin Resonance
-                const currentTzolkin = getCurrentTzolkinDate();
-                const dailyResonance = calculateDailyResonance(mayan.kin, currentTzolkin.kin);
-
-                const coordinate = cosmicCoordinate(date, time, city, timezone, undefined, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex);
-                // Precise natal phase from the coordinate; date-only as fallback.
-                const lunarPhase = coordinate.moonPhase ? coordinate.moonPhase.label : calculateLunarPhase(date);
-                const naturalRhythm = { sabbat, lunarPhase, totem };
-                const reading = readingFromCoordinate(coordinate, { systems });
-                const narrative = renderOdyssey(coordinate, reading, { bdayLang, naturalRhythm, dailyResonance });
-
-                const result = await saveWeaving(name, narrative, coordinate, reading);
-                return new Response(JSON.stringify({ ok: result.ok, cardId: result.cardId, error: result.error }), { headers: { 'Content-Type': 'application/json' } });
-            } catch (error) {
-                console.error('Card error:', error);
-                return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });
-            }
-        }
-
         if (req.method === 'GET' && url.pathname === '/api/today') {
             try {
                 const c = coordinateNow();
@@ -632,23 +581,16 @@ const handler = {
         }
 
         // Rename — the only re-mint path. Holds the naming ceremony again for
-        // one person, reconstructing their weave inputs from the note's own
-        // frontmatter; the oracle speaks (remint) and the new name is kept.
+        // one person, reconstructing their weave inputs from their own stored
+        // birth data; the oracle speaks (remint) and the new name is kept.
+        // Storage-agnostic: vault.remintPerson resolves to the markdown vault
+        // or the signed-in account's Postgres vault.
         if (req.method === 'POST' && url.pathname === '/api/rename') {
             try {
                 const { name } = await req.json();
-                const file = path.join(writeRoot(), 'people', `${String(name || '').replace(/[\\/:*?"<>|]/g, '')}.md`);
-                if (!name || !fs.existsSync(file)) throw new Error('No such person to rename.');
-                const f = parseFrontmatter(fs.readFileSync(file, 'utf-8'));
-                const anchorCity = f['anchor-city'] || null;
-                const birthplace = f.birthplace && f.birthplace !== 'unknown' ? f.birthplace : anchorCity;
-                const result = await weaveProfile({
-                    name: f.person, title: f.title || undefined, date: f.date, time: f.time || '',
-                    city: birthplace, near: anchorCity && anchorCity !== birthplace ? anchorCity : undefined,
-                    timezone: f['anchor-tz'] != null ? Number(f['anchor-tz']) : 0, relation: f.relation || undefined,
-                }, { remint: true });
-                reweaveAllBonds();
-                return new Response(JSON.stringify({ ok: true, originName: result.originName }), { headers: { 'Content-Type': 'application/json' } });
+                if (!name) throw new Error('A name is required.');
+                const originName = await vault.remintPerson(name);
+                return new Response(JSON.stringify({ ok: true, originName }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
             }
@@ -691,29 +633,18 @@ const handler = {
 
         // Name the circle anew — re-mint everyone still carrying a grammar
         // name. An explicit user act; oracle-named people are never touched.
+        // Storage-agnostic, same as /api/rename.
         if (req.method === 'POST' && url.pathname === '/api/rename-all') {
             try {
                 if (!resolveOracleProvider()) throw new Error('The oracle is silent — configure a provider first.');
-                const dir = path.join(writeRoot(), 'people');
+                const people = (await vault.listPeople()).filter(p => p.date);
                 const renamed = [];
-                let considered = 0;
-                for (const file of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
-                    if (!file.endsWith('.md')) continue;
-                    const f = parseFrontmatter(fs.readFileSync(path.join(dir, file), 'utf-8'));
-                    if (!f.person || !f.date) continue;
-                    considered++;
-                    if (f['named-by'] === 'oracle') continue;   // bestowed names are kept
-                    const anchorCity = f['anchor-city'] || null;
-                    const birthplace = f.birthplace && f.birthplace !== 'unknown' ? f.birthplace : anchorCity;
-                    const result = await weaveProfile({
-                        name: f.person, title: f.title || undefined, date: f.date, time: f.time || '',
-                        city: birthplace, near: anchorCity && anchorCity !== birthplace ? anchorCity : undefined,
-                        timezone: f['anchor-tz'] != null ? Number(f['anchor-tz']) : 0, relation: f.relation || undefined,
-                    }, { remint: true });
-                    if (result.originName?.namedBy === 'oracle') renamed.push({ name: f.person, title: result.originName.title });
+                for (const p of people) {
+                    if (p.namedBy === 'oracle') continue;   // bestowed names are kept
+                    const originName = await vault.remintPerson(p.name);
+                    if (originName?.namedBy === 'oracle') renamed.push({ name: p.name, title: originName.title });
                 }
-                if (renamed.length) reweaveAllBonds();
-                return new Response(JSON.stringify({ ok: true, considered, renamed }), { headers: { 'Content-Type': 'application/json' } });
+                return new Response(JSON.stringify({ ok: true, considered: people.length, renamed }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 400 });
             }
@@ -1200,7 +1131,7 @@ const handler = {
                         hdAuthorities: Object.keys(HD_STORIES.authority).length,
                         hdProfiles: Object.keys(HD_STORIES.profile).length,
                     },
-                    apiEndpoints: ['/api/calculate', '/api/coordinate', '/api/reading', '/api/profile', '/api/transit', '/api/synastry', '/api/dashboard', '/api/lore', '/api/origin-card', '/api/today', '/api/status', '/api/people']
+                    apiEndpoints: ['/api/calculate', '/api/coordinate', '/api/reading', '/api/profile', '/api/transit', '/api/synastry', '/api/dashboard', '/api/lore', '/api/today', '/api/status', '/api/people']
                 }), { headers: { 'Content-Type': 'application/json' } });
             } catch (error) {
                 return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 });

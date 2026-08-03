@@ -19,12 +19,8 @@ import { readingFromCoordinate, readingFromPair } from './reading.js';
 import { weaveBookOfOrigin, extractAuthoredNarrative } from './weave.js';
 import { renderOdyssey, renderRelationsChapter } from '../api/interpret.js';
 import { ATTESTED_QUESTIONS } from './language/attested.js';
-import { originName, nameFields } from './person-name.js';
-import { mintName, authorBook, resolveOracleProvider } from './language/oracle.js';
-import { bookChapters, skeletonNarrative, authoredNarrative } from './language/book.js';
 import { bondMemory } from './language/bond.js';
-import { mythicMirrors } from './language/mythology.js';
-import { relationProfile } from '../api/relation-lore.js';
+import { mintOriginName, composeBookNarrative, buildRelationsPartII } from './language/compose.js';
 
 // Read an existing book note's fenced authored narrative back as cloth (B2):
 // a reweave keeps oracle-authored prose verbatim and never re-authors.
@@ -168,45 +164,11 @@ function bondRows(name, coord) {
     }));
 }
 
-/**
- * One relationship chapter (PLAN-THE-BINDING B3): the bond as prose — its
- * frame, its strongest accord and tension in the tongue's own voice, the
- * governor that presides over the two, the lunation between the births, the
- * lived days the keeper spent beside them, and the old story it rhymes with.
- * Assembled from readingFromPair + bondMemory + the mirror layer; no new
- * detection. Deterministic; refreshed every weave, so the circle chapter is
- * always current. ponytail: skeleton-voiced — the relation frame already
- * varies the register; oracle-authoring per bond is a later polish.
- */
-function bondChapterMarkdown(selfName, coord, other) {
-    const pair = readingFromPair(coord, other.coord, other.relation || null, { narrate: true });
-    const prof = relationProfile(other.relation || null);
-    const parts = [];
-    if (prof?.frame) parts.push(prof.frame);
-    const resoLine = pair.top?.resonance?.narration?.line;
-    const dissLine = pair.top?.dissonance?.narration?.line;
-    if (resoLine) parts.push(resoLine + '.');
-    if (dissLine) parts.push(dissLine + (pair.top.dissonance.medicine ? ` — ${pair.top.dissonance.medicine}` : '') + '.');
-    const gov = pair.lens?.governor;
-    if (gov) parts.push(`Between you moves the governor, ${gov.tone} ${gov.nawal}${gov.element ? ` of ${gov.element}` : ''}${gov.gift ? ` — its gift is ${gov.gift}` : ''}.`);
-    const lp = pair.synastry?.lunarPhase;
-    if (lp) parts.push(`${lp.a.glyph} ${lp.a.name} and ${lp.b.glyph} ${lp.b.name} — ${lp.kind}: ${lp.note}.`);
-    // Lived memory is the keeper's own journal only (canon: bond memory reads
-    // one vault). Silent when there are no shared days.
-    const mem = bondMemory(other.name);
-    if (mem.count) parts.push(`You have walked ${mem.count} day${mem.count === 1 ? '' : 's'} beside ${other.name} in your journal${mem.dates[0] ? `, most recently ${mem.dates[0]}` : ''}.`);
-    // The mirror, if the bond's findings rhyme with a declared myth.
-    const mirror = mythicMirrors(pair)[0];
-    if (mirror) parts.push(`In the old stories: “${mirror.passage}” — ${mirror.myth}${mirror.tradition ? `, ${mirror.tradition}` : ''}.`);
-    const heading = `## ${other.name}${other.relation ? ` — ${other.relation}` : ''}`;
-    return `${heading}\n\n${parts.join(' ')}`;
-}
-
-/** Part II of the Book — a chapter for every bond, or '' when the circle is empty. */
-function buildRelationsPartII(selfName, coord) {
-    const chapters = existingPeople(selfName).map(o => bondChapterMarkdown(selfName, coord, o));
-    if (!chapters.length) return '';
-    return `# Part II — The Circle\n\n${chapters.join('\n\n')}`;
+// The fs-mode circle for Part II: every other woven person, with their lived
+// bond memory attached (the one thing that's fs-only — bondMemory reads the
+// keeper's own journal off disk). buildRelationsPartII itself is shared.
+function circleFor(selfName, coord) {
+    return existingPeople(selfName).map(o => ({ ...o, memory: bondMemory(o.name) }));
 }
 
 /**
@@ -296,7 +258,6 @@ export async function weaveProfile({ name, title, date, time, city, near, timezo
         // borne in the circle is forbidden to the mint, and the grammar floor
         // distinguishes itself when its template collides — first by kin,
         // then by the person's own given name (identical charts share a kin).
-        const sameTitle = (a, b) => String(a || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === String(b || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
         const forbidden = [];
         try {
             for (const file of fs.readdirSync(peopleDir())) {
@@ -305,17 +266,7 @@ export async function weaveProfile({ name, title, date, time, city, near, timezo
                 if (t) forbidden.push(t);
             }
         } catch { /* an unreadable circle forbids nothing */ }
-        const minted = (ceremony || remint) ? await mintName(nameFields(coord), { forbidden }) : null;
-        const grammar = originName(coord);
-        if (forbidden.some(t => sameTitle(t, grammar.title))) {
-            const kinned = `${grammar.title} OF KIN ${coord?.tzolkin?.kin ?? '?'}`;
-            grammar.title = forbidden.some(t => sameTitle(t, kinned))
-                ? `${grammar.title}, CALLED ${String(name).toUpperCase()}`
-                : kinned;
-        }
-        named = minted
-            ? { title: minted.title, epithet: minted.epithet, essence: minted.essence, namedBy: 'oracle', model: minted.model, namedOn: new Date().toISOString().slice(0, 10) }
-            : { title: grammar.title, epithet: grammar.epithet, essence: grammar.essence, namedBy: 'grammar', model: null, namedOn: new Date().toISOString().slice(0, 10) };
+        named = await mintOriginName({ name, coord, forbiddenTitles: forbidden, ceremony, remint });
     }
 
     // Weave the Book of Origin first so the profile can link to it. The
@@ -326,26 +277,14 @@ export async function weaveProfile({ name, title, date, time, city, near, timezo
     // Part II — the comprehensive circle: a chapter per bond, refreshed every
     // weave so a person's book always shows all their relationships. The old
     // single relations summary is kept as the offline fallback's material.
-    const relationsChapter = buildRelationsPartII(name, coord)
+    const relationsChapter = buildRelationsPartII(coord, circleFor(name, coord))
         || renderRelationsChapter({ isSelf: rel === 'Self', rows: bondRows(name, coord) });
     const bookFile = path.join(writeRoot(), 'weavings', 'books', `${sanitize(String(name).trim())} — Book of Origin.md`);
-    let narrative = '', bookAuthoredBy = 'skeleton', bookModel = null;
     const priorAuthored = (!remint && fs.existsSync(bookFile)) ? readBookAuthored(bookFile) : null;
-    if (priorAuthored) {
-        narrative = priorAuthored.narrative;
-        bookAuthoredBy = priorAuthored.authoredBy;
-        bookModel = priorAuthored.model;
-    } else {
-        const chapters = bookChapters(reading);
-        const authored = (ceremony || remint) && chapters.length ? await authorBook(chapters) : null;
-        if (authored && authored.some(c => c.authored)) {
-            narrative = authoredNarrative(authored);
-            bookAuthoredBy = 'oracle';
-            bookModel = resolveOracleProvider()?.model || null;
-        } else {
-            narrative = skeletonNarrative(reading) || renderOdyssey(coord, reading, { ...extras, relationsChapter });
-        }
-    }
+    let { narrative, authoredBy: bookAuthoredBy, model: bookModel } = await composeBookNarrative({ reading, ceremony, remint, priorNarrative: priorAuthored });
+    // The rare floor: a reading with no chapters at all (composeBookNarrative
+    // stays storage-agnostic, so it can't reach for the legacy renderer itself).
+    if (!narrative) narrative = renderOdyssey(coord, reading, { ...extras, relationsChapter });
     const bookPath = weaveBookOfOrigin({ name, narrative, relations: relationsChapter, coordinate: coord, reading, authoredBy: bookAuthoredBy, authoredModel: bookModel });
 
     const t = coord.tzolkin;
@@ -419,6 +358,29 @@ ${bondsSection(name, coord)}
     fs.mkdirSync(peopleDir(), { recursive: true });
     fs.writeFileSync(profilePath, note);
     return { profile: profilePath, book: bookPath, originName: named };
+}
+
+/**
+ * Hold the naming ceremony again for one already-woven person — the only
+ * re-mint path. Reconstructs their weave inputs from the note's own
+ * frontmatter (so the caller only ever needs a name) and reweaves with
+ * `remint: true`, which bypasses both the name and the book as cloth: the
+ * oracle speaks again and a fresh book is authored. Bonds are left for the
+ * caller to reweave (matches weaveProfile — this is pure re-composition of
+ * one person, not a circle-wide operation).
+ */
+export async function remintPerson(name) {
+    const file = path.join(peopleDir(), `${sanitize(String(name || ''))}.md`);
+    if (!name || !fs.existsSync(file)) throw new Error('No such person to rename.');
+    const f = parseFrontmatter(fs.readFileSync(file, 'utf-8'));
+    const anchorCity = f['anchor-city'] || null;
+    const birthplace = f.birthplace && f.birthplace !== 'unknown' ? f.birthplace : anchorCity;
+    const result = await weaveProfile({
+        name: f.person, title: f.title || undefined, date: f.date, time: f.time || '',
+        city: birthplace, near: anchorCity && anchorCity !== birthplace ? anchorCity : undefined,
+        timezone: f['anchor-tz'] != null ? Number(f['anchor-tz']) : 0, relation: f.relation || undefined,
+    }, { remint: true });
+    return result.originName;
 }
 
 const booksDir = () => path.join(writeRoot(), 'weavings', 'books');
