@@ -7,6 +7,20 @@ past entries.
 
 ## Releases
 
+## v0.6.5 — 2026-08-06 · Closing the gaps — auth and account-mode saves
+- PR #2 (`close-fs-store-seam-and-auth-gate`, merged as `cd88347`, work commit
+  `d1d8da9`) closes the two-brain divergence between the markdown vault
+  (`core/profile.js`) and the Postgres/account vault (`core/store.js`): a
+  shared, storage-agnostic composer (`core/language/compose.js`) so
+  account-mode users get the ORIGIN Name ceremony, oracle-authored Book, and
+  Part II circle chapters that were previously fs-only.
+- Auth gate (`core/route-scope.js`) is now deny-by-default instead of
+  allowlist-to-protect — closes four routes that were reachable
+  unauthenticated on the live deployment.
+- `/api/rename` and `/api/rename-all` now work in account mode (previously
+  fs-only, silently broken for signed-in users).
+Commit: `61b4f43` · Deploy: pending
+
 ## v0.6.4 — 2026-07-15 · The Center — the codex asks you
 - Onboarding: PR #1 (`onboarding-center-interview`, merged as `d4cbb30`) folds
   the Weaver's Account interview into the Journey as a new fifth step, the

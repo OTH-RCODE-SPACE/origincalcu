@@ -6,9 +6,17 @@
 // shown once — a first-ever visit is not "an update", so it's marked seen
 // silently instead of popping a wall of history at a stranger.
 
-const APP_VERSION = '0.6.4';
+const APP_VERSION = '0.6.5';
 
 const CHANGELOG = [
+    {
+        version: '0.6.5', date: '2026-08-06', title: 'Closing the gaps — auth and account-mode saves',
+        items: [
+            'Fixed several account-mode gaps: testimony from the Center interview, and the ORIGIN Name ceremony, oracle-authored Book, and circle chapters now save properly for signed-in users on the shared web app — previously these only worked in local/file mode.',
+            'Renaming yourself or a bond (Rename, Rename All) now works correctly for signed-in users too — this was silently broken on the shared web app before.',
+            'Closed four routes that were reachable without signing in on the live site; the app now denies access by default and only opens what it explicitly should.',
+        ],
+    },
     {
         version: '0.6.4', date: '2026-07-15', title: 'The Center — the codex asks you',
         items: [

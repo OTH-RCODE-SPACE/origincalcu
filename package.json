@@ -1,6 +1,6 @@
 {
   "name": "origin-calculator",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "description": "Multi-system sacred cosmology calculator — Human Design, I Ching, Mayan Tzolk'in, Vedic, Gene Keys, and more, unified into a single cosmic coordinate.",
   "type": "module",
   "main": "./core/coordinate.js",
