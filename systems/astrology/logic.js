@@ -12,6 +12,14 @@ export function calculateAstrology(birthDate, birthTime, city, timezone) {
     const moment = birthMoment(birthDate, birthTime, city, timezone);
     const astro = natalCalc(birthDate, moment.decimalHour, moment.offsetHours, moment.lat, moment.lon);
     astro.location = moment.place;
+    // Rising depends entirely on lat/lon. Without a resolved place,
+    // natalCalc falls back to an approximate sign (no longitude) and still
+    // folds it into bigThree — the most location-sensitive value in the
+    // chart, asserted from a position with no honest answer. Strip that
+    // clause rather than report a fallback as fact.
+    if (!Number.isFinite(astro.rising?.longitude) && astro.bigThree) {
+        astro.bigThree = astro.bigThree.split(', ').filter(clause => !clause.includes('Rising')).join(', ');
+    }
     return astro;
 }
 

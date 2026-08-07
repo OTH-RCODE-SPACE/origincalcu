@@ -4,6 +4,7 @@ import { geocodeCity, utcOffsetHours, resolveBirthPlace } from '../core/geocode.
 import { positions, toDecimalHour } from '../core/ephemeris.js';
 import { calculateAstrology } from '../systems/astrology/logic.js';
 import { calculateHD } from '../systems/human-design/logic.js';
+import { cosmicCoordinate } from '../core/coordinate.js';
 
 describe('Tzolkin count (GMT 584283 correlation)', () => {
     test('2012-12-21 is 4 Ajpu, kin 160 (Long Count 13.0.0.0.0)', () => {
@@ -77,6 +78,18 @@ describe('Geocoder', () => {
         const r = resolveBirthPlace('1985-11-03', '08:00', 'Atlantis', -5);
         expect(r.resolved).toBe(false);
         expect(r.offsetHours).toBe(-5);
+    });
+
+    test('unresolved place does not claim a rising sign', () => {
+        const c = cosmicCoordinate('1990-06-15', '12:00', 'Atlantis', 0);
+        expect(c.moment.place.resolved).toBe(false);
+        expect(c.bodies.ascendant?.longitude).toBeUndefined();
+        // The rising sign is the most location-sensitive value in the chart.
+        // With no location, bigThree must stay silent about it rather than
+        // reporting a sign derived from a fallback position.
+        expect(c.astrology.bigThree).not.toMatch(/Rising/);
+        expect(c.astrology.bigThree).toMatch(/Sun/);
+        expect(c.astrology.bigThree).toMatch(/Moon/);
     });
 });
 
