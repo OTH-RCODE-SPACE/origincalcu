@@ -3,6 +3,7 @@ import { gateFromLongitude, spineEntry, spineFromLongitude, SPINE } from '../cor
 import { cosmicCoordinate } from '../core/coordinate.js';
 import { calculateIChing } from '../systems/iching/logic.js';
 import { calculateHD } from '../systems/human-design/logic.js';
+import { calculateHumanDesign } from 'natalengine';
 
 describe('The 64-codon spine', () => {
     test('all 64 entries have a gate, hexagram, and Gene Key spectrum', () => {
@@ -87,5 +88,26 @@ describe('Cosmic coordinate (unified schema)', () => {
     test('ascendant and midheaven carry spine readings too', () => {
         expect(coord.bodies.ascendant.spine.keyLine).toMatch(/^\d+\.\d$/);
         expect(coord.bodies.midheaven.spine.hexagram.name).toBeTruthy();
+    });
+});
+
+describe('Gate wheel offset is pinned to natalengine', () => {
+    // core/spine.js hardcodes GATE_WHEEL_OFFSET = 358.25, mirrored by hand from
+    // natalengine's humandesign.js, which does not export it. A dependency bump
+    // that moved the wheel would silently reassign every gate in every chart —
+    // the continuity check cannot catch it, since continuity survives any
+    // rotation. This asserts agreement with natalengine's own HD output.
+    test('spineFromLongitude agrees with natalengine gate assignment', () => {
+        // 2000-02-19 is deliberately chosen: its sun longitude falls within
+        // 0.02° of a gate boundary under the current offset, so a 0.5°
+        // offset drift is guaranteed to reassign its gate. A date picked at
+        // random lands mid-gate ~82% of the time and would let this test
+        // pass even with a broken offset (see Step 3 in the task-4 report).
+        const hd = calculateHumanDesign('2000-02-19', 12, 0);
+        const sunLongitude = hd.gates.personality.sun.longitude;
+        const sunGate = hd.gates.personality.sun.gate;
+        expect(typeof sunLongitude).toBe('number');
+        expect(typeof sunGate).toBe('number');
+        expect(spineFromLongitude(sunLongitude).gate).toBe(sunGate);
     });
 });
