@@ -5,7 +5,7 @@
  * 64-entry ICHING_LORE codex.
  */
 
-import { ICHING_LORE } from '../../api/iching-lore.js';
+import { ICHING_LORE } from '../../lore/iching-lore.js';
 
 export function calculateIChing(geneKey) {
     const n = parseInt(geneKey);

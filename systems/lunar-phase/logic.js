@@ -13,7 +13,7 @@
  * single body's sign or gate, so it never doubles an existing claim.
  */
 
-import { MOON_PHASE_LORE } from '../../api/moon-phase-lore.js';
+import { MOON_PHASE_LORE } from '../../lore/moon-phase-lore.js';
 
 const norm = (deg) => ((deg % 360) + 360) % 360;
 

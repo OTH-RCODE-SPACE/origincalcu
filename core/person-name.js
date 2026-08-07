@@ -13,8 +13,8 @@
  * the flat, auditable set of lore-derived words a minted name may be built of.
  */
 
-import { NAWAL_LORE, NUMBER_LORE } from '../api/interpret.js';
-import { NUMEROLOGY_LORE } from '../api/numerology-lore.js';
+import { NAWAL_LORE, NUMBER_LORE } from '../lore/interpret.js';
+import { NUMEROLOGY_LORE } from '../lore/numerology-lore.js';
 
 const lcw = (s) => (s ? String(s).trim().toLowerCase() : '');
 // Lore meaning fields can run several sentences; a woven clause wants only

@@ -6,8 +6,8 @@
  */
 
 import { GATES } from 'natalengine/humandesign';
-import { ICHING_LORE } from '../api/iching-lore.js';
-import { GENE_KEY_LORE } from '../api/gene-key-lore.js';
+import { ICHING_LORE } from '../lore/iching-lore.js';
+import { GENE_KEY_LORE } from '../lore/gene-key-lore.js';
 
 // Wheel constants mirrored from natalengine's humandesign.js (not exported
 // there). Gate 25 starts at 358°15' tropical longitude; each gate spans

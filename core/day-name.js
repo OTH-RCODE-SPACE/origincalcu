@@ -13,8 +13,8 @@
 
 import { cosmicCoordinate } from './coordinate.js';
 import { spineEntry } from './spine.js';
-import { NAWAL_LORE, NUMBER_LORE } from '../api/interpret.js';
-import { NUMEROLOGY_LORE } from '../api/numerology-lore.js';
+import { NAWAL_LORE, NUMBER_LORE } from '../lore/interpret.js';
+import { NUMEROLOGY_LORE } from '../lore/numerology-lore.js';
 
 const lcw = (s) => (s ? String(s).trim().toLowerCase() : '');                 // noun phrase
 const sentence = (s) => (s ? String(s).trim().charAt(0).toUpperCase() + String(s).trim().slice(1) : '');

@@ -8,7 +8,7 @@
  * so births in January/early February fall to the prior year correctly.
  */
 
-import { ANIMAL_LORE, ELEMENT_LORE, TRINES } from '../../api/chinese-zodiac-lore.js';
+import { ANIMAL_LORE, ELEMENT_LORE, TRINES } from '../../lore/chinese-zodiac-lore.js';
 
 const ANIMALS = ['Rat', 'Ox', 'Tiger', 'Rabbit', 'Dragon', 'Snake', 'Horse', 'Goat', 'Monkey', 'Rooster', 'Dog', 'Pig'];
 const STEM_ELEMENTS = ['Wood', 'Fire', 'Earth', 'Metal', 'Water'];
