@@ -133,11 +133,11 @@ export function getCurrentTzolkinDate() {
 
 export function calculateDailyResonance(birthKin, currentKin) {
     const diff = Math.abs(birthKin - currentKin);
-    if (diff === 0) return { quality: "Mirror", effect: "Extreme alignment and amplification." };
-    if (diff % 13 === 0) return { quality: "Tonal Harmony", effect: "Emotional and spiritual resonance." };
-    if (diff % 20 === 0) return { quality: "Nawal Resonance", effect: "Shared perspective and understanding." };
-    if (diff % 7 === 0) return { quality: "Challenge", effect: "A push toward growth and adaptation." };
-    return { quality: "Gift", effect: "A supportive flow of energy and opportunity." };
+    if (diff === 0) return { quality: "Mirror" };
+    if (diff % 13 === 0) return { quality: "Tonal Harmony" };
+    if (diff % 20 === 0) return { quality: "Nawal Resonance" };
+    if (diff % 7 === 0) return { quality: "Challenge" };
+    return { quality: "Gift" };
 }
 
 export function getNawalSymmetry(nawal, element, type) {

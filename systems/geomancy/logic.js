@@ -13,22 +13,22 @@
  */
 
 const FIGURES = [
-    { idx: 0,  name: 'Via',            pattern: '****', meaning: 'The Way — path, journey, transition',                   element: 'Water', planet: 'Moon',       zodiac: 'Pisces' },
-    { idx: 1,  name: 'Cauda Draconis', pattern: '*···', meaning: 'Dragon\'s Tail — exit, release, karma departing',        element: 'Earth', planet: 'South Node', zodiac: 'Taurus' },
-    { idx: 2,  name: 'Puella',         pattern: '*·*·', meaning: 'The Maiden — beauty, gentleness, harmony',               element: 'Water', planet: 'Venus',      zodiac: 'Libra' },
-    { idx: 3,  name: 'Amissio',        pattern: '·*·*', meaning: 'Loss — release, letting go, what vanishes',              element: 'Fire',  planet: 'Mars',       zodiac: 'Leo' },
-    { idx: 4,  name: 'Fortuna Maior',  pattern: '*·**', meaning: 'Greater Fortune — outer success, protection',            element: 'Earth', planet: 'Sun',        zodiac: 'Leo' },
-    { idx: 5,  name: 'Fortuna Minor',  pattern: '·*··', meaning: 'Lesser Fortune — inner strength, contained power',       element: 'Fire',  planet: 'Sun',        zodiac: 'Leo' },
-    { idx: 6,  name: 'Acquisitio',     pattern: '·***', meaning: 'Gain — acquisition, increase, what comes in',            element: 'Air',   planet: 'Jupiter',   zodiac: 'Sagittarius' },
-    { idx: 7,  name: 'Populus',        pattern: '····', meaning: 'The People — community, cycles, the crowd',              element: 'Water', planet: 'Moon',       zodiac: 'Cancer' },
-    { idx: 8,  name: 'Laetitia',       pattern: '·**·', meaning: 'Joy — laughter, lightness, the leap',                   element: 'Water', planet: 'Jupiter',   zodiac: 'Sagittarius' },
-    { idx: 9,  name: 'Rubeus',         pattern: '**·*', meaning: 'The Red — passion, chaos, the raw',                     element: 'Fire',  planet: 'Mars',       zodiac: 'Scorpio' },
-    { idx: 10, name: 'Caput Draconis', pattern: '**··', meaning: 'Dragon\'s Head — entry, growth, karma arriving',         element: 'Air',   planet: 'North Node', zodiac: 'Gemini' },
-    { idx: 11, name: 'Albus',          pattern: '*·**', meaning: 'The White — wisdom, calm, clarity',                     element: 'Water', planet: 'Mercury',    zodiac: 'Virgo' },
-    { idx: 12, name: 'Coniunctio',     pattern: '***·', meaning: 'Union — meeting, synthesis, the crossroads',             element: 'Air',   planet: 'Mercury',    zodiac: 'Virgo' },
-    { idx: 13, name: 'Carcer',         pattern: '*··*', meaning: 'Prison — restriction, delay, the bind',                 element: 'Earth', planet: 'Saturn',     zodiac: 'Capricorn' },
-    { idx: 14, name: 'Tristitia',      pattern: '****', meaning: 'Sorrow — grief, endurance, the slow ascent',            element: 'Earth', planet: 'Saturn',     zodiac: 'Aquarius' },
-    { idx: 15, name: 'Puer',           pattern: '·**·', meaning: 'The Boy — daring, impulse, the untamed',                element: 'Fire',  planet: 'Mars',       zodiac: 'Scorpio' },
+    { idx: 0,  name: 'Via',            pattern: '****', english: 'The Way',        keywords: ['path', 'journey', 'transition'],          element: 'Water', planet: 'Moon',       zodiac: 'Pisces' },
+    { idx: 1,  name: 'Cauda Draconis', pattern: '*···', english: 'Dragon\'s Tail', keywords: ['exit', 'release', 'karma departing'],     element: 'Earth', planet: 'South Node', zodiac: 'Taurus' },
+    { idx: 2,  name: 'Puella',         pattern: '*·*·', english: 'The Maiden',     keywords: ['beauty', 'gentleness', 'harmony'],         element: 'Water', planet: 'Venus',      zodiac: 'Libra' },
+    { idx: 3,  name: 'Amissio',        pattern: '·*·*', english: 'Loss',           keywords: ['release', 'letting go', 'what vanishes'], element: 'Fire',  planet: 'Mars',       zodiac: 'Leo' },
+    { idx: 4,  name: 'Fortuna Maior',  pattern: '*·**', english: 'Greater Fortune',keywords: ['outer success', 'protection'],             element: 'Earth', planet: 'Sun',        zodiac: 'Leo' },
+    { idx: 5,  name: 'Fortuna Minor',  pattern: '·*··', english: 'Lesser Fortune', keywords: ['inner strength', 'contained power'],       element: 'Fire',  planet: 'Sun',        zodiac: 'Leo' },
+    { idx: 6,  name: 'Acquisitio',     pattern: '·***', english: 'Gain',           keywords: ['acquisition', 'increase', 'what comes in'], element: 'Air',   planet: 'Jupiter',   zodiac: 'Sagittarius' },
+    { idx: 7,  name: 'Populus',        pattern: '····', english: 'The People',     keywords: ['community', 'cycles', 'the crowd'],        element: 'Water', planet: 'Moon',       zodiac: 'Cancer' },
+    { idx: 8,  name: 'Laetitia',       pattern: '·**·', english: 'Joy',            keywords: ['laughter', 'lightness', 'the leap'],       element: 'Water', planet: 'Jupiter',   zodiac: 'Sagittarius' },
+    { idx: 9,  name: 'Rubeus',         pattern: '**·*', english: 'The Red',        keywords: ['passion', 'chaos', 'the raw'],             element: 'Fire',  planet: 'Mars',       zodiac: 'Scorpio' },
+    { idx: 10, name: 'Caput Draconis', pattern: '**··', english: 'Dragon\'s Head', keywords: ['entry', 'growth', 'karma arriving'],       element: 'Air',   planet: 'North Node', zodiac: 'Gemini' },
+    { idx: 11, name: 'Albus',          pattern: '*·**', english: 'The White',      keywords: ['wisdom', 'calm', 'clarity'],               element: 'Water', planet: 'Mercury',    zodiac: 'Virgo' },
+    { idx: 12, name: 'Coniunctio',     pattern: '***·', english: 'Union',          keywords: ['meeting', 'synthesis', 'the crossroads'],  element: 'Air',   planet: 'Mercury',    zodiac: 'Virgo' },
+    { idx: 13, name: 'Carcer',         pattern: '*··*', english: 'Prison',         keywords: ['restriction', 'delay', 'the bind'],        element: 'Earth', planet: 'Saturn',     zodiac: 'Capricorn' },
+    { idx: 14, name: 'Tristitia',      pattern: '****', english: 'Sorrow',         keywords: ['grief', 'endurance', 'the slow ascent'],   element: 'Earth', planet: 'Saturn',     zodiac: 'Aquarius' },
+    { idx: 15, name: 'Puer',           pattern: '·**·', english: 'The Boy',        keywords: ['daring', 'impulse', 'the untamed'],        element: 'Fire',  planet: 'Mars',       zodiac: 'Scorpio' },
 ];
 
 export function isValidFigure(n) {

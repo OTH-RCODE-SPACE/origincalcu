@@ -11,16 +11,16 @@
  */
 
 const SEPHIROTH = [
-    { idx: 0,  name: 'Kether',     number: 1,  meaning: 'Crown — the primal point, the unknowable source',       divineName: 'Eheieh',        archangel: 'Metatron',  sphere: 'Primordial', element: 'None' },
-    { idx: 1,  name: 'Chokmah',    number: 2,  meaning: 'Wisdom — the first flash, the seed of creation',         divineName: 'Yah',           archangel: 'Raziel',    sphere: 'Primordial', element: 'Fire' },
-    { idx: 2,  name: 'Binah',      number: 3,  meaning: 'Understanding — the great mother, form and limit',       divineName: 'Elohim',        archangel: 'Tzaphkiel', sphere: 'Primordial', element: 'Water' },
-    { idx: 3,  name: 'Chesed',     number: 4,  meaning: 'Mercy — love, expansion, the right pillar',              divineName: 'El',            archangel: 'Tzadkiel',  sphere: 'Moral',     element: 'Water' },
-    { idx: 4,  name: 'Geburah',    number: 5,  meaning: 'Severity — strength, judgement, the left pillar',        divineName: 'Elohim Gibor',  archangel: 'Khamael',   sphere: 'Moral',     element: 'Fire' },
-    { idx: 5,  name: 'Tiphereth',  number: 6,  meaning: 'Beauty — harmony, the sun, the heart of the tree',       divineName: 'Eloah Va-Da\'at', archangel: 'Raphael', sphere: 'Moral',   element: 'Air' },
-    { idx: 6,  name: 'Netzach',    number: 7,  meaning: 'Victory — endurance, passion, the right leg',            divineName: 'Elohim Tzabaoth', archangel: 'Haniel',  sphere: 'Moral',   element: 'Fire' },
-    { idx: 7,  name: 'Hod',        number: 8,  meaning: 'Splendor — intellect, form, the left leg',              divineName: 'Elohim Tzabaoth', archangel: 'Michael', sphere: 'Moral',   element: 'Water' },
-    { idx: 8,  name: 'Yesod',      number: 9,  meaning: 'Foundation — the moon, the astral, the filter',          divineName: 'Shaddai El Chai', archangel: 'Gabriel', sphere: 'Moral',   element: 'Air' },
-    { idx: 9,  name: 'Malkuth',    number: 10, meaning: 'Kingdom — the earth, the manifest, the queen',           divineName: 'Adonai Ha-Aretz', archangel: 'Sandalphon', sphere: 'Material', element: 'Earth' },
+    { idx: 0,  name: 'Kether',     number: 1,  english: 'Crown',         keywords: ['the primal point', 'the unknowable source'],  divineName: 'Eheieh',        archangel: 'Metatron',  sphere: 'Primordial', element: 'None' },
+    { idx: 1,  name: 'Chokmah',    number: 2,  english: 'Wisdom',        keywords: ['the first flash', 'the seed of creation'],     divineName: 'Yah',           archangel: 'Raziel',    sphere: 'Primordial', element: 'Fire' },
+    { idx: 2,  name: 'Binah',      number: 3,  english: 'Understanding', keywords: ['the great mother', 'form and limit'],          divineName: 'Elohim',        archangel: 'Tzaphkiel', sphere: 'Primordial', element: 'Water' },
+    { idx: 3,  name: 'Chesed',     number: 4,  english: 'Mercy',         keywords: ['love', 'expansion', 'the right pillar'],       divineName: 'El',            archangel: 'Tzadkiel',  sphere: 'Moral',     element: 'Water' },
+    { idx: 4,  name: 'Geburah',    number: 5,  english: 'Severity',      keywords: ['strength', 'judgement', 'the left pillar'],    divineName: 'Elohim Gibor',  archangel: 'Khamael',   sphere: 'Moral',     element: 'Fire' },
+    { idx: 5,  name: 'Tiphereth',  number: 6,  english: 'Beauty',        keywords: ['harmony', 'the sun', 'the heart of the tree'], divineName: 'Eloah Va-Da\'at', archangel: 'Raphael', sphere: 'Moral',   element: 'Air' },
+    { idx: 6,  name: 'Netzach',    number: 7,  english: 'Victory',       keywords: ['endurance', 'passion', 'the right leg'],       divineName: 'Elohim Tzabaoth', archangel: 'Haniel',  sphere: 'Moral',   element: 'Fire' },
+    { idx: 7,  name: 'Hod',        number: 8,  english: 'Splendor',      keywords: ['intellect', 'form', 'the left leg'],           divineName: 'Elohim Tzabaoth', archangel: 'Michael', sphere: 'Moral',   element: 'Water' },
+    { idx: 8,  name: 'Yesod',      number: 9,  english: 'Foundation',    keywords: ['the moon', 'the astral', 'the filter'],        divineName: 'Shaddai El Chai', archangel: 'Gabriel', sphere: 'Moral',   element: 'Air' },
+    { idx: 9,  name: 'Malkuth',    number: 10, english: 'Kingdom',       keywords: ['the earth', 'the manifest', 'the queen'],      divineName: 'Adonai Ha-Aretz', archangel: 'Sandalphon', sphere: 'Material', element: 'Earth' },
 ];
 
 const PATHS = [
