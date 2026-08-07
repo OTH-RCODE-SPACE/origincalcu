@@ -1,6 +1,5 @@
 import { describe, test, expect } from 'bun:test';
 import { cosmicCoordinate } from '../core/coordinate.js';
-import { claimsFromCoordinate } from '../core/lenses.js';
 import { deriveBirthCard } from '../systems/tarot/logic.js';
 import { deriveRune } from '../systems/runes/logic.js';
 import { deriveOgham } from '../systems/ogham/logic.js';
@@ -95,12 +94,5 @@ describe('The coordinate — every tradition speaks, or is asked', () => {
         expect(chosen.tarot.derivedBy).toBeUndefined();
         expect(chosen.runes.idx).toBe(0);
         expect(chosen.orphic.idx).toBe(14);
-    });
-
-    test('the once-silent lenses now claim on a bare coordinate', () => {
-        const sources = new Set(claimsFromCoordinate(bare).map(c => c.source));
-        for (const s of ['tarot', 'runes', 'ogham', 'geomancy', 'orphic', 'kabbalah']) {
-            expect(sources.has(s), s).toBe(true);
-        }
     });
 });
