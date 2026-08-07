@@ -1,24 +1,9 @@
 /**
  * Numerology Lore Codex for the ORIGIN Calculator
- * Harmonizes Western Root Numbers and Mayan Galactic Tones into a single frequency map.
+ * Mayan Galactic Tones (1-13) — canonical tone names (Magnetic, Lunar, Electric…).
  */
 
 export const NUMEROLOGY_LORE = {
-    // Root Numbers (1-9) - The core vibration of the individual
-    roots: {
-        "1": { trait: "Initiation", shadow: "Isolation", gift: "Leadership", meaning: "The primal point. The courage to stand alone in the void to create a new direction." },
-        "2": { trait: "Duality", shadow: "Dependency", gift: "Harmony", meaning: "The mirror. Learning to see the divine in the other and finding balance in partnership." },
-        "3": { trait: "Expression", shadow: "Fragmentation", gift: "Creativity", meaning: "The triad. The explosion of potential into form through art, voice, and joy." },
-        "4": { trait: "Structure", shadow: "Rigidity", gift: "Stability", meaning: "The square. The ability to ground the cosmic vision into a tangible, enduring reality." },
-        "5": { trait: "Change", shadow: "Restlessness", gift: "Freedom", meaning: "The catalyst. The wind of the void that breaks the old to make room for the new." },
-        "6": { trait: "Nurturance", shadow: "Obligation", gift: "Compassion", meaning: "The heart. The capacity to hold space for the healing and growth of others." },
-        "7": { trait: "Introspection", shadow: "Withdrawal", gift: "Wisdom", meaning: "The seeker. The dive into the depths of the self to find the universal truth." },
-        "8": { trait: "Power", shadow: "Materialism", gift: "Abundance", meaning: "The infinity loop. Balancing the spiritual and material worlds through conscious power." },
-        "9": { trait: "Completion", shadow: "Melancholy", gift: "Universal Love", meaning: "The final door. The release of all attachments to merge back into the One." },
-        "11": { trait: "Illumination", shadow: "Anxiety", gift: "Intuition", meaning: "The master portal. A high-frequency bridge between the human and the divine." },
-        "22": { trait: "Mastery", shadow: "Overwhelming", gift: "Manifestation", meaning: "The master builder. The ability to turn the most abstract visions into global reality." },
-        "33": { trait: "Altruism", shadow: "Self-sacrifice", gift: "Unconditional Love", meaning: "The master teacher. The embodiment of pure compassion for the evolution of all." },
-    },
     // Mayan Galactic Tones (1-13) - The temporal frequency of the birth
     tones: {
         "1": { essence: "Magnetic", shadow: "Stagnation", gift: "Attraction", meaning: "The pull of the void. Drawing all necessary resources into the center." },

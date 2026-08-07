@@ -13,7 +13,7 @@
 
 import { cosmicCoordinate } from './coordinate.js';
 import { spineEntry } from './spine.js';
-import { NAWAL_LORE, NUMBER_LORE } from '../lore/interpret.js';
+import { NAWAL_LORE } from '../lore/nawal-lore.js';
 import { NUMEROLOGY_LORE } from '../lore/numerology-lore.js';
 
 const lcw = (s) => (s ? String(s).trim().toLowerCase() : '');                 // noun phrase
@@ -44,7 +44,6 @@ export function originDayName(coord) {
     const toneLore = NUMEROLOGY_LORE.tones?.[String(t.tone)] || {};
     const toneName = toneLore.essence || `Tone ${t.tone}`;                    // Magnetic … Cosmic
     const toneGift = toneLore.gift || '';
-    const toneMeaning = NUMBER_LORE[t.tone]?.meaning || '';
     const nawal = NAWAL_LORE[t.nawal] || {};
     const nawalMedicine = nawal.medicine || nawal.gift || '';
     const moon = coord?.moonPhase || {};

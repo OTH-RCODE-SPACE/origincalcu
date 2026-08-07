@@ -13,7 +13,7 @@
  * the flat, auditable set of lore-derived words a minted name may be built of.
  */
 
-import { NAWAL_LORE, NUMBER_LORE } from '../lore/interpret.js';
+import { NAWAL_LORE } from '../lore/nawal-lore.js';
 import { NUMEROLOGY_LORE } from '../lore/numerology-lore.js';
 
 const lcw = (s) => (s ? String(s).trim().toLowerCase() : '');
@@ -38,7 +38,6 @@ export function nameFields(coord) {
         tone: Number.isInteger(t.tone) ? t.tone : undefined,
         toneEssence: toneLore.essence || undefined,              // Magnetic … Cosmic
         toneGift: toneLore.gift || undefined,
-        toneMeaning: NUMBER_LORE[t.tone]?.meaning || undefined,
         nawal: t.nawal || undefined,
         nawalEnglish: t.english || undefined,                    // Bird, Deer …
         nawalMedicine: nawal.medicine || nawal.gift || undefined,
@@ -87,7 +86,6 @@ export function originName(coord) {
     const parts = [];
     if (f.hdType) parts.push(`A ${f.hdType}${f.element ? ` of the deep ${f.element}` : ''}`);
     else if (f.element) parts.push(`A soul of the deep ${f.element}`);
-    if (f.tone && f.toneMeaning) parts.push(`born on the ${lcw(f.toneEssence) || `tone ${f.tone}`} tone — ${lcw(firstBreath(f.toneMeaning))}`);
     if (f.gate && f.gateMeaning) parts.push(`carrying Gate ${f.gate}, ${lcw(firstBreath(f.gateMeaning))}`);
     else if (f.gate && f.hexagram) parts.push(`carrying Gate ${f.gate} — ${f.hexagram}`);
     if (f.shadow && f.siddhi) parts.push(`from ${f.shadow} toward ${f.siddhi}`);
