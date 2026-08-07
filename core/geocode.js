@@ -11,14 +11,27 @@ import cityTimezones from 'city-timezones';
  * Accepts "Lagos" or "Lagos, Nigeria" for disambiguation.
  * Picks the most populous match. Returns null when nothing matches.
  */
+// Strip combining marks so "Zurich" matches "Zürich" and vice versa. The
+// dataset is mixed-encoding: some rows store the accented form in `city`
+// (Zürich), others store the plain form (Sao Paulo). Folding both sides of
+// the comparison, and checking `city_ascii` too, makes matching predictable.
+const fold = (s) => String(s ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim();
+
 export function geocodeCity(query) {
     if (!query || typeof query !== 'string') return null;
     const [cityPart, countryPart] = query.split(',').map(s => s.trim());
-    let matches = cityTimezones.lookupViaCity(cityPart);
+    const wantCity = fold(cityPart);
+    let matches = cityTimezones.cityMapping.filter(
+        m => fold(m.city) === wantCity || fold(m.city_ascii) === wantCity
+    );
     if (countryPart && matches.length) {
-        const want = countryPart.toLowerCase();
+        const want = fold(countryPart);
         const filtered = matches.filter(m =>
-            m.country.toLowerCase().includes(want) || (m.iso2 || '').toLowerCase() === want || (m.iso3 || '').toLowerCase() === want
+            fold(m.country).includes(want) || fold(m.iso2) === want || fold(m.iso3) === want
         );
         if (filtered.length) matches = filtered;
     }

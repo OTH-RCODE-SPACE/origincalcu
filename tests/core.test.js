@@ -50,6 +50,17 @@ describe('Geocoder', () => {
         expect(us.timezone).toBe('America/Chicago');
     });
 
+    test('matches regardless of diacritics, in both directions', () => {
+        // The dataset stores some cities accented (Zürich) and some plain (Sao Paulo).
+        // Both spellings must resolve either way.
+        expect(geocodeCity('Zurich')?.country).toBe('Switzerland');
+        expect(geocodeCity('Zürich')?.country).toBe('Switzerland');
+        expect(geocodeCity('Sao Paulo')?.country).toBe('Brazil');
+        expect(geocodeCity('São Paulo')?.country).toBe('Brazil');
+        expect(geocodeCity('Tromso')?.country).toBe('Norway');
+        expect(geocodeCity('Reykjavik')?.country).toBe('Iceland');
+    });
+
     test('historical offsets include DST: New York winter vs summer', () => {
         expect(utcOffsetHours('America/New_York', '2020-01-15', '12:00')).toBe(-5);
         expect(utcOffsetHours('America/New_York', '2020-07-15', '12:00')).toBe(-4);
