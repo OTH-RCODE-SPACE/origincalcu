@@ -11,7 +11,8 @@ describe('The 64-codon spine', () => {
             const e = SPINE[n];
             expect(e.gate.name, `gate ${n} name`).toBeTruthy();
             expect(e.hexagram.name, `hexagram ${n} name`).toBeTruthy();
-            expect(e.hexagram.meaning, `hexagram ${n} meaning`).toBeTruthy();
+            expect(e.hexagram.shadow, `hexagram ${n} shadow`).toBeTruthy();
+            expect(e.hexagram.gift, `hexagram ${n} gift`).toBeTruthy();
             expect(e.geneKey.shadow, `gene key ${n} shadow`).toBeTruthy();
             expect(e.geneKey.gift, `gene key ${n} gift`).toBeTruthy();
             expect(e.geneKey.siddhi, `gene key ${n} siddhi`).toBeTruthy();
@@ -88,6 +89,17 @@ describe('Cosmic coordinate (unified schema)', () => {
     test('ascendant and midheaven carry spine readings too', () => {
         expect(coord.bodies.ascendant.spine.keyLine).toMatch(/^\d+\.\d$/);
         expect(coord.bodies.midheaven.spine.hexagram.name).toBeTruthy();
+    });
+});
+
+describe('spineEntry returns canon only', () => {
+    test('no meaning fields and no vault voices', () => {
+        const e = spineEntry(36);
+        expect(e.hexagram.name).toBeTruthy();
+        expect(e.geneKey.gift).toBeTruthy();
+        expect(e.hexagram.meaning).toBeUndefined();
+        expect(e.geneKey.meaning).toBeUndefined();
+        expect(e.voices).toBeUndefined();
     });
 });
 
