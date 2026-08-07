@@ -21,11 +21,11 @@ export const ANIMAL_LORE = {
 };
 
 export const ELEMENT_LORE = {
-    Wood:  { cn: '木', quality: 'Growth, vision, the upward reach — the green push of spring.', season: 'Spring', color: 'Green' },
-    Fire:  { cn: '火', quality: 'Passion, dynamism, illumination — the blaze of high summer.', season: 'Summer', color: 'Red' },
-    Earth: { cn: '土', quality: 'Stability, nourishment, centering — the balance that holds.', season: 'Late summer', color: 'Yellow' },
-    Metal: { cn: '金', quality: 'Clarity, structure, refinement — the harvest blade of autumn.', season: 'Autumn', color: 'White' },
-    Water: { cn: '水', quality: 'Wisdom, depth, flow — the still dark pool of winter.', season: 'Winter', color: 'Black' },
+    Wood:  { cn: '木', season: 'Spring', color: 'Green' },
+    Fire:  { cn: '火', season: 'Summer', color: 'Red' },
+    Earth: { cn: '土', season: 'Late summer', color: 'Yellow' },
+    Metal: { cn: '金', season: 'Autumn', color: 'White' },
+    Water: { cn: '水', season: 'Winter', color: 'Black' },
 };
 
 // The four trines (三合) — compatibility triangles of like temperament.

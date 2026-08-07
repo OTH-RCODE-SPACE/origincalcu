@@ -58,11 +58,8 @@ export function calculateLunarPhase(sunLongitude, moonLongitude) {
         hemisphere: waxing ? 'waxing' : 'waning',
         waxing,
         archetype: lore.archetype || '',
-        essence: lore.essence || '',
-        meaning: lore.meaning || '',
         gift: lore.gift || '',
         shadow: lore.shadow || '',
-        image: lore.image || '',
         // A compact label for tables and frontmatter, e.g. "🌔 Gibbous Moon (waxing · 78% lit)".
         label: `${phase.glyph} ${phase.name} (${waxing ? 'waxing' : 'waning'} · ${Math.round(illumination * 100)}% lit)`,
     };

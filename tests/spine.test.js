@@ -48,7 +48,8 @@ describe('I Ching reads the full codex', () => {
             const r = calculateIChing(n);
             expect(r.number).toBe(n);
             expect(r.name).not.toBe('Unknown');
-            expect(r.meaning).not.toContain('cosmic weave');
+            expect(r.shadow).toBeTruthy();
+            expect(r.gift).toBeTruthy();
         }
     });
 

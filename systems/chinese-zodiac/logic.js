@@ -37,7 +37,6 @@ export function calculateChinese(dateStr) {
         animalCn: lore.cn || '',
         yearElement,
         elementCn: ELEMENT_LORE[yearElement]?.cn || '',
-        elementQuality: ELEMENT_LORE[yearElement]?.quality || '',
         polarity,
         sexagenary: `${polarity} ${yearElement} ${animal}`,
         fixedElement: lore.element || null,
