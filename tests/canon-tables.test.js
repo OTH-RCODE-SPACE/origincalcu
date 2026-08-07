@@ -31,7 +31,10 @@ describe('person-name yields structured fields, not prose', () => {
         for (const [k, v] of Object.entries(f)) {
             if (typeof v !== 'string') continue;
             expect(v.length, `${k} is prose`).toBeLessThanOrEqual(40);
-            expect(v, `${k} is prose`).not.toMatch(/[.!?]\s|—|;/);
+            // Matches the spec's operating definition exactly, including a
+            // value that merely ENDS in sentence punctuation — the earlier
+            // regex missed that case and could have passed a short sentence.
+            expect(v, `${k} is prose`).not.toMatch(/[.!?]\s|[.!?]$|—|;/);
         }
     });
 });

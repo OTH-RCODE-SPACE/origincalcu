@@ -10,11 +10,6 @@
 import { NAWAL_LORE } from '../lore/nawal-lore.js';
 import { NUMEROLOGY_LORE } from '../lore/numerology-lore.js';
 
-/**
- * The flat field set the name is made of — every value a lore-derived string
- * (or number) the person's coordinate actually carries. Missing systems just
- * leave their fields undefined; the grammar and the oracle both degrade.
- */
 export function nameFields(coord) {
     const t = coord?.tzolkin || {};
     const toneLore = NUMEROLOGY_LORE.tones?.[String(t.tone)] || {};
@@ -37,7 +32,6 @@ export function nameFields(coord) {
         shadow: gk?.shadow,
         gift: gk?.gift,
         siddhi: gk?.siddhi,
-        gateMeaning: gk?.meaning,                                // "The eye of the observer…"
         hdType: coord?.humanDesign?.type,
         authority: coord?.humanDesign?.authority,
         profile: coord?.humanDesign?.profile?.numbers,
