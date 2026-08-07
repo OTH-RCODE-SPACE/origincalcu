@@ -19,7 +19,7 @@ past entries.
   unauthenticated on the live deployment.
 - `/api/rename` and `/api/rename-all` now work in account mode (previously
   fs-only, silently broken for signed-in users).
-Commit: `61b4f43` · Deploy: pending
+Commit: `007002e` · Deploy: pending
 
 ## v0.6.4 — 2026-07-15 · The Center — the codex asks you
 - Onboarding: PR #1 (`onboarding-center-interview`, merged as `d4cbb30`) folds
