@@ -14,7 +14,7 @@
     "./lore/*": "./lore/*.js"
   },
   "bin": { "origincalcu": "./index.ts" },
-  "files": ["core/", "systems/", "lore/", "index.ts", "README.md", "docs/"],
+  "files": ["core/", "systems/", "lore/", "index.ts", "README.md", "docs/", "!**/*.py"],
   "keywords": ["human-design", "astrology", "mayan", "tzolkin", "i-ching", "gene-keys", "vedic", "birth-chart", "ephemeris", "natal-chart"],
   "license": "MIT",
   "author": "Nowhere Else Studio",
