@@ -1,13 +1,13 @@
 # Systems
 
-`systems/` contains 19 tradition directories. A full `cosmicCoordinate()` call returns 21 top-level keys: 3 metadata (`schema`, `moment`, `bodies`) and 18 tradition outputs.
+`systems/` contains 17 tradition directories. A full `cosmicCoordinate()` call returns 21 top-level keys: 3 metadata (`schema`, `moment`, `bodies`) and 18 tradition outputs.
 
-The 19-to-18 gap is not one uniform rule — it breaks down like this, verified against `core/coordinate.js` and a live call:
+The 17-directories-to-18-keys mapping is not one uniform rule — it breaks down like this, verified against `core/coordinate.js` and a live call:
 
-- **17 dirs → 17 or 19 keys, roughly 1:1.** Most directories map straight to a top-level key of the same or a renamed shape (`human-design` → `humanDesign`, `mayan-cross` → `tzolkin`, `lunar-phase` → `moonPhase`, etc). Two directories each feed *two* top-level keys: `vedic` → `vedic` + `dasha` (`systems/vedic/dasha.js` is a separate module inside the same directory), and `chinese-zodiac` → `chinese` + `bazi`.
-- **`geneKeys` has no directory of its own.** It's derived by `natalengine`'s own Gene Keys function from the Human Design data `systems/human-design/logic.js` already computed — a dependency, not a `systems/` module.
-- **`sabian` produces no top-level key at all.** Its output surfaces as `bodies.<name>.sabian` — a sub-key on every planetary body — not as `cosmicCoordinate().sabian`.
-- **Three directories currently produce no output in `cosmicCoordinate()`:** `iching` (its `calculateIChing()` is imported only by `tests/spine.test.js`, not by any production path — the I Ching content that *does* ship comes from `lore/iching-lore.js` via `core/spine.js`, a different route), and `natural-rhythm` / `birthday-language` (neither is imported anywhere in `core/`, `systems/`, or `index.ts` — verified by a repo-wide grep that returned zero hits outside their own files). These three still ship in the npm package (nothing in `files`/`.gitignore` excludes them) but contribute nothing to a coordinate today.
+- **16 of the 17 directories are imported by `core/coordinate.js`.** Of those, 13 map straight to a single top-level key of the same or a renamed shape (`human-design` → `humanDesign`, `mayan-cross` → `tzolkin`, `lunar-phase` → `moonPhase`, etc). Two directories each feed *two* top-level keys: `vedic` → `vedic` + `dasha` (`systems/vedic/dasha.js` is a separate module inside the same directory), and `chinese-zodiac` → `chinese` + `bazi`. That's 13 + 2 + 2 = 17 keys from directories.
+- **`sabian` is imported but produces no top-level key.** Its output surfaces as `bodies.<name>.sabian` — a sub-key on every planetary body — not as `cosmicCoordinate().sabian`. (Already counted as one of the 16 imported directories, contributing 0 keys.)
+- **`geneKeys` has no directory of its own.** It's derived by `natalengine`'s own Gene Keys function from the Human Design data `systems/human-design/logic.js` already computed — a dependency, not a `systems/` module. This is the 18th key: 17 (from directories) + 1 (`geneKeys`) = 18.
+- **`iching` is the one directory not imported by `core/coordinate.js` at all.** Its `calculateIChing()` (`systems/iching/logic.js`) is imported only by `tests/spine.test.js`, not by any production path. The I Ching content that *does* ship in a coordinate comes from `lore/iching-lore.js` via `core/spine.js` — every body in `bodies{}` carries a `spine` object built from that lore file, a different route than `systems/iching/`. So `iching` is the only directory that produces zero top-level output today, and even its disconnection isn't total — the tradition's content still ships, just not through its own directory.
 
 Below, each tradition that *does* produce output states what it computes, what it takes as input, and its shape. Every sample was generated from a real call — `cosmicCoordinate('1987-03-03', '06:00', 'Manila', 8, ...)` unless noted — not transcribed by hand.
 
@@ -236,9 +236,6 @@ All fields are canonical stem/branch/animal/god names in English and Chinese; no
 
 ## Not present in a coordinate today
 
-`systems/iching`, `systems/natural-rhythm`, and `systems/birthday-language` exist in the source tree and ship in the npm package, but none of the three is reachable from `cosmicCoordinate()`:
+`systems/iching` exists in the source tree and ships in the npm package, but it is not reachable from `cosmicCoordinate()`: `systems/iching/logic.js`'s `calculateIChing()` is imported only by `tests/spine.test.js`, not by any production path. The I Ching content that does ship comes from `lore/iching-lore.js` via `core/spine.js` instead — a different route into the same tradition, not a gap in coverage.
 
-- `systems/iching/logic.js`'s `calculateIChing()` is imported only by `tests/spine.test.js`.
-- `systems/natural-rhythm/logic.js` and `systems/birthday-language/logic.js` are not imported anywhere in `core/`, `systems/`, or `index.ts` — confirmed with a repo-wide grep.
-
-Both `natural-rhythm` and `birthday-language` also contain full prose (Sabbat descriptions, "Secret Language" personality text) that would fail `tests/no-prose.test.js` if it were ever wired into `cosmicCoordinate()`, so leaving them disconnected is consistent with the boundary this package enforces, even though it isn't currently backed by an active exclusion mechanism.
+`systems/natural-rhythm/` and `systems/birthday-language/` used to live here too, but were removed: neither was ever imported by the engine (`core/`, `systems/`, or `index.ts`), and both contained full prose (Sabbat descriptions, "Secret Language" personality text) that would have failed `tests/no-prose.test.js` if they had ever been wired in. They were, however, live code in OriginCodex's `api/server.js` — narration-shaped glue included under `systems/` by directory convention rather than because it belonged in the pure-engine boundary. Deleted rather than left disconnected.

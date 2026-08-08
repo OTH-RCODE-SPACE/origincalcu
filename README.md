@@ -1,6 +1,6 @@
 # origincalcu
 
-> `origincalcu` resolves a birth moment into structured data across 19 traditions. It returns numbers, canonical tradition names, and provenance — never interpretation. If you want meaning, that is your layer to build.
+> `origincalcu` resolves a birth moment into structured data across 17 traditions. It returns numbers, canonical tradition names, and provenance — never interpretation. If you want meaning, that is your layer to build.
 
 That boundary is enforced by a test (`tests/no-prose.test.js`), not just a promise: any output field containing an English sentence fragment fails the suite. What you get back is numbers, IDs, canonical names, and short lore-derived labels (a gate name, a sign name, a rune name) — never a paragraph of interpretation.
 
@@ -8,7 +8,7 @@ Everything interpretive — readings, rendering, lenses, profiles — lives one 
 
 ## What's in a coordinate
 
-One call, `cosmicCoordinate(date, time, city, timezone)`, resolves a birth moment through the ephemeris once and reads it through every tradition. The result is a single object with **21 top-level keys**: 3 metadata (`schema`, `moment`, `bodies`) and **18 tradition outputs** — sourced from the 19 directories under `systems/` (one tradition, Gene Keys, is derived by `natalengine` from the Human Design data rather than its own directory; one tradition, Sabian symbols, surfaces as a sub-key of every body in `bodies` rather than its own top-level key — see `docs/SYSTEMS.md` for the full accounting).
+One call, `cosmicCoordinate(date, time, city, timezone)`, resolves a birth moment through the ephemeris once and reads it through every tradition. The result is a single object with **21 top-level keys**: 3 metadata (`schema`, `moment`, `bodies`) and **18 tradition outputs** — sourced from the 17 directories under `systems/` (one tradition, Gene Keys, is derived by `natalengine` from the Human Design data rather than its own directory; one tradition, Sabian symbols, surfaces as a sub-key of every body in `bodies` rather than its own top-level key; one directory, I Ching, is disconnected from `cosmicCoordinate()` entirely and ships its content via a different route — see `docs/SYSTEMS.md` for the full accounting).
 
 - **Human Design & Gene Keys** — type, authority, profile, defined centers, channels, gates, incarnation cross, variables; life's work/evolution/radiance/purpose Gene Key spectrum
 - **Western Astrology** — planets, whole-sign houses, ascendant/midheaven, aspects, element/modality balance

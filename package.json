@@ -1,7 +1,7 @@
 {
   "name": "origincalcu",
   "version": "0.2.0",
-  "description": "Multi-system birth-moment calculator — Human Design, I Ching, Mayan Tzolk'in, Vedic, Western astrology and 14 more traditions resolved into a single cosmic coordinate. Hard data only, no interpretation.",
+  "description": "Multi-system birth-moment calculator — Human Design, I Ching, Mayan Tzolk'in, Vedic, Western astrology and 12 more traditions resolved into a single cosmic coordinate. Hard data only, no interpretation.",
   "type": "module",
   "main": "./core/coordinate.js",
   "exports": {
