@@ -1,67 +1,28 @@
 {
-  "name": "origin-calculator",
-  "version": "0.6.5",
-  "description": "Multi-system sacred cosmology calculator — Human Design, I Ching, Mayan Tzolk'in, Vedic, Gene Keys, and more, unified into a single cosmic coordinate.",
+  "name": "origincalcu",
+  "version": "0.2.0",
+  "description": "Multi-system birth-moment calculator — Human Design, I Ching, Mayan Tzolk'in, Vedic, Western astrology and 14 more traditions resolved into a single cosmic coordinate. Hard data only, no interpretation.",
   "type": "module",
   "main": "./core/coordinate.js",
   "exports": {
     ".": "./core/coordinate.js",
-    "./reading": "./core/reading.js",
-    "./lenses": "./core/lenses.js",
     "./compare": "./core/compare.js",
-    "./interpret": "./api/interpret.js",
-    "./profile": "./core/profile.js"
+    "./spine": "./core/spine.js",
+    "./ephemeris": "./core/ephemeris.js",
+    "./geocode": "./core/geocode.js",
+    "./person-name": "./core/person-name.js",
+    "./lore/*": "./lore/*.js"
   },
-  "bin": {
-    "origin-calculator": "./index.ts"
-  },
-  "files": [
-    "core/",
-    "api/",
-    "systems/astrology/",
-    "systems/chinese-zodiac/",
-    "systems/human-design/",
-    "systems/iching/",
-    "systems/lunar-phase/",
-    "systems/mayan-cross/logic.js",
-    "systems/natural-rhythm/",
-    "systems/vedic/",
-    "index.ts",
-    "README.md"
-  ],
-  "keywords": [
-    "human-design",
-    "astrology",
-    "mayan",
-    "tzolkin",
-    "i-ching",
-    "gene-keys",
-    "vedic",
-    "astrology",
-    "cosmology",
-    "birth-chart",
-    "sacred-geometry"
-  ],
+  "bin": { "origincalcu": "./index.ts" },
+  "files": ["core/", "systems/", "lore/", "index.ts", "README.md", "docs/"],
+  "keywords": ["human-design", "astrology", "mayan", "tzolkin", "i-ching", "gene-keys", "vedic", "birth-chart", "ephemeris", "natal-chart"],
   "license": "MIT",
-  "author": "ORIGIN Codex",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/nwariri/origin-codex"
-  },
-  "engines": {
-    "bun": ">=1.0.0"
-  },
-  "devDependencies": {
-    "@types/bun": "latest",
-    "playwright": "^1.60.0"
-  },
-  "peerDependencies": {
-    "typescript": "^5"
-  },
+  "author": "Nowhere Else Studio",
+  "repository": { "type": "git", "url": "https://github.com/nowhereelsestudio/origincalcu" },
+  "engines": { "bun": ">=1.0.0" },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.110.0",
-    "@supabase/supabase-js": "^2.108.2",
     "city-timezones": "^1.3.4",
-    "natalengine": "^1.0.8"
-  }
+    "natalengine": "1.0.8"
+  },
+  "devDependencies": { "@types/bun": "latest" }
 }
