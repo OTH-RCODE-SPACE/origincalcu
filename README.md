@@ -1,6 +1,6 @@
 # origincalcu
 
-> `origincalcu` resolves a birth moment into structured data across 17 traditions. It returns numbers, canonical tradition names, and provenance — never interpretation. If you want meaning, that is your layer to build.
+> `origincalcu` resolves a birth moment into structured data across 18 tradition outputs (from 17 `systems/` directories — see `docs/SYSTEMS.md` for the accounting). It returns numbers, canonical tradition names, and provenance — never interpretation. If you want meaning, that is your layer to build.
 
 That boundary is enforced by a test (`tests/no-prose.test.js`), not just a promise: any output field containing an English sentence fragment fails the suite. What you get back is numbers, IDs, canonical names, and short lore-derived labels (a gate name, a sign name, a rune name) — never a paragraph of interpretation.
 
