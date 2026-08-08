@@ -10,7 +10,7 @@ import { ICHING_LORE } from '../../lore/iching-lore.js';
 export function calculateIChing(geneKey) {
     const n = parseInt(geneKey);
     if (!Number.isInteger(n) || n < 1 || n > 64) {
-        return { number: null, name: 'Unknown', hexagram: 'Unknown', meaning: 'The void is silent.' };
+        return { number: null, name: 'Unknown', hexagram: 'Unknown' };
     }
     const lore = ICHING_LORE[String(n)];
     return {
@@ -19,6 +19,5 @@ export function calculateIChing(geneKey) {
         hexagram: `${n} — ${lore.name}`,
         shadow: lore.shadow,
         gift: lore.gift,
-        meaning: lore.meaning,
     };
 }

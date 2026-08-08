@@ -69,11 +69,11 @@ export function calculateLunarPhase(sunLongitude, moonLongitude) {
 // of 45° around the eight-fold wheel). Same phase shares a rhythm; the square
 // is a crisis of action; the opposition is the New↔Full polarity that completes.
 const PHASE_RELATION = {
-    0: { kind: 'Phase twins',  tone: 'mirror',       note: 'born to the same lunation — one instinctive rhythm of beginning, doing and releasing, with the same blind spots doubled' },
-    1: { kind: 'Flowing',      tone: 'harmonious',   note: 'neighbouring phases — one a step ahead of the other, an easy hand-off of momentum' },
-    2: { kind: 'Squaring',     tone: 'challenging',  note: 'a quarter-turn apart — a crisis of action between you, friction that builds when you let it' },
-    3: { kind: 'Supportive',   tone: 'harmonious',   note: 'a gibbous reach apart — enough distance to give each other perspective without strain' },
-    4: { kind: 'Polarity',     tone: 'complementary',note: 'opposite faces of the cycle — one seeds where the other harvests; magnetic, and completing when honoured' },
+    0: { kind: 'Phase twins',  tone: 'mirror' },
+    1: { kind: 'Flowing',      tone: 'harmonious' },
+    2: { kind: 'Squaring',     tone: 'challenging' },
+    3: { kind: 'Supportive',   tone: 'harmonious' },
+    4: { kind: 'Polarity',     tone: 'complementary' },
 };
 
 /**
@@ -101,7 +101,6 @@ export function lunarPhaseCompatibility(mpA, mpB) {
         distance,
         kind: rel.kind,
         tone: rel.tone,
-        note: rel.note,
         quality,
     };
 }
