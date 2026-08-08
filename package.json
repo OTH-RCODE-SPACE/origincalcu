@@ -17,8 +17,8 @@
   "files": ["core/", "systems/", "lore/", "index.ts", "README.md", "docs/", "!**/*.py"],
   "keywords": ["human-design", "astrology", "mayan", "tzolkin", "i-ching", "gene-keys", "vedic", "birth-chart", "ephemeris", "natal-chart"],
   "license": "MIT",
-  "author": "Nowhere Else Studio",
-  "repository": { "type": "git", "url": "https://github.com/nowhereelsestudio/origincalcu" },
+  "author": "OTH=RCODE.SPACE",
+  "repository": { "type": "git", "url": "https://github.com/OTH-RCODE-SPACE/origincalcu" },
   "engines": { "bun": ">=1.0.0" },
   "dependencies": {
     "city-timezones": "^1.3.4",
