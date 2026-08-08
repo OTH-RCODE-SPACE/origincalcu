@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.1 — 2026-08-08
+
+### Added
+- `./systems/*` is now an exported subpath, so the per-tradition calculators
+  can be imported directly:
+  ```js
+  import { calculateMayan, kinToTzolkin } from 'origincalcu/systems/mayan-cross/logic.js';
+  import { ashtakuta } from 'origincalcu/systems/vedic/kuta.js';
+  ```
+  `0.2.0` exposed only the assembled `cosmicCoordinate()` and the six core
+  subpaths, which meant a consumer wanting one tradition's calculation had to
+  compute an entire coordinate — or vendor the file. Both are worse than
+  exporting what was already shipping in the tarball.
+
 ## 0.2.0 — 2026-08-07
 
 First release as a standalone package, extracted from ORIGIN Codex.

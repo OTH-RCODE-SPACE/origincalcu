@@ -1,6 +1,6 @@
 {
   "name": "origincalcu",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Multi-system birth-moment calculator — Human Design, I Ching, Mayan Tzolk'in, Vedic, Western astrology and 12 more traditions resolved into a single cosmic coordinate. Hard data only, no interpretation.",
   "type": "module",
   "main": "./core/coordinate.js",
@@ -11,7 +11,8 @@
     "./ephemeris": "./core/ephemeris.js",
     "./geocode": "./core/geocode.js",
     "./person-name": "./core/person-name.js",
-    "./lore/*": "./lore/*.js"
+    "./lore/*": "./lore/*.js",
+    "./systems/*": "./systems/*"
   },
   "bin": { "origincalcu": "./index.ts" },
   "files": ["core/", "systems/", "lore/", "index.ts", "README.md", "docs/", "!**/*.py"],
