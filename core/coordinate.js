@@ -8,7 +8,7 @@
  * the Vedic grahas with their dasha timeline.
  */
 
-import { positions } from './ephemeris.js';
+import { positions, positionsAt } from './ephemeris.js';
 import { spineFromLongitude } from './spine.js';
 import { calculateHD } from '../systems/human-design/logic.js';
 import { calculateMayan } from '../systems/mayan-cross/logic.js';
@@ -29,8 +29,40 @@ import { calculateLunarPhase } from '../systems/lunar-phase/logic.js';
 import { calculateGeneKeys } from 'natalengine/humandesign';
 import { calculateAstrology, wholeSignHouses } from '../systems/astrology/logic.js';
 
+// Apparent retrograde motion: ecliptic longitude decreasing over 24h at a
+// fixed observer position. The wrap guard keeps a 359.9->0.1 crossing (still
+// direct motion) from reading as retrograde. Sun and Moon never retrograde
+// (true apparent motion is always direct). Ascendant and midheaven are
+// excluded too — their day-over-day change is Earth's rotation/orbit around
+// the sun mapped onto the horizon, not a body's own orbit, and it was
+// verified always increasing across a year of sample dates, so "retrograde"
+// is meaningless for them. The lunar nodes are NOT excluded: this ephemeris
+// computes the true (not mean) node, which measurably librates direct for a
+// few days several times a year (verified: northNode's longitude rises
+// 1990-08-28 -> 1990-08-30 before resuming its usual decrease) — that's real
+// retrograde/direct motion, not an artifact.
+const NEVER_RETROGRADE = new Set(['sun', 'moon', 'ascendant', 'midheaven']);
+function isRetrograde(name, lonNow, lonNext) {
+    if (NEVER_RETROGRADE.has(name) || typeof lonNext !== 'number') return false;
+    let delta = lonNext - lonNow;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    return delta < 0;
+}
+
+// Calendar-correct "next day" (handles month/year rollover) for sampling
+// apparent motion 24h out at the same clock time and place.
+function nextDateStr(dateStr) {
+    const [y, mo, d] = String(dateStr).split('-').map(Number);
+    const next = new Date(Date.UTC(y, mo - 1, d + 1));
+    return `${next.getUTCFullYear()}-${next.getUTCMonth() + 1}-${next.getUTCDate()}`;
+}
+
 export function cosmicCoordinate(dateStr, time, city, timezone, gender, enneagramType, tarotCard, runeIndex, oghamIndex, figureIndex, nakshatraIndex, sephirahIndex, pathIndex, lenormandIndex, hymnIndex) {
     const { moment, positions: pos } = positions(dateStr, time, city, timezone);
+    // Same observer, same clock time, one calendar day later — isolates
+    // apparent motion instead of re-resolving the place.
+    const nextPos = positionsAt(nextDateStr(dateStr), moment.decimalHour, moment.offsetHours, moment.lat, moment.lon);
 
     const bodies = {};
     for (const [name, body] of Object.entries(pos)) {
@@ -41,6 +73,7 @@ export function cosmicCoordinate(dateStr, time, city, timezone, gender, enneagra
             degree: body.degree,
             spine: spineFromLongitude(body.longitude),
             sabian: sabianForLongitude(body.longitude),
+            retrograde: isRetrograde(name, body.longitude, nextPos[name]?.longitude),
         };
     }
 

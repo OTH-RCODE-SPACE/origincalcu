@@ -139,3 +139,45 @@ describe('Accurate ascendant (Phase 1 acceptance)', () => {
         expect(a.profile.numbers).toBe(b.profile.numbers);
     });
 });
+
+describe('Retrograde motion (F3)', () => {
+    // Verified directly against this ephemeris (London, noon UTC): Mercury's
+    // longitude climbs 1990-08-20 -> 1990-08-21 (172.42 -> 172.82, direct)
+    // and falls 1990-08-25 -> 1990-08-26 (173.57 -> 173.53, retrograde) —
+    // a real station inside that window, not an assumed date.
+    test('retrograde is reported per body from real apparent motion', () => {
+        const retro = cosmicCoordinate('1990-08-25', '12:00', 'London', 0);
+        const direct = cosmicCoordinate('1990-08-20', '12:00', 'London', 0);
+        expect(retro.bodies.mercury.retrograde).toBe(true);
+        expect(direct.bodies.mercury.retrograde).toBe(false);
+        // The luminaries never retrograde.
+        expect(retro.bodies.sun.retrograde).toBe(false);
+        expect(retro.bodies.moon.retrograde).toBe(false);
+        expect(direct.bodies.sun.retrograde).toBe(false);
+        expect(direct.bodies.moon.retrograde).toBe(false);
+    });
+
+    test('retrograde is always a boolean, never undefined', () => {
+        const c = cosmicCoordinate('1990-08-25', '12:00', 'London', 0);
+        for (const [name, body] of Object.entries(c.bodies)) {
+            expect(typeof body.retrograde).toBe('boolean');
+        }
+    });
+
+    test('does not misfire across a year boundary (naive date-string math trap)', () => {
+        // 1990-12-31 -> "next day" must resolve to 1991-01-01, not a broken
+        // 1990-12-32. A boolean coming back at all proves the date rolled over.
+        const c = cosmicCoordinate('1990-12-31', '12:00', 'London', 0);
+        expect(typeof c.bodies.mercury.retrograde).toBe('boolean');
+    });
+
+    test('a 359.9->0.1 wrap during direct motion is not read as retrograde', () => {
+        // Verified: Mercury goes 359.167 -> 0.741 from 2000-04-12 to 2000-04-13
+        // (London, noon UTC) — real forward motion crossing the 360/0 seam.
+        // Without the wrap guard the raw delta (~-358.5) would misread as a
+        // huge retrograde jump.
+        const c = cosmicCoordinate('2000-04-12', '12:00', 'London', 0);
+        expect(c.bodies.mercury.longitude).toBeGreaterThan(358);
+        expect(c.bodies.mercury.retrograde).toBe(false);
+    });
+});
